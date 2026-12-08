@@ -9542,5 +9542,170 @@
   },
   "retry": {
     "message": "재시도"
+  },
+  "tabRescueTuning": {
+    "message": "Rescue 튜닝"
+  },
+  "rescueTuningLoading": {
+    "message": "PID Profile 3(레스큐 파라미터) 로딩 중…"
+  },
+  "rescueTuningLoadError": {
+    "message": "FC에서 PID Profile 3을 불러오지 못했습니다"
+  },
+  "rescueTuningSaved": {
+    "message": "레스큐 튜닝(PID Profile 3)이 FC에 저장되었습니다"
+  },
+  "rescueTuningSaveError": {
+    "message": "레스큐 튜닝 저장에 실패했습니다"
+  },
+  "rescueTuningProfileNoticeTitle": {
+    "message": "PID Profile 3은 레스큐 파라미터 전용 저장소입니다"
+  },
+  "rescueTuningProfileNotice": {
+    "message": "이 펌웨어에서 GPS/Wing Rescue 파라미터는 일반 비행 프로파일이 아닌 PID Profile 3에 저장됩니다. 이 탭을 열면 FC가 자동으로 Profile 3으로 전환되어, 정확히 그 값들을 편집합니다. 탭을 벗어나면 원래 프로파일로 복원됩니다. Profile 3이 선택된 상태로 비행하지 마십시오. 아밍하면 자동으로 Profile 1로 전환되며, 레스큐 제어는 내부적으로 Profile 3 값을 읽습니다."
+  },
+  "rescueTuningActiveProfile": {
+    "message": "현재 편집 중: Profile {{profile}} (PID 튜닝 탭의 0-base 인덱스 기준)."
+  },
+  "rescueTuningSwitchedFrom": {
+    "message": "진입 시 Profile {{profile}}에서 전환되었습니다. 종료 시 복원됩니다. 저장하지 않은 편집은 이 탭과 함께 사라지므로 먼저 저장하십시오."
+  },
+  "rescueTuningRollSection": {
+    "message": "ROLL — 뱅크턴 & 셔틀"
+  },
+  "rescueTuningBankGain": {
+    "message": "BankGain (Profile 3 ROLL P)"
+  },
+  "rescueTuningBankGainHelp": {
+    "message": "헤딩 오차에 대한 뱅크턴 강도. 실제 뱅크 게인 = 값 × 0.01 (30 → 0.30). 일반적인 범위 10–30. BankPitchGain과 함께 선회 중 상승/하강을 결정합니다."
+  },
+  "rescueTuningBankPitchGain": {
+    "message": "BankPitchGain (Profile 3 ROLL I)"
+  },
+  "rescueTuningBankPitchGainHelp": {
+    "message": "뱅크턴 중 피치 보정. 실제 게인 = 값 / 100 (30 → 0.30). 일반적인 범위 10–30. BankGain > BankPitchGain이면 선회 중 상승하는 경향, 반대면 하강합니다."
+  },
+  "rescueTuningBankYawGain": {
+    "message": "BankYawGain (Profile 3 ROLL D)"
+  },
+  "rescueTuningBankYawGainHelp": {
+    "message": "조화선회(Coordinated turn) Yaw 게인. 실제 게인 = 값 / 50, 0–5로 제한 (30 → 0.60). 기수 방향이 선회를 더 빠르게 따라가도록 하며, 러더 Yaw 권한이 없는 기체에도 유용합니다."
+  },
+  "rescueTuningShuttleCount": {
+    "message": "ShuttleCount (Profile 3 ROLL d_min)"
+  },
+  "rescueTuningShuttleCountHelp": {
+    "message": "하강 전 A↔B 셔틀 왕복 횟수. ROLL d_min 슬롯에 저장됩니다."
+  },
+  "rescueTuningShuttleDistance": {
+    "message": "ShuttleDistance (Profile 3 ROLL F)"
+  },
+  "rescueTuningShuttleDistanceHelp": {
+    "message": "셔틀 지점 A와 B 사이 거리(m). ROLL 피드포워드(F)에 저장됩니다. 50 미만이면 정상적인 궤도 비행이 어렵습니다. 50 이상 권장."
+  },
+  "rescueTuningPitchSection": {
+    "message": "PITCH — 고도 & 착륙"
+  },
+  "rescueTuningAscendPitch": {
+    "message": "AscendPitch (Profile 3 PITCH P)"
+  },
+  "rescueTuningAscendPitchHelp": {
+    "message": "ATTAIN_ALT/준비 단계의 피치각. 펌웨어가 피치° = 100 − 값으로 변환합니다 (100 → 0°, 값이 낮을수록 기수 상승). 옆의 힌트가 변환 각도입니다. 이 단계에서 값이 100 이하면 하강하며, 실제 고도 확보는 FLY_HOME에서 이루어집니다."
+  },
+  "rescueTuningMidPitch": {
+    "message": "MidPitch (Profile 3 PITCH I)"
+  },
+  "rescueTuningMidPitchHelp": {
+    "message": "수평 비행 기준 피치. 펌웨어가 피치° = 100 − 값으로 변환합니다 (100 → 0°). 옆의 힌트가 변환 각도입니다."
+  },
+  "rescueTuningLandingPitch": {
+    "message": "LandingPitch (Profile 3 PITCH D)"
+  },
+  "rescueTuningLandingPitchHelp": {
+    "message": "최종 활공/착륙 플레어 단계의 피치 자세. 펌웨어가 피치° = 100 − 값으로 변환합니다 (100 → 0°). 옆의 힌트가 변환 각도입니다."
+  },
+  "rescueTuningAltHoldGain": {
+    "message": "Alt Hold Gain (Profile 3 PITCH F)"
+  },
+  "rescueTuningAltHoldGainHelp": {
+    "message": "고도유지 피치 게인. F값을 그대로 입력합니다. 펌웨어가 내부에서 ÷10 처리합니다 (25 → 2.5, 0–25로 제한)."
+  },
+  "rescueTuningLandingSpeed": {
+    "message": "LandingSpeed (Profile 3 PITCH d_min, m/s)"
+  },
+  "rescueTuningLandingSpeedHelp": {
+    "message": "최종 착륙 시도의 목표 지상 속도. 입력 1 = 1 m/s (펌웨어 내부 ×100 cm/s). PITCH d_min 슬롯에 저장됩니다."
+  },
+  "rescueTuningYawSection": {
+    "message": "YAW — 셔틀 뱅크 & 하강"
+  },
+  "rescueTuningSbankGain": {
+    "message": "S-Bank Gain (Profile 3 YAW P)"
+  },
+  "rescueTuningSbankGainHelp": {
+    "message": "셔틀 모드 뱅크턴 강도. 실제 게인 = 값 × 0.01 (15 → 0.15). 작은 값은 원형 궤도, 큰 값은 직선에 가까운 궤도를 그립니다."
+  },
+  "rescueTuningSbankPitchGain": {
+    "message": "S-Bank Pitch Gain (Profile 3 YAW I)"
+  },
+  "rescueTuningSbankPitchGainHelp": {
+    "message": "셔틀 뱅크턴 중 피치 보정. 실제 게인 = 값 / 100 (15 → 0.15)."
+  },
+  "rescueTuningDescentAlt": {
+    "message": "DescentAlt (Profile 3 YAW D)"
+  },
+  "rescueTuningDescentAltHelp": {
+    "message": "GPS 레스큐 하강 거리에서의 목표 고도(m). 짝수 = 이륙 방향 A포인트 매핑, 홀수 = 복귀 방향 A포인트 매핑. YAW D 슬롯에 저장됩니다."
+  },
+  "rescueTuningLandingAlt": {
+    "message": "LandingAlt (Profile 3 YAW d_min)"
+  },
+  "rescueTuningLandingAltHelp": {
+    "message": "최종 착륙 시도 고도(m). 착륙 판정 거리는 홈에서 30m로 하드코딩되어 변경할 수 없습니다. YAW d_min 슬롯에 저장됩니다."
+  },
+  "rescueTuningHeadingYawGain": {
+    "message": "HeadingYawGain (Profile 3 YAW F)"
+  },
+  "rescueTuningHeadingYawGainHelp": {
+    "message": "헤딩 추적 Yaw 게인. F값을 그대로 입력합니다. 펌웨어가 내부에서 ÷100 처리합니다 (30 → 0.30, 0–2.5로 제한)."
+  },
+  "rescueTuningAutopilotSection": {
+    "message": "오토파일럿 (FC에 저장된 비행 계획)"
+  },
+  "rescueTuningAutopilotStored": {
+    "message": "FC에 저장된 오토파일럿 웨이포인트: {{count}}개"
+  },
+  "rescueTuningAutopilotEmpty": {
+    "message": "FC에 저장된 오토파일럿 웨이포인트가 없습니다"
+  },
+  "rescueTuningAutopilotUnsupported": {
+    "message": "이 펌웨어 빌드에는 USE_FLIGHT_PLAN이 없어 오토파일럿 정보/삭제를 사용할 수 없습니다."
+  },
+  "rescueTuningAutopilotRefresh": {
+    "message": "오토파일럿 정보 새로고침"
+  },
+  "rescueTuningAutopilotDeleteAll": {
+    "message": "오토파일럿 전체 삭제"
+  },
+  "rescueTuningAutopilotDeleteTitle": {
+    "message": "오토파일럿 데이터를 전부 삭제할까요?"
+  },
+  "rescueTuningAutopilotDeleteConfirm": {
+    "message": "FC에 저장된 모든 웨이포인트를 삭제하고 저장하시겠습니까? 되돌릴 수 없습니다. GPS Rescue 파라미터와 이 탭의 Profile 3 값은 변경되지 않습니다."
+  },
+  "rescueTuningAutopilotDeleted": {
+    "message": "FC의 오토파일럿 웨이포인트가 삭제되었습니다"
+  },
+  "rescueTuningAutopilotLoadError": {
+    "message": "FC 오토파일럿 웨이포인트 로딩/삭제에 실패했습니다"
+  },
+  "pidTuningSaveProfileSelection": {
+    "message": "프로파일 선택만 저장"
+  },
+  "pidTuningProfileSelectionSaved": {
+    "message": "활성 프로파일 선택이 FC에 저장되었습니다 (값 변경 없음)"
+  },
+  "pidTuningProfileSelectionSaveError": {
+    "message": "프로파일 선택 저장에 실패했습니다"
   }
 }

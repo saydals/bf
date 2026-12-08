@@ -1,0 +1,467 @@
+<template>
+    <BaseTab tab-name="rescue_tuning">
+        <div class="content_wrapper">
+            <div class="tab_title">{{ $t("tabRescueTuning") }}</div>
+
+            <div v-if="loadError" class="mb-4 rounded-lg border-2 border-error/50 bg-error/10 p-3 text-sm">
+                {{ loadError }}
+            </div>
+            <div v-else-if="loading" class="mb-4 text-sm text-dimmed">{{ $t("rescueTuningLoading") }}</div>
+
+            <!-- Profile 3 warning: this tab only edits the rescue parameter store -->
+            <UiBox :title="$t('rescueTuningProfileNoticeTitle')" type="warning" class="mb-4">
+                <p class="text-sm whitespace-pre-line">{{ $t("rescueTuningProfileNotice") }}</p>
+                <p class="text-sm">
+                    {{ $t("rescueTuningActiveProfile", { profile: activeProfileLabel }) }}
+                    <span v-if="originalProfile !== RESCUE_PROFILE_INDEX" class="text-dimmed">
+                        ({{ $t("rescueTuningSwitchedFrom", { profile: originalProfile + 1 }) }})
+                    </span>
+                </p>
+            </UiBox>
+
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <!-- ROLL axis -->
+                <UiBox :title="$t('rescueTuningRollSection')" type="neutral">
+                    <SettingRow :label="$t('rescueTuningBankGain')" :help="$t('rescueTuningBankGainHelp')">
+                        <UInputNumber
+                            v-model="params.bankGain"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningBankPitchGain')" :help="$t('rescueTuningBankPitchGainHelp')">
+                        <UInputNumber
+                            v-model="params.bankPitchGain"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningBankYawGain')" :help="$t('rescueTuningBankYawGainHelp')">
+                        <UInputNumber
+                            v-model="params.bankYawGain"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningShuttleCount')" :help="$t('rescueTuningShuttleCountHelp')">
+                        <UInputNumber
+                            v-model="params.shuttleCount"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="255"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow
+                        :label="$t('rescueTuningShuttleDistance')"
+                        :help="$t('rescueTuningShuttleDistanceHelp')"
+                    >
+                        <UInputNumber
+                            v-model="params.shuttleDistance"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="65535"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                </UiBox>
+
+                <!-- PITCH axis -->
+                <UiBox :title="$t('rescueTuningPitchSection')" type="neutral">
+                    <SettingRow :label="$t('rescueTuningAscendPitch')" :help="$t('rescueTuningAscendPitchHelp')">
+                        <UInputNumber
+                            v-model="params.ascendPitch"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                        <span class="text-xs text-dimmed">{{ pitchDegHint(params.ascendPitch) }}</span>
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningMidPitch')" :help="$t('rescueTuningMidPitchHelp')">
+                        <UInputNumber
+                            v-model="params.midPitch"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                        <span class="text-xs text-dimmed">{{ pitchDegHint(params.midPitch) }}</span>
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningLandingPitch')" :help="$t('rescueTuningLandingPitchHelp')">
+                        <UInputNumber
+                            v-model="params.landingPitch"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                        <span class="text-xs text-dimmed">{{ pitchDegHint(params.landingPitch) }}</span>
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningAltHoldGain')" :help="$t('rescueTuningAltHoldGainHelp')">
+                        <UInputNumber
+                            v-model="params.altHoldGain"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningLandingSpeed')" :help="$t('rescueTuningLandingSpeedHelp')">
+                        <UInputNumber
+                            v-model="params.landingSpeed"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="255"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                </UiBox>
+
+                <!-- YAW axis -->
+                <UiBox :title="$t('rescueTuningYawSection')" type="neutral">
+                    <SettingRow :label="$t('rescueTuningSbankGain')" :help="$t('rescueTuningSbankGainHelp')">
+                        <UInputNumber
+                            v-model="params.sbankGain"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningSbankPitchGain')" :help="$t('rescueTuningSbankPitchGainHelp')">
+                        <UInputNumber
+                            v-model="params.sbankPitchGain"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningDescentAlt')" :help="$t('rescueTuningDescentAltHelp')">
+                        <UInputNumber
+                            v-model="params.descentAlt"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningLandingAlt')" :help="$t('rescueTuningLandingAltHelp')">
+                        <UInputNumber
+                            v-model="params.landingAlt"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="255"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow :label="$t('rescueTuningHeadingYawGain')" :help="$t('rescueTuningHeadingYawGainHelp')">
+                        <UInputNumber
+                            v-model="params.headingYawGain"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="250"
+                            :step="1"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                </UiBox>
+
+                <!-- Autopilot (flight plan) stored on FC -->
+                <UiBox :title="$t('rescueTuningAutopilotSection')" type="neutral">
+                    <p class="text-sm">
+                        {{
+                            hasAutopilot
+                                ? $t("rescueTuningAutopilotStored", { count: autopilotCount })
+                                : $t("rescueTuningAutopilotEmpty")
+                        }}
+                    </p>
+                    <div v-if="hasAutopilot" class="flex flex-col gap-1">
+                        <div v-for="(wp, idx) in autopilotWaypoints" :key="idx" class="text-xs text-dimmed">
+                            #{{ idx + 1 }} — {{ wp.type }} · {{ wp.lat }}, {{ wp.lon }} · {{ wp.alt }}
+                        </div>
+                    </div>
+                    <div class="flex gap-2 mt-2">
+                        <UButton
+                            :label="$t('rescueTuningAutopilotRefresh')"
+                            color="neutral"
+                            variant="outline"
+                            :disabled="autopilotBusy || !canUseAutopilot"
+                            @click="loadAutopilotInfo"
+                        />
+                        <UButton
+                            :label="$t('rescueTuningAutopilotDeleteAll')"
+                            color="error"
+                            :disabled="autopilotBusy || !canUseAutopilot || !hasAutopilot"
+                            @click="showDeleteDialog = true"
+                        />
+                    </div>
+                    <p v-if="!canUseAutopilot" class="text-xs text-dimmed">
+                        {{ $t("rescueTuningAutopilotUnsupported") }}
+                    </p>
+                </UiBox>
+            </div>
+
+            <div class="content_toolbar toolbar_fixed_bottom flex items-center gap-2">
+                <UButton
+                    :label="$t('pidTuningButtonRefresh')"
+                    :disabled="!dirty || saving"
+                    variant="soft"
+                    @click="refresh"
+                />
+                <UButton :label="$t('save')" :disabled="!dirty || saving" @click="save" />
+            </div>
+        </div>
+
+        <Dialog v-model="showDeleteDialog" :title="$t('rescueTuningAutopilotDeleteTitle')">
+            <p>{{ $t("rescueTuningAutopilotDeleteConfirm") }}</p>
+            <template #footer>
+                <UButton variant="soft" color="neutral" @click="showDeleteDialog = false">
+                    {{ $t("cancel") }}
+                </UButton>
+                <UButton color="error" :disabled="autopilotBusy" @click="deleteAutopilot">
+                    {{ $t("rescueTuningAutopilotDeleteAll") }}
+                </UButton>
+            </template>
+        </Dialog>
+    </BaseTab>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
+import BaseTab from "./BaseTab.vue";
+import UiBox from "../elements/UiBox.vue";
+import SettingRow from "../elements/SettingRow.vue";
+import Dialog from "../elements/Dialog.vue";
+import GUI from "@/js/gui";
+import MSP from "@/js/msp";
+import MSPCodes from "@/js/msp/MSPCodes";
+import FC from "@/js/fc";
+import { mspHelper } from "@/js/msp/MSPHelper";
+import { gui_log } from "@/js/gui_log";
+import { i18n } from "@/js/localization";
+import { send as sendCli, isConnectionClosedError } from "@/composables/useMspCliSession";
+import {
+    RESCUE_PROFILE_INDEX,
+    RESCUE_DEFAULTS,
+    readRescueParams,
+    applyRescueParams,
+    pidToPitchDeg,
+} from "@/js/rescueMapping";
+
+const FOREGROUND_PROFILE_FALLBACK = 0;
+
+const loading = ref(true);
+const loaded = ref(false);
+const saving = ref(false);
+const loadError = ref("");
+const originalProfile = ref(FOREGROUND_PROFILE_FALLBACK);
+const params = reactive({ ...RESCUE_DEFAULTS });
+const baseline = ref("");
+
+const autopilotBusy = ref(false);
+const autopilotWaypoints = ref([]);
+const showDeleteDialog = ref(false);
+
+async function selectProfile(index) {
+    FC.CONFIG.profile = index;
+    await MSP.promise(MSPCodes.MSP_SELECT_SETTING, [index]);
+}
+
+async function loadProfile3Params() {
+    await selectProfile(RESCUE_PROFILE_INDEX);
+    await MSP.promise(MSPCodes.MSP_PID);
+    await MSP.promise(MSPCodes.MSP_PID_ADVANCED);
+    Object.assign(params, readRescueParams(FC.PIDS, FC.ADVANCED_TUNING));
+}
+
+function snapshotParams() {
+    baseline.value = JSON.stringify({ ...params });
+}
+
+const dirty = computed(() => loaded.value && baseline.value !== "" && baseline.value !== JSON.stringify({ ...params }));
+
+const activeProfileLabel = computed(() => (FC.CONFIG.profile ?? RESCUE_PROFILE_INDEX) + 1);
+
+const canUseAutopilot = computed(() => FC.CONFIG?.buildOptions?.includes("USE_FLIGHT_PLAN") ?? false);
+const hasAutopilot = computed(() => autopilotWaypoints.value.length > 0);
+const autopilotCount = computed(() => autopilotWaypoints.value.length);
+
+function pitchDegHint(pid) {
+    return `→ ${pidToPitchDeg(pid)}°`;
+}
+
+async function loadAutopilotInfo() {
+    if (!canUseAutopilot.value) {
+        autopilotWaypoints.value = [];
+        return;
+    }
+    autopilotBusy.value = true;
+    try {
+        const lines = await sendCli("waypoint list", { timeoutMs: 5000 });
+        const waypoints = [];
+        for (const line of lines ?? []) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("waypoint insert ")) {
+                continue;
+            }
+            const parts = trimmed.split(/\s+/);
+            if (parts.length < 10) {
+                continue;
+            }
+            waypoints.push({
+                lat: parts[3],
+                lon: parts[4],
+                alt: `${parts[5]} cm`,
+                type: parts[7],
+            });
+        }
+        autopilotWaypoints.value = waypoints;
+    } catch (error) {
+        if (!isConnectionClosedError(error)) {
+            console.error("[RescueTuning] Failed to list waypoints:", error);
+            gui_log(i18n.getMessage("rescueTuningAutopilotLoadError") || "Failed to load autopilot waypoints from FC");
+        }
+        autopilotWaypoints.value = [];
+    } finally {
+        autopilotBusy.value = false;
+    }
+}
+
+async function deleteAutopilot() {
+    autopilotBusy.value = true;
+    try {
+        await sendCli("waypoint clear", { timeoutMs: 5000 });
+        await sendCli("save", { timeoutMs: 5000 });
+        autopilotWaypoints.value = [];
+        gui_log(i18n.getMessage("rescueTuningAutopilotDeleted") || "Autopilot waypoints cleared on FC");
+    } catch (error) {
+        if (!isConnectionClosedError(error)) {
+            console.error("[RescueTuning] Failed to clear waypoints:", error);
+            gui_log(i18n.getMessage("rescueTuningAutopilotLoadError") || "Failed to clear autopilot waypoints");
+        } else {
+            autopilotWaypoints.value = [];
+        }
+    } finally {
+        autopilotBusy.value = false;
+        showDeleteDialog.value = false;
+    }
+}
+
+async function loadData() {
+    loading.value = true;
+    loadError.value = "";
+    try {
+        originalProfile.value = FC.CONFIG.profile ?? FOREGROUND_PROFILE_FALLBACK;
+        await loadProfile3Params();
+        loaded.value = true;
+        snapshotParams();
+        await loadAutopilotInfo();
+    } catch (error) {
+        console.error("[RescueTuning] Failed to load Profile 3:", error);
+        loadError.value = i18n.getMessage("rescueTuningLoadError") || "Failed to load PID Profile 3 from FC";
+        loaded.value = false;
+    } finally {
+        loading.value = false;
+        GUI.content_ready();
+    }
+}
+
+async function refresh() {
+    if (saving.value) {
+        return;
+    }
+    await loadProfile3Params();
+    snapshotParams();
+    gui_log(i18n.getMessage("pidTuningDataRefreshed"));
+}
+
+async function restoreOriginalProfile() {
+    try {
+        if ((FC.CONFIG.profile ?? FOREGROUND_PROFILE_FALLBACK) !== originalProfile.value) {
+            await selectProfile(originalProfile.value);
+        }
+    } catch (error) {
+        console.error("[RescueTuning] Failed to restore original profile:", error);
+    }
+}
+
+async function save() {
+    if (!dirty.value || saving.value) {
+        return;
+    }
+    saving.value = true;
+    try {
+        applyRescueParams(FC.PIDS, FC.ADVANCED_TUNING, params);
+        await MSP.promise(MSPCodes.MSP_SET_PID, mspHelper.crunch(MSPCodes.MSP_SET_PID));
+        await MSP.promise(MSPCodes.MSP_SET_PID_ADVANCED, mspHelper.crunch(MSPCodes.MSP_SET_PID_ADVANCED));
+        await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
+        snapshotParams();
+        gui_log(i18n.getMessage("rescueTuningSaved"));
+    } catch (error) {
+        console.error("[RescueTuning] Save failed:", error);
+        gui_log(i18n.getMessage("rescueTuningSaveError") || "Failed to save rescue tuning");
+    } finally {
+        saving.value = false;
+    }
+}
+
+onMounted(() => {
+    loadData();
+});
+
+onUnmounted(() => {
+    restoreOriginalProfile();
+});
+</script>
