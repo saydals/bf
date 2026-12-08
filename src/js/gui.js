@@ -47,6 +47,7 @@ class GuiControl {
             "modes",
             "motors",
             "pid_tuning",
+            "rescue_tuning",
             "autotune",
             "ports",
             "receiver",

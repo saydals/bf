@@ -118,7 +118,17 @@
                     @click="refresh"
                     variant="soft"
                 />
-                <UButton :label="$t('pidTuningButtonSave')" :disabled="!hasChanges" @click="save" />
+                <UButton
+                    :label="$t('pidTuningButtonSave')"
+                    :disabled="!hasChanges && !profileSelectionChanged"
+                    @click="save"
+                />
+                <UButton
+                    :label="$t('pidTuningSaveProfileSelection')"
+                    :disabled="!profileSelectionChanged || savingProfileSelection"
+                    variant="outline"
+                    @click="saveProfileSelection"
+                />
             </div>
         </div>
     </BaseTab>
@@ -159,6 +169,12 @@ const activeSubtab = ref("pid");
 const showAllPids = ref(false);
 const currentProfile = ref(FC.CONFIG.profile);
 const currentRateProfile = ref(0);
+// Profile selection persisted to EEPROM on the last explicit save (main Save
+// button or the profile-only save). The "saved" snapshot is what the profile
+// selectors compare against to enable the profile-only save button.
+const savedPidProfile = ref(FC.CONFIG.profile);
+const savedRateProfile = ref(FC.CONFIG.rateProfile ?? 0);
+const savingProfileSelection = ref(false);
 const isMounted = ref(false);
 const pidSubTab = ref(null);
 const filterSubTab = ref(null);
@@ -225,6 +241,14 @@ const localRateProfileName = computed({
 
 // hasChanges is owned by the Pinia store
 const hasChanges = computed(() => pidTuningStore.hasChanges);
+
+// True when the selected PID/Rate profile differs from the last persisted
+// selection, even if no tuning values were edited. The firmware stores the
+// active profile indexes in PG_SYSTEM_CONFIG, so a bare MSP_EEPROM_WRITE
+// persists the selection without touching any tuning values.
+const profileSelectionChanged = computed(
+    () => currentProfile.value !== savedPidProfile.value || currentRateProfile.value !== savedRateProfile.value,
+);
 
 // MSP Data Loading
 async function loadData() {
@@ -305,6 +329,8 @@ function initializeUI() {
     // Set current profiles
     currentProfile.value = FC.CONFIG.profile;
     currentRateProfile.value = FC.CONFIG.rateProfile;
+    savedPidProfile.value = FC.CONFIG.profile;
+    savedRateProfile.value = FC.CONFIG.rateProfile ?? 0;
     // Get expert mode from global checkbox (in header) and sync to global state
     navigationStore.expertMode = isExpertModeEnabled();
 }
@@ -439,7 +465,7 @@ function toggleShowAllPids() {
 
 // Save/Refresh
 async function save() {
-    if (!hasChanges.value) {
+    if (!hasChanges.value && !profileSelectionChanged.value) {
         return;
     }
 
@@ -503,8 +529,32 @@ async function save() {
 
         // Update original values
         storeOriginalValues();
+        savedPidProfile.value = FC.CONFIG.profile;
+        savedRateProfile.value = FC.CONFIG.rateProfile ?? 0;
     } catch (e) {
         console.error("[PidTuning] Save failed:", e);
+    }
+}
+
+// Persist only the active PID/Rate profile selection to EEPROM.
+// The selection already lives in FC RAM via MSP_SELECT_SETTING (onProfileChange /
+// onRateProfileChange); MSP_EEPROM_WRITE stores PG_SYSTEM_CONFIG (pidProfileIndex +
+// activeRateProfile) without rewriting any tuning values, so no value edit is required.
+async function saveProfileSelection() {
+    if (!profileSelectionChanged.value || savingProfileSelection.value) {
+        return;
+    }
+    savingProfileSelection.value = true;
+    try {
+        await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
+        savedPidProfile.value = FC.CONFIG.profile;
+        savedRateProfile.value = FC.CONFIG.rateProfile ?? 0;
+        gui_log(t("pidTuningProfileSelectionSaved"));
+    } catch (e) {
+        console.error("[PidTuning] Failed to save profile selection:", e);
+        gui_log(t("pidTuningProfileSelectionSaveError"));
+    } finally {
+        savingProfileSelection.value = false;
     }
 }
 

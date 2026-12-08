@@ -10134,5 +10134,170 @@
     "backupRequiresConnection": {
         "message": "Connect a flight controller to enable this action",
         "description": "Tooltip shown on disabled backup and restore buttons when no flight controller is connected"
+    },
+    "tabRescueTuning": {
+        "message": "Rescue Tuning"
+    },
+    "rescueTuningLoading": {
+        "message": "Loading PID Profile 3 (rescue parameters)…"
+    },
+    "rescueTuningLoadError": {
+        "message": "Failed to load PID Profile 3 from FC"
+    },
+    "rescueTuningSaved": {
+        "message": "Rescue tuning (PID Profile 3) saved to FC"
+    },
+    "rescueTuningSaveError": {
+        "message": "Failed to save rescue tuning"
+    },
+    "rescueTuningProfileNoticeTitle": {
+        "message": "PID Profile 3 is the rescue parameter store"
+    },
+    "rescueTuningProfileNotice": {
+        "message": "In this firmware the GPS/Wing Rescue parameters are stored in PID Profile 3, NOT in the normal flight profile. Opening this tab automatically switches the FC to Profile 3 so you edit exactly those values. Your original profile is restored when you leave the tab. Do NOT fly with Profile 3 selected: arming with Profile 3 auto-switches to Profile 1, and rescue control reads the Profile 3 values internally."
+    },
+    "rescueTuningActiveProfile": {
+        "message": "Currently editing: Profile {{profile}} (0-based index shown in PID Tuning tab)."
+    },
+    "rescueTuningSwitchedFrom": {
+        "message": "Switched from Profile {{profile}} on entry; it will be restored on exit. Unsaved edits leave with this tab — press Save first."
+    },
+    "rescueTuningRollSection": {
+        "message": "ROLL — Bank turn & shuttle"
+    },
+    "rescueTuningBankGain": {
+        "message": "BankGain (Profile 3 ROLL P)"
+    },
+    "rescueTuningBankGainHelp": {
+        "message": "Bank-turn strength for heading error. Effective bank gain = value × 0.01 (30 → 0.30). Typical range 10–30. Together with BankPitchGain it shapes whether the turn climbs or descends."
+    },
+    "rescueTuningBankPitchGain": {
+        "message": "BankPitchGain (Profile 3 ROLL I)"
+    },
+    "rescueTuningBankPitchGainHelp": {
+        "message": "Pitch correction during bank turn. Effective gain = value / 100 (30 → 0.30). Typical range 10–30. BankGain > BankPitchGain tends to climb in the turn; the reverse descends."
+    },
+    "rescueTuningBankYawGain": {
+        "message": "BankYawGain (Profile 3 ROLL D)"
+    },
+    "rescueTuningBankYawGainHelp": {
+        "message": "Coordinated-turn yaw gain. Effective gain = value / 50, clamped 0–5 (30 → 0.60). Helps the nose follow the turn faster, useful even on airframes without rudder yaw authority."
+    },
+    "rescueTuningShuttleCount": {
+        "message": "ShuttleCount (Profile 3 ROLL d_min)"
+    },
+    "rescueTuningShuttleCountHelp": {
+        "message": "Number of A↔B shuttle round trips before descent. Stored in the ROLL d_min slot."
+    },
+    "rescueTuningShuttleDistance": {
+        "message": "ShuttleDistance (Profile 3 ROLL F)"
+    },
+    "rescueTuningShuttleDistanceHelp": {
+        "message": "Distance between shuttle points A and B (metres). Stored in ROLL feedforward (F). Values below 50 make normal orbit flight unreliable — 50 or more recommended."
+    },
+    "rescueTuningPitchSection": {
+        "message": "PITCH — Altitude & landing"
+    },
+    "rescueTuningAscendPitch": {
+        "message": "AscendPitch (Profile 3 PITCH P)"
+    },
+    "rescueTuningAscendPitchHelp": {
+        "message": "Pitch angle for the ATTAIN_ALT / preparation phase. Firmware converts it as pitch° = 100 − value (100 → 0°, lower values pitch up). The hint shows the converted angle. Values ≤100 descend in that phase; real altitude capture happens in FLY_HOME."
+    },
+    "rescueTuningMidPitch": {
+        "message": "MidPitch (Profile 3 PITCH I)"
+    },
+    "rescueTuningMidPitchHelp": {
+        "message": "Level-flight reference pitch. Firmware converts it as pitch° = 100 − value (100 → 0°). The hint shows the converted angle."
+    },
+    "rescueTuningLandingPitch": {
+        "message": "LandingPitch (Profile 3 PITCH D)"
+    },
+    "rescueTuningLandingPitchHelp": {
+        "message": "Pitch attitude during the final glide/landing flare. Firmware converts it as pitch° = 100 − value (100 → 0°). The hint shows the converted angle."
+    },
+    "rescueTuningAltHoldGain": {
+        "message": "Alt Hold Gain (Profile 3 PITCH F)"
+    },
+    "rescueTuningAltHoldGainHelp": {
+        "message": "Altitude-hold pitch gain, entered as the raw F value. Firmware divides by 10 internally (25 → 2.5, clamped 0–25)."
+    },
+    "rescueTuningLandingSpeed": {
+        "message": "LandingSpeed (Profile 3 PITCH d_min, m/s)"
+    },
+    "rescueTuningLandingSpeedHelp": {
+        "message": "Target ground speed for the final landing attempt. 1 input = 1 m/s (×100 cm/s in firmware). Stored in the PITCH d_min slot."
+    },
+    "rescueTuningYawSection": {
+        "message": "YAW — Shuttle bank & descent"
+    },
+    "rescueTuningSbankGain": {
+        "message": "S-Bank Gain (Profile 3 YAW P)"
+    },
+    "rescueTuningSbankGainHelp": {
+        "message": "Bank-turn strength in shuttle mode. Effective gain = value × 0.01 (15 → 0.15). Small values draw rounder orbits; large values draw straighter lines."
+    },
+    "rescueTuningSbankPitchGain": {
+        "message": "S-Bank Pitch Gain (Profile 3 YAW I)"
+    },
+    "rescueTuningSbankPitchGainHelp": {
+        "message": "Pitch correction during shuttle bank turns. Effective gain = value / 100 (15 → 0.15)."
+    },
+    "rescueTuningDescentAlt": {
+        "message": "DescentAlt (Profile 3 YAW D)"
+    },
+    "rescueTuningDescentAltHelp": {
+        "message": "Target altitude (m) at the GPS Rescue descent distance. Even = takeoff-direction A point mapping, odd = return-direction A point mapping. Stored in the YAW D slot."
+    },
+    "rescueTuningLandingAlt": {
+        "message": "LandingAlt (Profile 3 YAW d_min)"
+    },
+    "rescueTuningLandingAltHelp": {
+        "message": "Final landing attempt altitude (m). The landing trigger distance is hard-coded at 30 m from home and cannot be changed here. Stored in the YAW d_min slot."
+    },
+    "rescueTuningHeadingYawGain": {
+        "message": "HeadingYawGain (Profile 3 YAW F)"
+    },
+    "rescueTuningHeadingYawGainHelp": {
+        "message": "Heading-tracking yaw gain, entered as the raw F value. Firmware divides by 100 internally (30 → 0.30, clamped 0–2.5)."
+    },
+    "rescueTuningAutopilotSection": {
+        "message": "Autopilot (flight plan stored on FC)"
+    },
+    "rescueTuningAutopilotStored": {
+        "message": "Autopilot waypoints stored on FC: {{count}}"
+    },
+    "rescueTuningAutopilotEmpty": {
+        "message": "No autopilot waypoints stored on FC"
+    },
+    "rescueTuningAutopilotUnsupported": {
+        "message": "This firmware build has no USE_FLIGHT_PLAN — autopilot info/delete unavailable."
+    },
+    "rescueTuningAutopilotRefresh": {
+        "message": "Refresh autopilot info"
+    },
+    "rescueTuningAutopilotDeleteAll": {
+        "message": "Delete all autopilot data"
+    },
+    "rescueTuningAutopilotDeleteTitle": {
+        "message": "Delete all autopilot data?"
+    },
+    "rescueTuningAutopilotDeleteConfirm": {
+        "message": "Delete ALL waypoints stored on the FC and save? This cannot be undone. GPS Rescue parameters and this tab's Profile 3 values are NOT changed."
+    },
+    "rescueTuningAutopilotDeleted": {
+        "message": "Autopilot waypoints cleared on FC"
+    },
+    "rescueTuningAutopilotLoadError": {
+        "message": "Failed to load/clear autopilot waypoints on FC"
+    },
+    "pidTuningSaveProfileSelection": {
+        "message": "Save profile selection only"
+    },
+    "pidTuningProfileSelectionSaved": {
+        "message": "Active profile selection saved to FC (values unchanged)"
+    },
+    "pidTuningProfileSelectionSaveError": {
+        "message": "Failed to save profile selection"
     }
 }
