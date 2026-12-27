@@ -8,99 +8,243 @@
 
             <div v-if="isSupported" class="flex flex-col gap-4">
                 <UiBox :title="$t('servosChangeDirection')">
-                    <div class="overflow-x-auto">
-                        <div
-                            class="grid items-center gap-y-1 min-w-0"
-                            :style="{
-                                gridTemplateColumns: `6rem repeat(3, minmax(5rem, auto)) repeat(${totalChannels}, 2.5rem) minmax(7rem, auto)`,
-                            }"
-                        >
-                            <!-- Header row -->
-                            <div class="text-center text-xs font-bold py-1">{{ $t("servosName") }}</div>
-                            <div class="text-center text-xs font-bold py-1">{{ $t("servosMin") }}</div>
-                            <div class="text-center text-xs font-bold py-1">{{ $t("servosMid") }}</div>
-                            <div class="text-center text-xs font-bold py-1">{{ $t("servosMax") }}</div>
-                            <div v-for="ch in 4" :key="'ch' + ch" class="text-center text-xs font-bold py-1">
-                                CH{{ ch }}
-                            </div>
-                            <div
-                                v-for="i in auxChannelCount"
-                                :key="'aux' + i"
-                                class="text-center text-xs font-bold py-1"
-                            >
-                                A{{ i }}
-                            </div>
-                            <div class="text-center text-xs font-bold py-1">
-                                {{ $t("servosRateAndDirection") }}
-                            </div>
-
-                            <!-- Data rows -->
-                            <template v-for="(servo, index) in servoConfigs" :key="index">
-                                <div class="text-center text-sm py-1">Servo {{ index + 1 }}</div>
-                                <UInputNumber
-                                    v-model="servo.min"
-                                    :min="500"
-                                    :max="2500"
-                                    :step="1"
-                                    size="xs"
-                                    orientation="vertical"
-                                    :format-options="{ useGrouping: false }"
-                                    class="w-full"
-                                    @change="onServoChange"
-                                />
-                                <UInputNumber
-                                    v-model="servo.middle"
-                                    :min="500"
-                                    :max="2500"
-                                    :step="1"
-                                    size="xs"
-                                    orientation="vertical"
-                                    :format-options="{ useGrouping: false }"
-                                    class="w-full"
-                                    @change="onServoChange"
-                                />
-                                <UInputNumber
-                                    v-model="servo.max"
-                                    :min="500"
-                                    :max="2500"
-                                    :step="1"
-                                    size="xs"
-                                    orientation="vertical"
-                                    :format-options="{ useGrouping: false }"
-                                    class="w-full"
-                                    @change="onServoChange"
-                                />
-                                <div v-for="ch in totalChannels" :key="'ch' + ch" class="flex justify-center">
-                                    <input
-                                        type="checkbox"
-                                        class="size-4"
-                                        :checked="servo.indexOfChannelToForward === ch - 1"
-                                        @change="setChannelForward(index, ch - 1, $event)"
-                                    />
-                                </div>
-                                <USelect
-                                    v-model="servo.rate"
-                                    :items="rateOptions"
-                                    class="w-full"
-                                    @change="onServoChange"
-                                />
-                            </template>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-muted">
+                        <span>
+                            최대 8개 서보 (GUI Servo 1 = CLI 0). <code>smix</code> 규칙은 MSP(241/242)로 재부팅 없이
+                            읽고 저장됩니다.
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span v-if="cliMixerState.resourcesLoaded" class="text-emerald-500"> 핀 정보 로드됨 </span>
+                            <UButton
+                                size="xs"
+                                variant="soft"
+                                icon="i-lucide-cpu"
+                                label="CLI 핀 정보 읽기 (재부팅)"
+                                :loading="cliMixerState.loading"
+                                :disabled="cliMixerState.saving"
+                                @click="onReadResources"
+                            />
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 mt-3">
-                        <USwitch v-model="liveMode" size="sm" />
-                        <span class="text-sm">{{ $t("servosLiveMode") }}</span>
+                    <div v-if="cliMixerState.error" class="text-xs text-red-500 mb-2">
+                        CLI 핀 정보 오류: {{ cliMixerState.error }}
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <div
+                            v-for="(servo, index) in servoConfigs"
+                            :key="index"
+                            class="rounded-md border border-(--ui-border) p-2.5 transition-opacity"
+                            :class="isServoDisabled(index) ? 'opacity-45 bg-(--ui-bg-muted)/40' : 'bg-(--ui-bg)'"
+                        >
+                            <!-- Main Servo Config Row -->
+                            <div class="flex flex-wrap items-end gap-2">
+                                <div class="w-28 shrink-0">
+                                    <div class="text-sm font-semibold">
+                                        Servo {{ index + 1 }}
+                                        <span class="text-[10px] font-normal text-muted">(CLI {{ index }})</span>
+                                    </div>
+                                    <div class="text-[10px] text-muted">
+                                        <span v-if="isServoDisabled(index)"
+                                            >FC 핀 없음 ({{ servoPinLabel(index) }})</span
+                                        >
+                                        <span v-else-if="cliMixerState.resourcesLoaded"
+                                            >핀: {{ servoPinLabel(index) }}</span
+                                        >
+                                        <span v-else>규칙 {{ getRulesForServo(index).length }}개</span>
+                                    </div>
+                                </div>
+
+                                <div class="w-20">
+                                    <div class="text-[10px] font-bold text-muted mb-0.5">{{ $t("servosMin") }}</div>
+                                    <UInputNumber
+                                        v-model="servo.min"
+                                        :min="500"
+                                        :max="2500"
+                                        :step="1"
+                                        size="xs"
+                                        orientation="vertical"
+                                        :disabled="isServoDisabled(index)"
+                                        :format-options="{ useGrouping: false }"
+                                        class="w-full"
+                                        @change="onServoChange"
+                                    />
+                                </div>
+
+                                <div class="w-20">
+                                    <div class="text-[10px] font-bold text-muted mb-0.5">{{ $t("servosMid") }}</div>
+                                    <UInputNumber
+                                        v-model="servo.middle"
+                                        :min="500"
+                                        :max="2500"
+                                        :step="1"
+                                        size="xs"
+                                        orientation="vertical"
+                                        :disabled="isServoDisabled(index)"
+                                        :format-options="{ useGrouping: false }"
+                                        class="w-full"
+                                        @change="onServoChange"
+                                    />
+                                </div>
+
+                                <div class="w-20">
+                                    <div class="text-[10px] font-bold text-muted mb-0.5">{{ $t("servosMax") }}</div>
+                                    <UInputNumber
+                                        v-model="servo.max"
+                                        :min="500"
+                                        :max="2500"
+                                        :step="1"
+                                        size="xs"
+                                        orientation="vertical"
+                                        :disabled="isServoDisabled(index)"
+                                        :format-options="{ useGrouping: false }"
+                                        class="w-full"
+                                        @change="onServoChange"
+                                    />
+                                </div>
+
+                                <div class="w-32">
+                                    <div class="text-[10px] font-bold text-muted mb-0.5">&lt; 믹싱채널 &gt;</div>
+                                    <USelect
+                                        v-model="servo.indexOfChannelToForward"
+                                        :items="forwardChannelOptions"
+                                        size="xs"
+                                        :disabled="isServoDisabled(index)"
+                                        class="w-full"
+                                        @change="onServoChange"
+                                    />
+                                </div>
+
+                                <div class="w-32">
+                                    <div class="text-[10px] font-bold text-muted mb-0.5">
+                                        {{ $t("servosRateAndDirection") }}
+                                    </div>
+                                    <USelect
+                                        v-model="servo.rate"
+                                        :items="rateOptions"
+                                        size="xs"
+                                        :disabled="isServoDisabled(index)"
+                                        class="w-full"
+                                        @change="onServoChange"
+                                    />
+                                </div>
+
+                                <div class="ml-auto">
+                                    <UButton
+                                        size="xs"
+                                        variant="soft"
+                                        icon="i-lucide-plus"
+                                        label="규칙 추가"
+                                        :disabled="isServoDisabled(index) || totalRuleCount >= MAX_SERVO_RULES"
+                                        @click="addRule(index)"
+                                    />
+                                </div>
+                            </div>
+
+                            <!-- Per-servo smix rules -->
+                            <div
+                                v-if="getRulesForServo(index).length > 0"
+                                class="mt-2 pt-2 border-t border-(--ui-border)/60 flex flex-col gap-1.5 pl-4"
+                            >
+                                <div
+                                    v-for="rule in getRulesForServo(index)"
+                                    :key="rule._uid"
+                                    class="flex flex-wrap items-center gap-2 text-xs"
+                                >
+                                    <span class="text-[10px] text-muted w-10">smix</span>
+                                    <USelect
+                                        v-model="rule.inputSource"
+                                        :items="inputSourceOptions"
+                                        size="xs"
+                                        :disabled="isServoDisabled(index)"
+                                        class="w-40"
+                                    />
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-[10px] text-muted">Rate</span>
+                                        <UInputNumber
+                                            v-model="rule.rate"
+                                            :min="-125"
+                                            :max="125"
+                                            :step="5"
+                                            size="xs"
+                                            :disabled="isServoDisabled(index)"
+                                            :format-options="{ useGrouping: false }"
+                                            class="w-20"
+                                        />
+                                        <span class="text-[10px] text-muted">%</span>
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-[10px] text-muted">Min</span>
+                                        <UInputNumber
+                                            v-model="rule.min"
+                                            :min="0"
+                                            :max="100"
+                                            :step="1"
+                                            size="xs"
+                                            :disabled="isServoDisabled(index)"
+                                            :format-options="{ useGrouping: false }"
+                                            class="w-16"
+                                        />
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-[10px] text-muted">Max</span>
+                                        <UInputNumber
+                                            v-model="rule.max"
+                                            :min="0"
+                                            :max="100"
+                                            :step="1"
+                                            size="xs"
+                                            :disabled="isServoDisabled(index)"
+                                            :format-options="{ useGrouping: false }"
+                                            class="w-16"
+                                        />
+                                    </div>
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-[10px] text-muted">Speed</span>
+                                        <UInputNumber
+                                            v-model="rule.speed"
+                                            :min="0"
+                                            :max="255"
+                                            :step="1"
+                                            size="xs"
+                                            :disabled="isServoDisabled(index)"
+                                            :format-options="{ useGrouping: false }"
+                                            class="w-16"
+                                        />
+                                    </div>
+                                    <UButton
+                                        size="xs"
+                                        variant="ghost"
+                                        color="error"
+                                        icon="i-lucide-trash-2"
+                                        :disabled="isServoDisabled(index)"
+                                        @click="removeRule(rule._uid)"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 mt-3">
+                        <div class="flex items-center gap-2">
+                            <USwitch v-model="liveMode" size="sm" />
+                            <span class="text-sm">{{ $t("servosLiveMode") }}</span>
+                        </div>
+                        <span class="text-xs text-muted">
+                            전체 <code>smix</code> 규칙: {{ totalRuleCount }} / {{ MAX_SERVO_RULES }}
+                        </span>
                     </div>
                 </UiBox>
 
                 <!-- Servo visualization bars -->
-                <UiBox :title="$t('servosText')" class="mt-4">
+                <UiBox :title="$t('servosText')" class="mt-2">
                     <ul class="grid grid-cols-8 gap-2 mb-1">
                         <li
                             v-for="i in 8"
                             :key="'title' + i"
                             class="text-center text-xs font-bold"
+                            :class="isServoDisabled(i - 1) ? 'opacity-40' : ''"
                             :title="$t(`servoNumber${i}`)"
                         >
                             {{ i }}
@@ -111,6 +255,7 @@
                             v-for="i in 8"
                             :key="'bar' + i"
                             class="relative h-[100px]"
+                            :class="isServoDisabled(i - 1) ? 'opacity-40' : ''"
                             :style="{ '--bar-opacity': getBarOpacity(servoData[i - 1] ?? 1500) }"
                         >
                             <div class="absolute inset-x-0 bottom-[45px] z-10 text-center text-[10px] font-bold">
@@ -160,21 +305,58 @@ import { gui_log } from "@/js/gui_log";
 import { i18n } from "@/js/localization";
 import { useInterval } from "@/composables/useInterval";
 import { useTimeout } from "@/composables/useTimeout";
+import { useCliPassthrough } from "@/composables/useCliPassthrough";
+
+const MAX_SUPPORTED_SERVOS = 8;
+const MAX_SERVO_RULES = 16;
+
+// Matches autopilot / y3vtol inputSource_e in src/main/flight/servos.h
+const INPUT_SOURCES = [
+    { value: 0, label: "Stab Roll" },
+    { value: 1, label: "Stab Pitch" },
+    { value: 2, label: "Stab Yaw" },
+    { value: 3, label: "Stab Throttle" },
+    { value: 4, label: "RC Roll" },
+    { value: 5, label: "RC Pitch" },
+    { value: 6, label: "RC Yaw" },
+    { value: 7, label: "RC Throttle" },
+    { value: 8, label: "RC AUX1" },
+    { value: 9, label: "RC AUX2" },
+    { value: 10, label: "RC AUX3" },
+    { value: 11, label: "RC AUX4" },
+    { value: 12, label: "Gimbal Pitch" },
+    { value: 13, label: "Gimbal Roll" },
+    { value: 14, label: "Bird Flap" },
+];
 
 const { t } = useTranslation();
+const { addInterval } = useInterval();
+const { addTimeout } = useTimeout();
+const { cliMixerState, readMixerAndResources, isServoResourceAvailable } = useCliPassthrough();
 
 const isSupported = ref(false);
 const liveMode = ref(false);
 const servoConfigs = reactive([]);
+const servoRules = reactive([]);
 const servoData = reactive([]);
 const originalConfigs = ref("");
-
-const { addInterval } = useInterval();
-const { addTimeout } = useTimeout();
+const originalRules = ref("");
+let nextRuleUid = 1;
 
 const totalChannels = computed(() => FC.RC?.active_channels || 8);
-const auxChannelCount = computed(() => Math.max(0, totalChannels.value - 4));
-const configHasChanged = computed(() => originalConfigs.value !== JSON.stringify(servoConfigs));
+const totalRuleCount = computed(() => servoRules.length);
+
+const inputSourceOptions = computed(() => INPUT_SOURCES);
+
+// Compact single dropdown for channel forwarding (< 믹싱채널 >)
+const forwardChannelOptions = computed(() => {
+    const opts = [{ value: 255, label: "없음 (None)" }];
+    for (let ch = 1; ch <= totalChannels.value; ch++) {
+        const label = ch <= 4 ? `CH${ch}` : `AUX${ch - 4} (CH${ch})`;
+        opts.push({ value: ch - 1, label });
+    }
+    return opts;
+});
 
 // Rate options: 100% down to -100%, as {value, label} for USelect
 const rateOptions = computed(() => {
@@ -184,6 +366,62 @@ const rateOptions = computed(() => {
     }
     return opts;
 });
+
+function serializeRules(rules) {
+    return JSON.stringify(
+        rules.map(({ targetChannel, inputSource, rate, speed, min, max, box }) => ({
+            targetChannel,
+            inputSource,
+            rate,
+            speed,
+            min,
+            max,
+            box,
+        })),
+    );
+}
+
+const configHasChanged = computed(
+    () => originalConfigs.value !== JSON.stringify(servoConfigs) || originalRules.value !== serializeRules(servoRules),
+);
+
+function isServoDisabled(index0Based) {
+    return !isServoResourceAvailable(index0Based + 1);
+}
+
+function servoPinLabel(index0Based) {
+    if (!cliMixerState.resourcesLoaded) {
+        return "-";
+    }
+    return cliMixerState.servoResources[index0Based + 1] ?? "NONE";
+}
+
+function getRulesForServo(servoIndex) {
+    return servoRules.filter((r) => r.targetChannel === servoIndex);
+}
+
+function addRule(servoIndex) {
+    if (servoRules.length >= MAX_SERVO_RULES) {
+        return;
+    }
+    servoRules.push({
+        _uid: nextRuleUid++,
+        targetChannel: servoIndex,
+        inputSource: 0,
+        rate: 100,
+        speed: 0,
+        min: 0,
+        max: 100,
+        box: 0,
+    });
+}
+
+function removeRule(uid) {
+    const idx = servoRules.findIndex((r) => r._uid === uid);
+    if (idx !== -1) {
+        servoRules.splice(idx, 1);
+    }
+}
 
 // Bar height as percentage (0-100) for UProgress
 function getBarHeight(value) {
@@ -195,16 +433,6 @@ function getBarHeight(value) {
 function getBarOpacity(value) {
     const alpha = Math.min(Math.max((value - 1000) / 1000, 0), 1);
     return alpha.toFixed(2);
-}
-
-// Channel forward checkbox — only one per servo (radio-like behavior)
-function setChannelForward(servoIndex, channelIndex, event) {
-    if (event.target.checked) {
-        servoConfigs[servoIndex].indexOfChannelToForward = channelIndex;
-    } else {
-        servoConfigs[servoIndex].indexOfChannelToForward = 255;
-    }
-    onServoChange();
 }
 
 function onServoChange() {
@@ -236,18 +464,47 @@ function updateServos(saveToEeprom) {
         src.max = max;
     }
 
+    // Write servo mix rules (filter out zero-rate rules, keep valid min < max)
+    const activeRules = servoRules
+        .filter((r) => r.rate !== 0)
+        .map((r) => ({
+            targetChannel: r.targetChannel,
+            inputSource: r.inputSource,
+            rate: Math.min(Math.max(Math.round(r.rate), -125), 125),
+            speed: Math.min(Math.max(Math.round(r.speed), 0), 255),
+            min: Math.min(Math.max(Math.round(r.min), 0), 99),
+            max: Math.min(Math.max(Math.round(r.max), 1), 100),
+            box: Math.min(Math.max(Math.round(r.box), 0), 3),
+        }))
+        .map((r) => (r.min >= r.max ? { ...r, min: 0, max: 100 } : r));
+
+    FC.SERVO_RULES = activeRules;
+
     mspHelper.sendServoConfigurations(() => {
-        if (saveToEeprom) {
+        if (!saveToEeprom) {
+            return;
+        }
+        mspHelper.sendServoMixRules(() => {
             mspHelper.writeConfiguration(false, () => {
                 gui_log(i18n.getMessage("servosEepromSave"));
                 originalConfigs.value = JSON.stringify(servoConfigs);
+                originalRules.value = serializeRules(servoRules);
             });
-        }
+        }, MAX_SERVO_RULES);
     });
 }
 
 function saveServoConfig() {
     updateServos(true);
+}
+
+async function onReadResources() {
+    try {
+        await readMixerAndResources();
+        gui_log("CLI에서 서보 핀 정보를 불러왔습니다. (FC 재부팅됨)");
+    } catch (error) {
+        console.error("[Servos] CLI resource read failed:", error);
+    }
 }
 
 function getServoData() {
@@ -288,19 +545,39 @@ function initializeUI() {
     isSupported.value = true;
 
     servoConfigs.length = 0;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < MAX_SUPPORTED_SERVOS; i++) {
         if (FC.SERVO_CONFIG[i]) {
             servoConfigs.push({
                 min: FC.SERVO_CONFIG[i].min,
                 middle: FC.SERVO_CONFIG[i].middle,
                 max: FC.SERVO_CONFIG[i].max,
                 rate: FC.SERVO_CONFIG[i].rate,
-                indexOfChannelToForward: FC.SERVO_CONFIG[i].indexOfChannelToForward,
+                indexOfChannelToForward: FC.SERVO_CONFIG[i].indexOfChannelToForward ?? 255,
+            });
+        }
+    }
+
+    servoRules.length = 0;
+    if (Array.isArray(FC.SERVO_RULES)) {
+        for (const rule of FC.SERVO_RULES) {
+            if (!rule || rule.rate === 0) {
+                break;
+            }
+            servoRules.push({
+                _uid: nextRuleUid++,
+                targetChannel: rule.targetChannel,
+                inputSource: rule.inputSource,
+                rate: rule.rate,
+                speed: rule.speed,
+                min: rule.min,
+                max: rule.max,
+                box: rule.box,
             });
         }
     }
 
     originalConfigs.value = JSON.stringify(servoConfigs);
+    originalRules.value = serializeRules(servoRules);
 
     addInterval("servo_data_pull", getServoData, 50);
     addInterval("status_pull", () => MSP.send_message(MSPCodes.MSP_STATUS), 250, true);

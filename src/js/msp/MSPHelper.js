@@ -665,6 +665,20 @@ MspHelper.prototype.process_data = function (dataHandler) {
                     }
                     break;
                 case MSPCodes.MSP_SERVO_MIX_RULES:
+                    FC.SERVO_RULES = [];
+                    if (data.byteLength % 7 === 0) {
+                        for (let i = 0; i < data.byteLength; i += 7) {
+                            FC.SERVO_RULES.push({
+                                targetChannel: data.readU8(),
+                                inputSource: data.readU8(),
+                                rate: data.read8(),
+                                speed: data.readU8(),
+                                min: data.read8(),
+                                max: data.read8(),
+                                box: data.readU8(),
+                            });
+                        }
+                    }
                     break;
 
                 case MSPCodes.MSP_SERVO_CONFIGURATIONS:
@@ -752,6 +766,9 @@ MspHelper.prototype.process_data = function (dataHandler) {
                     break;
                 case MSPCodes.MSP_SET_SERVO_CONFIGURATION:
                     console.log("Servo Configuration saved");
+                    break;
+                case MSPCodes.MSP_SET_SERVO_MIX_RULE:
+                    console.log("Servo Mix Rule saved");
                     break;
                 case MSPCodes.MSP_EEPROM_WRITE:
                     console.log("Settings Saved in EEPROM");
@@ -2648,6 +2665,50 @@ MspHelper.prototype.sendServoConfigurations = function (onCompleteCallback) {
         }
 
         MSP.send_message(MSPCodes.MSP_SET_SERVO_CONFIGURATION, buffer, false, nextFunction);
+    }
+};
+
+/**
+ * Send all servo mix rules (padded to maxRuleCount with zeroed rules to clear removed entries).
+ * @param {() => void} [onCompleteCallback]
+ * @param {number} [maxRuleCount=16]
+ */
+MspHelper.prototype.sendServoMixRules = function (onCompleteCallback, maxRuleCount = 16) {
+    const rules = Array.isArray(FC.SERVO_RULES) ? FC.SERVO_RULES : [];
+    const total = Math.max(rules.length, maxRuleCount);
+    let ruleIndex = 0;
+
+    function sendNextRule() {
+        const rule = rules[ruleIndex] ?? {
+            targetChannel: 0,
+            inputSource: 0,
+            rate: 0,
+            speed: 0,
+            min: 0,
+            max: 100,
+            box: 0,
+        };
+
+        const buffer = [];
+        buffer
+            .push8(ruleIndex)
+            .push8(rule.targetChannel ?? 0)
+            .push8(rule.inputSource ?? 0)
+            .push8(rule.rate ?? 0)
+            .push8(rule.speed ?? 0)
+            .push8(rule.min ?? 0)
+            .push8(rule.max ?? 100)
+            .push8(rule.box ?? 0);
+
+        ruleIndex++;
+        const nextCallback = ruleIndex >= total ? onCompleteCallback : sendNextRule;
+        MSP.send_message(MSPCodes.MSP_SET_SERVO_MIX_RULE, buffer, false, nextCallback);
+    }
+
+    if (total === 0) {
+        onCompleteCallback?.();
+    } else {
+        sendNextRule();
     }
 };
 
