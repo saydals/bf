@@ -538,7 +538,6 @@ import EscProtocols from "@/js/utils/EscProtocols";
 import semver from "semver";
 import MSP from "@/js/msp";
 import MSPCodes from "@/js/msp/MSPCodes";
-import GUI from "@/js/gui";
 import * as d3 from "d3";
 import { get as getConfig, set as setConfig } from "@/js/ConfigStorage";
 import { mspHelper } from "@/js/msp/MSPHelper";
@@ -548,6 +547,7 @@ import { useMotorsState } from "@/composables/motors/useMotorsState";
 import { useMotorTesting } from "@/composables/motors/useMotorTesting";
 import { useMotorConfiguration } from "@/composables/motors/useMotorConfiguration";
 import { useMotorDataPolling } from "@/composables/motors/useMotorDataPolling";
+import { useProfileChangePolling } from "@/composables/useProfileChangePolling";
 
 const API_VERSION_1_47 = "1.47.0";
 
@@ -785,11 +785,6 @@ watch(
     },
 );
 
-// Live profile/mixer sync. Dual-profile firmware (y3vtol) switches the active
-// mixer when the PID profile/aircraft type changes, even while this tab stays open.
-const PROFILE_POLL_INTERVAL_MS = 250;
-const PROFILE_POLL_INTERVAL_NAME = "motors_profile_pull";
-
 const MOTOR_CONFIG_FIELDS = [
     {
         key: "minthrottle",
@@ -823,17 +818,9 @@ const MOTOR_CONFIG_FIELDS = [
     },
 ];
 
-let profilePollingActive = false;
-let lastProfileIndex = null;
-let profilePollInFlight = false;
-let profileRefreshInProgress = false;
-
-const refreshProfileDependentConfig = async (profileIndex) => {
-    if (profileRefreshInProgress) {
-        return;
-    }
-    profileRefreshInProgress = true;
-
+// Live profile/mixer sync. Dual-profile firmware (y3vtol) switches the active
+// mixer when the PID profile/aircraft type changes, even while this tab stays open.
+const profilePolling = useProfileChangePolling("motors_profile_pull", async ({ isActive }) => {
     // The motor mapping may have changed; stop any active motor test safely first.
     if (motorsTestingEnabled.value) {
         motorsTestingEnabled.value = false;
@@ -850,11 +837,11 @@ const refreshProfileDependentConfig = async (profileIndex) => {
         const mixerResponse = await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
         const motorResponse = await MSP.promise(MSPCodes.MSP_MOTOR_CONFIG);
 
-        if (!profilePollingActive) {
-            return;
+        if (!isActive()) {
+            return false;
         }
         if (!mixerResponse || !motorResponse || mixerResponse.crcError || motorResponse.crcError) {
-            return;
+            return false;
         }
 
         const serverDefaults = {
@@ -893,45 +880,16 @@ const refreshProfileDependentConfig = async (profileIndex) => {
             motorsState.syncDefaults(serverDefaults);
         }
 
-        lastProfileIndex = profileIndex;
+        return true;
     } catch (error) {
         console.error("[Motors] Failed to refresh config after profile change:", error);
+        return false;
     } finally {
         // Let config watchers flush while tracking is still suspended.
         await nextTick();
         motorsState.suspendChangeTracking.value = false;
-        profileRefreshInProgress = false;
     }
-};
-
-const pollProfileStatus = () => {
-    if (!profilePollingActive || lastProfileIndex === null || profilePollInFlight || profileRefreshInProgress) {
-        return;
-    }
-
-    profilePollInFlight = true;
-    const sent = MSP.send_message(MSPCodes.MSP_STATUS, false, false, (response, error) => {
-        profilePollInFlight = false;
-        if (!profilePollingActive || error || !response || response.crcError) {
-            return;
-        }
-
-        const currentProfile = fcStore.config.profile;
-        if (currentProfile !== lastProfileIndex) {
-            refreshProfileDependentConfig(currentProfile);
-        }
-    });
-
-    if (!sent) {
-        profilePollInFlight = false;
-    }
-};
-
-const startProfilePolling = () => {
-    profilePollingActive = true;
-    lastProfileIndex = fcStore.config.profile;
-    GUI.interval_add(PROFILE_POLL_INTERVAL_NAME, pollProfileStatus, PROFILE_POLL_INTERVAL_MS, true);
-};
+});
 
 onMounted(async () => {
     // Request MSP data
@@ -964,7 +922,7 @@ onMounted(async () => {
     updateMixerPreview();
 
     // Start polling the active profile so mixer/aircraft type changes apply live.
-    startProfilePolling();
+    profilePolling.start();
 
     // Initialize graph state from config
     const storedSettings = getConfig([
@@ -1351,8 +1309,7 @@ onUnmounted(() => {
     if (powerPollingIntervalId) {
         clearInterval(powerPollingIntervalId);
     }
-    profilePollingActive = false;
-    GUI.interval_remove(PROFILE_POLL_INTERVAL_NAME);
+    profilePolling.stop();
     // Force motor stop when leaving tab
     if (motorsTestingEnabled.value) {
         stopAllMotors();
