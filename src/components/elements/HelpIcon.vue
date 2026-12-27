@@ -4,7 +4,7 @@
             <UIcon name="i-lucide-circle-question-mark" class="size-4" />
         </div>
         <template #content>
-            <div v-html="text"></div>
+            <div class="whitespace-pre-line" v-html="text"></div>
         </template>
     </UTooltip>
 </template>

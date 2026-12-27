@@ -8,6 +8,13 @@ describe("sidebarItems ordering", () => {
         expect(keys[1]).toBe("firmware_flasher");
     });
 
+    it("keeps the Presets and Autotune implementations out of the sidebar", () => {
+        for (const key of ["presets", "autotune"]) {
+            const item = sidebarItems.find((entry) => entry.key === key);
+            expect(item?.hideInSidebar).toBe(true);
+        }
+    });
+
     it("lists all required disconnected tabs in the correct relative order", () => {
         const disconnected = sidebarItems.filter((item) => item.mode === "disconnected").map((item) => item.key);
         // firmware_flasher must come before help
