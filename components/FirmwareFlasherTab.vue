@@ -1109,8 +1109,13 @@ export default defineComponent({
                         const device = await DeviceHandler.dfuProtocol.requestPermission();
                         if (!device) {
                             onCancel();
+                            return;
                         }
-                        // handleNewDevice → addedDevice → detectedUsbDevice → startFlashing
+                        // WebUSB requestDevice() does not emit a browser "connect" event,
+                        // so dispatch addedDevice manually unless the transport already does.
+                        if (!DeviceHandler.dfuProtocol.transport?.emitsAddedDeviceOnPermissionGrant) {
+                            DeviceHandler.dfuProtocol.dispatchEvent(new CustomEvent("addedDevice", { detail: device }));
+                        }
                     } catch (e) {
                         console.error(`${logHead} DFU permission request failed:`, e);
                         onCancel();
