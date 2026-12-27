@@ -226,7 +226,12 @@ const currentMixerMeta = computed(() => {
 
 const currentMixerName = computed(() => currentMixerMeta.value?.name ?? `Unknown (${props.mixerMode})`);
 
-const isFixedMultirotor = computed(() => FIXED_MULTIROTOR_MIXERS.has(props.mixerMode));
+const isFixedMultirotor = computed(() => {
+    if (cliMixerState.isY3Vtol && (props.mixerMode === 1 || props.mixerMode === 25)) {
+        return false;
+    }
+    return FIXED_MULTIROTOR_MIXERS.has(props.mixerMode);
+});
 
 const lockedMotorCount = computed(() => {
     if (!isFixedMultirotor.value) {
