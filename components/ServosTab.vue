@@ -587,5 +587,10 @@ function initializeUI() {
 
 onMounted(() => {
     loadServoData();
+    if (!cliMixerState.resourcesLoaded && !cliMixerState.loading) {
+        readMixerAndResources().catch((err) => {
+            console.warn("[Servos] Auto CLI resource read skipped/failed:", err);
+        });
+    }
 });
 </script>

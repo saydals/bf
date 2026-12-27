@@ -160,7 +160,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import UiBox from "@/components/elements/UiBox.vue";
 import { mixerList } from "@/js/model";
 import { gui_log } from "@/js/gui_log";
@@ -307,4 +307,9 @@ async function onReset() {
         console.error("[MotorMixer] CLI reset failed:", error);
     }
 }
+onMounted(() => {
+    if (!cliMixerState.loaded && !cliMixerState.loading) {
+        onReadFromCli();
+    }
+});
 </script>
