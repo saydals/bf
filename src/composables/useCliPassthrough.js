@@ -210,16 +210,118 @@ async function runCliSession(commands, options) {
     }
 }
 
+/**
+ * Run read-only CLI commands in non-interactive STX/ETX mode (`0x02` ... `0x03`).
+ * Both `autopilot` and `y3vtol` support this mode (`cliEnter(port, false)`):
+ * - Send `0x02` when MSP is idle -> FC replies with `0x02` ACK.
+ * - Send commands terminated by `\r`.
+ * - Send `0x03` -> FC replies with `0x03` ACK and calls `cliExitMode(false)` (NO reboot!).
+ * Note: FC enforces a 2-second timeout from entry, so commands are sent in one batch.
+ * @param {string[]} commands
+ * @returns {Promise<string>}
+ */
+async function runNonInteractiveCliRead(commands) {
+    const connectionStore = useConnectionStore();
+    if (!CONFIGURATOR.connectionValid || !connectionStore.connectionValid) {
+        throw new Error("Not connected to FC");
+    }
+
+    const prevCliRead = TABS.cli?.read;
+    const prevCliActive = CONFIGURATOR.cliActive;
+    const prevCliValid = CONFIGURATOR.cliValid;
+
+    let rawBytes = [];
+    let gotStxAck = false;
+    let gotEtxAck = false;
+
+    const waitForCondition = (predicate, timeoutMs = 1500) => {
+        const start = Date.now();
+        return new Promise((resolve) => {
+            const check = () => {
+                if (predicate()) {
+                    resolve(true);
+                    return;
+                }
+                if (Date.now() - start >= timeoutMs) {
+                    resolve(false);
+                    return;
+                }
+                setTimeout(check, 20);
+            };
+            check();
+        });
+    };
+
+    try {
+        CONFIGURATOR.cliActive = true;
+        CONFIGURATOR.cliValid = false;
+        if (!TABS.cli) {
+            TABS.cli = {};
+        }
+        TABS.cli.read = (info) => {
+            if (!info?.data) {
+                return;
+            }
+            const chunk = new Uint8Array(info.data);
+            for (let i = 0; i < chunk.length; i++) {
+                const byte = chunk[i];
+                if (byte === 0x02) {
+                    gotStxAck = true;
+                } else if (byte === 0x03) {
+                    gotEtxAck = true;
+                } else {
+                    rawBytes.push(byte);
+                }
+            }
+        };
+
+        // Enter non-interactive CLI mode (STX = 0x02)
+        await new Promise((resolve) => {
+            serial.send(new Uint8Array([0x02]).buffer, () => resolve());
+        });
+
+        const entered = await waitForCondition(() => gotStxAck, 1000);
+        if (!entered) {
+            throw new Error("비대화형 CLI(STX) 진입 응답 시간 초과");
+        }
+        CONFIGURATOR.cliValid = true;
+
+        // Send all read commands separated by CR
+        const payload = `${commands.join("\r")}\r`;
+        await sendRaw(payload);
+
+        // Give firmware time to flush command output before sending ETX (0x03)
+        await wait(250);
+        await new Promise((resolve) => {
+            serial.send(new Uint8Array([0x03]).buffer, () => resolve());
+        });
+
+        await waitForCondition(() => gotEtxAck, 800);
+
+        return new TextDecoder("ascii").decode(new Uint8Array(rawBytes));
+    } finally {
+        if (TABS.cli) {
+            if (prevCliRead) {
+                TABS.cli.read = prevCliRead;
+            } else {
+                delete TABS.cli.read;
+            }
+        }
+        CONFIGURATOR.cliActive = prevCliActive;
+        CONFIGURATOR.cliValid = prevCliValid;
+    }
+}
+
 export function useCliPassthrough() {
     /**
-     * Read `mmix` and `resource` from FC via CLI.
-     * Note: Leaving CLI reboots the FC and reinitializes connection.
+     * Read `mmix` and `resource` from FC via non-interactive STX/ETX CLI mode.
+     * Does NOT reboot the FC.
      */
     const readMixerAndResources = async () => {
         cliMixerState.loading = true;
         cliMixerState.error = null;
         try {
-            const output = await runCliSession(["mmix", "resource"], { save: false });
+            const output = await runNonInteractiveCliRead(["mmix", "resource"]);
             const motorMixerRules = parseMmixOutput(output);
             const { motorResources, servoResources } = parseResourceOutput(output);
 
