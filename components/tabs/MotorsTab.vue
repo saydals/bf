@@ -38,6 +38,8 @@
                                 />
                             </div>
                         </UiBox>
+                        <!-- MOTOR MIXER (CLI mmix) -->
+                        <MotorMixerPanel :mixer-mode="fcStore.mixerConfig.mixer" />
                         <!-- ESC FEATURES -->
                         <UiBox :title="$t('configurationEscFeatures')">
                             <div v-if="!protocolConfigured" class="text-sm text-orange-500">
@@ -529,6 +531,7 @@ import { computed, ref, watch, onMounted, onUnmounted, nextTick } from "vue";
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
 import UiBox from "@/components/elements/UiBox.vue";
+import MotorMixerPanel from "@/components/motors/MotorMixerPanel.vue";
 import SettingRow from "@/components/elements/SettingRow.vue";
 import { useFlightControllerStore } from "@/stores/fc";
 import { useDialog } from "@/composables/useDialog";
