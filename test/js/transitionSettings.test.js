@@ -16,14 +16,24 @@ describe("transition settings (PG_VTOL_CONFIG CLI entries)", () => {
             { key: "fw2mcDelay", name: "vtol_fw2mc_delay_ms", min: 0, max: 2000 },
             { key: "mc2fwTilt", name: "vtol_mc2fw_tilt_ms", min: 0, max: 3000 },
             { key: "fw2mcTilt", name: "vtol_fw2mc_tilt_ms", min: 0, max: 3000 },
+            { key: "mc2fwMotorDelay", name: "vtol_mc2fw_motor_delay_ms", min: 0, max: 5000 },
         ]);
-        expect(TRANSITION_DEFAULTS).toEqual({ mc2fwDelay: 0, fw2mcDelay: 0, mc2fwTilt: 0, fw2mcTilt: 0 });
+        expect(TRANSITION_DEFAULTS).toEqual({
+            mc2fwDelay: 0,
+            fw2mcDelay: 0,
+            mc2fwTilt: 0,
+            fw2mcTilt: 0,
+            mc2fwMotorDelay: 0,
+        });
     });
 
     it("parses values from `get` CLI replies", () => {
         expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 250 0 2000"], "vtol_mc2fw_delay_ms")).toBe(250);
         expect(parseTransitionValue(["  vtol_fw2mc_tilt_ms = 3000 0 3000"], "vtol_fw2mc_tilt_ms")).toBe(3000);
         expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 0 0 2000"], "vtol_mc2fw_delay_ms")).toBe(0);
+        expect(parseTransitionValue(["vtol_mc2fw_motor_delay_ms = 1500 0 5000"], "vtol_mc2fw_motor_delay_ms")).toBe(
+            1500,
+        );
     });
 
     it("returns null for missing settings (unsupported firmware)", () => {
@@ -34,28 +44,39 @@ describe("transition settings (PG_VTOL_CONFIG CLI entries)", () => {
         expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 5 0 2000"], "vtol_mc2fw_delay")).toBeNull();
     });
 
-    it("parses all four params or none", () => {
+    it("parses all five params or none", () => {
         const replies = {
             vtol_mc2fw_delay_ms: ["vtol_mc2fw_delay_ms = 100 0 2000"],
             vtol_fw2mc_delay_ms: ["vtol_fw2mc_delay_ms = 200 0 2000"],
             vtol_mc2fw_tilt_ms: ["vtol_mc2fw_tilt_ms = 500 0 3000"],
             vtol_fw2mc_tilt_ms: ["vtol_fw2mc_tilt_ms = 0 0 3000"],
+            vtol_mc2fw_motor_delay_ms: ["vtol_mc2fw_motor_delay_ms = 1500 0 5000"],
         };
         expect(parseTransitionParams(replies)).toEqual({
             mc2fwDelay: 100,
             fw2mcDelay: 200,
             mc2fwTilt: 500,
             fw2mcTilt: 0,
+            mc2fwMotorDelay: 1500,
         });
         expect(parseTransitionParams({ ...replies, vtol_fw2mc_tilt_ms: ["###ERROR"] })).toBeNull();
     });
 
     it("builds CLI set commands in setting order", () => {
-        expect(buildTransitionSetCommands({ mc2fwDelay: 100, fw2mcDelay: 200, mc2fwTilt: 500, fw2mcTilt: 0 })).toEqual([
+        expect(
+            buildTransitionSetCommands({
+                mc2fwDelay: 100,
+                fw2mcDelay: 200,
+                mc2fwTilt: 500,
+                fw2mcTilt: 0,
+                mc2fwMotorDelay: 1500,
+            }),
+        ).toEqual([
             "set vtol_mc2fw_delay_ms = 100",
             "set vtol_fw2mc_delay_ms = 200",
             "set vtol_mc2fw_tilt_ms = 500",
             "set vtol_fw2mc_tilt_ms = 0",
+            "set vtol_mc2fw_motor_delay_ms = 1500",
         ]);
     });
 

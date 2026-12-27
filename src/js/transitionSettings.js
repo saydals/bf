@@ -9,6 +9,7 @@ export const TRANSITION_SETTINGS = [
     { key: "fw2mcDelay", name: "vtol_fw2mc_delay_ms", min: 0, max: 2000 },
     { key: "mc2fwTilt", name: "vtol_mc2fw_tilt_ms", min: 0, max: 3000 },
     { key: "fw2mcTilt", name: "vtol_fw2mc_tilt_ms", min: 0, max: 3000 },
+    { key: "mc2fwMotorDelay", name: "vtol_mc2fw_motor_delay_ms", min: 0, max: 5000 },
 ];
 
 export const TRANSITION_DEFAULTS = Object.fromEntries(TRANSITION_SETTINGS.map(({ key }) => [key, 0]));
