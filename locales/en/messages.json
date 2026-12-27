@@ -10142,7 +10142,7 @@
         "message": "Rescue Tuning"
     },
     "tabTransitionTuning": {
-        "message": "Transition Tuning"
+        "message": "Transition"
     },
     "transitionTuningLoading": {
         "message": "Loading VTOL transition settings…"
@@ -10163,37 +10163,37 @@
         "message": "Tilt-servo transition timing (Y3 VTOL)"
     },
     "transitionTuningNotice": {
-        "message": "These values are read from and written to the firmware over the CLI (vtol_mc2fw_delay_ms, vtol_fw2mc_delay_ms, vtol_mc2fw_tilt_ms, vtol_fw2mc_tilt_ms). They control how long the tilt servos hold their position after the aircraft type changes, and how long the linear servo move takes. Saving writes EEPROM and reboots the flight controller."
+        "message": "These settings only apply when the aircraft type itself changes: tricopter (PID profiles 4-6) ↔ airplane (PID profiles 1-3). Changing profiles within the same aircraft type does not trigger them.\n\nWhen the type changes, the tilt servos (servos 1-2) first hold their previous position for the delay below, then move linearly to the new position over the tilt move time. The motor/mixer switch itself is not delayed — only the tilt-servo target is held and interpolated.\n\nValues are read from and written to the firmware over the CLI. Saving writes EEPROM and reboots the flight controller."
     },
     "transitionTuningMc2fwSection": {
         "message": "Tricopter → Airplane (MC → FW)"
     },
     "transitionTuningMc2fwDelay": {
-        "message": "mc2fw_delay_ms"
+        "message": "Hold time before tilting (ms)"
     },
     "transitionTuningMc2fwDelayHelp": {
-        "message": "Tilt-servo hold time after switching from tricopter to airplane, in milliseconds (0–2000). During this delay the tilt servos keep the last tricopter-mode position."
+        "message": "After switching from tricopter to airplane, how long (in milliseconds, 0–2000) the tilt servos stay frozen at their last tricopter-mode position before they start moving toward the airplane-mode position.\n\nCLI setting: vtol_mc2fw_delay_ms. 0 = start moving immediately, with no waiting period. Use this to let the tricopter settle / the motor switch complete before the tilt servos begin to move."
     },
     "transitionTuningMc2fwTilt": {
-        "message": "mc2fw_tilt_ms"
+        "message": "Tilt move duration (ms)"
     },
     "transitionTuningMc2fwTiltHelp": {
-        "message": "Linear tilt-servo move time when switching from tricopter to airplane, in milliseconds (0–3000, 0 = immediate). The servo PWM is interpolated linearly from the held position to the airplane-mode target."
+        "message": "How long (in milliseconds, 0–3000) the tilt servos take to travel from the held tricopter-mode position to the target airplane-mode position. The move is linear: the servo PWM is interpolated evenly over this time.\n\nCLI setting: vtol_mc2fw_tilt_ms. 0 = jump straight to the target position with no interpolation. Larger values move more smoothly and slowly; the total transition takes hold time + this time."
     },
     "transitionTuningFw2mcSection": {
         "message": "Airplane → Tricopter (FW → MC)"
     },
     "transitionTuningFw2mcDelay": {
-        "message": "fw2mc_delay_ms"
+        "message": "Hold time before tilting (ms)"
     },
     "transitionTuningFw2mcDelayHelp": {
-        "message": "Tilt-servo hold time after switching from airplane to tricopter, in milliseconds (0–2000). During this delay the tilt servos keep the last airplane-mode position."
+        "message": "After switching from airplane to tricopter, how long (in milliseconds, 0–2000) the tilt servos stay frozen at their last airplane-mode position before they start moving toward the tricopter-mode position.\n\nCLI setting: vtol_fw2mc_delay_ms. 0 = start moving immediately, with no waiting period. Use this to let the airplane settle / the motor switch complete before the tilt servos begin to move."
     },
     "transitionTuningFw2mcTilt": {
-        "message": "fw2mc_tilt_ms"
+        "message": "Tilt move duration (ms)"
     },
     "transitionTuningFw2mcTiltHelp": {
-        "message": "Linear tilt-servo move time when switching from airplane to tricopter, in milliseconds (0–3000, 0 = immediate). The servo PWM is interpolated linearly from the held position to the tricopter-mode target."
+        "message": "How long (in milliseconds, 0–3000) the tilt servos take to travel from the held airplane-mode position to the target tricopter-mode position. The move is linear: the servo PWM is interpolated evenly over this time.\n\nCLI setting: vtol_fw2mc_tilt_ms. 0 = jump straight to the target position with no interpolation. Larger values move more smoothly and slowly; the total transition takes hold time + this time."
     },
     "rescueTuningLoading": {
         "message": "Loading PID Profile 3 (rescue parameters)…"

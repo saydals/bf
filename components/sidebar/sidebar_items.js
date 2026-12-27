@@ -11,7 +11,7 @@ export const sidebarItems = [
     { key: "configuration", mode: "connected", i18n: "tabConfiguration", icon: "i-lucide-settings" },
     { key: "power", mode: "connected", i18n: "tabPower", icon: "i-lucide-battery" },
     { key: "failsafe", mode: "connected", i18n: "tabFailsafe", icon: "i-lucide-shield-alert", expert: true },
-    { key: "presets", mode: "connected", i18n: "tabPresets", icon: "i-lucide-wand-2" },
+    { key: "presets", mode: "connected", i18n: "tabPresets", icon: "i-lucide-wand-2", hideInSidebar: true },
     { key: "pid_tuning", mode: "connected", i18n: "tabPidTuning", icon: "i-lucide-gauge" },
     { key: "rescue_tuning", mode: "connected", i18n: "tabRescueTuning", icon: "i-lucide-life-buoy" },
     { key: "transition_tuning", mode: "connected", i18n: "tabTransitionTuning", icon: "i-lucide-plane-takeoff" },
@@ -40,7 +40,7 @@ export const sidebarItems = [
     },
     { key: "logging", mode: "connected", i18n: "tabLogging", icon: "i-lucide-file-text", expert: true },
     { key: "onboard_logging", mode: "connected", i18n: "tabOnboardLogging", icon: "i-lucide-database" },
-    { key: "autotune", mode: "shared", i18n: "tabAutotune", icon: "i-lucide-gauge", expert: true },
+    { key: "autotune", mode: "shared", i18n: "tabAutotune", icon: "i-lucide-gauge", expert: true, hideInSidebar: true },
     { key: "blackbox_viewer", mode: "shared", i18n: "tabBlackboxViewer", icon: "i-lucide-line-chart" },
     { key: "blackbox_3d", mode: "shared", i18n: "tabBlackbox3D", icon: "i-3d-icon" },
 
