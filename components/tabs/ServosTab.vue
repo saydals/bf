@@ -291,7 +291,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
 import UiBox from "@/components/elements/UiBox.vue";
@@ -306,6 +306,7 @@ import { i18n } from "@/js/localization";
 import { useInterval } from "@/composables/useInterval";
 import { useTimeout } from "@/composables/useTimeout";
 import { useCliPassthrough } from "@/composables/useCliPassthrough";
+import { useProfileChangePolling } from "@/composables/useProfileChangePolling";
 
 const MAX_SUPPORTED_SERVOS = 8;
 const MAX_SERVO_RULES = 16;
@@ -535,15 +536,7 @@ async function loadServoData() {
     }
 }
 
-function initializeUI() {
-    if (!FC.SERVO_CONFIG || FC.SERVO_CONFIG.length === 0) {
-        isSupported.value = false;
-        GUI.content_ready();
-        return;
-    }
-
-    isSupported.value = true;
-
+function syncServoStateFromFc() {
     servoConfigs.length = 0;
     for (let i = 0; i < MAX_SUPPORTED_SERVOS; i++) {
         if (FC.SERVO_CONFIG[i]) {
@@ -578,9 +571,49 @@ function initializeUI() {
 
     originalConfigs.value = JSON.stringify(servoConfigs);
     originalRules.value = serializeRules(servoRules);
+}
+
+// Live profile/mixer sync. Dual-profile firmware (y3vtol) switches servo configs
+// and smix rules when the active PID profile/aircraft type changes.
+const profilePolling = useProfileChangePolling("servos_profile_pull", async ({ isActive }) => {
+    try {
+        const cfgResponse = await MSP.promise(MSPCodes.MSP_SERVO_CONFIGURATIONS);
+        const ruleResponse = await MSP.promise(MSPCodes.MSP_SERVO_MIX_RULES);
+        if (!isActive()) {
+            return false;
+        }
+        if (!cfgResponse || !ruleResponse || cfgResponse.crcError || ruleResponse.crcError) {
+            return false;
+        }
+        if (!FC.SERVO_CONFIG || FC.SERVO_CONFIG.length === 0) {
+            return false;
+        }
+
+        // Temporarily suspend liveMode so synced values are not echoed back to the FC.
+        const wasLiveMode = liveMode.value;
+        liveMode.value = false;
+        syncServoStateFromFc();
+        liveMode.value = wasLiveMode;
+        return true;
+    } catch (error) {
+        console.error("[Servos] Failed to refresh servo config after profile change:", error);
+        return false;
+    }
+});
+
+function initializeUI() {
+    if (!FC.SERVO_CONFIG || FC.SERVO_CONFIG.length === 0) {
+        isSupported.value = false;
+        GUI.content_ready();
+        return;
+    }
+
+    isSupported.value = true;
+    syncServoStateFromFc();
 
     addInterval("servo_data_pull", getServoData, 50);
-    addInterval("status_pull", () => MSP.send_message(MSPCodes.MSP_STATUS), 250, true);
+    // Start polling MSP_STATUS via useProfileChangePolling so profile/mixer switches refresh live.
+    profilePolling.start();
 
     GUI.content_ready();
 }
@@ -592,5 +625,9 @@ onMounted(() => {
             console.warn("[Servos] Auto CLI resource read skipped/failed:", err);
         });
     }
+});
+
+onUnmounted(() => {
+    profilePolling.stop();
 });
 </script>
