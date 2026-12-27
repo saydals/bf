@@ -2651,6 +2651,9 @@
     "pidTuningButtonRefresh": {
         "message": "Refresh"
     },
+    "pidTuningProfileMismatch": {
+        "message": "The active profile changed. The settings below belong to PID profile $1 and rate profile $2. Switch back to keep editing, or click Refresh to discard edits and load the active profiles."
+    },
     "pidTuningProfileHead": {
         "message": "Profile"
     },
