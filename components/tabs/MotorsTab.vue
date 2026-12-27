@@ -525,7 +525,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, onMounted, onUnmounted } from "vue";
+import { computed, ref, watch, onMounted, onUnmounted, nextTick } from "vue";
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
 import UiBox from "@/components/elements/UiBox.vue";
@@ -538,6 +538,7 @@ import EscProtocols from "@/js/utils/EscProtocols";
 import semver from "semver";
 import MSP from "@/js/msp";
 import MSPCodes from "@/js/msp/MSPCodes";
+import GUI from "@/js/gui";
 import * as d3 from "d3";
 import { get as getConfig, set as setConfig } from "@/js/ConfigStorage";
 import { mspHelper } from "@/js/msp/MSPHelper";
@@ -784,10 +785,159 @@ watch(
     },
 );
 
+// Live profile/mixer sync. Dual-profile firmware (y3vtol) switches the active
+// mixer when the PID profile/aircraft type changes, even while this tab stays open.
+const PROFILE_POLL_INTERVAL_MS = 250;
+const PROFILE_POLL_INTERVAL_NAME = "motors_profile_pull";
+
+const MOTOR_CONFIG_FIELDS = [
+    {
+        key: "minthrottle",
+        set: (value) => {
+            fcStore.motorConfig.minthrottle = value;
+        },
+    },
+    {
+        key: "maxthrottle",
+        set: (value) => {
+            fcStore.motorConfig.maxthrottle = value;
+        },
+    },
+    {
+        key: "mincommand",
+        set: (value) => {
+            fcStore.motorConfig.mincommand = value;
+        },
+    },
+    {
+        key: "motorPoles",
+        set: (value) => {
+            fcStore.motorConfig.motor_poles = value;
+        },
+    },
+    {
+        key: "dshotbidir",
+        set: (value) => {
+            fcStore.motorConfig.use_dshot_telemetry = value;
+        },
+    },
+];
+
+let profilePollingActive = false;
+let lastProfileIndex = null;
+let profilePollInFlight = false;
+let profileRefreshInProgress = false;
+
+const refreshProfileDependentConfig = async (profileIndex) => {
+    if (profileRefreshInProgress) {
+        return;
+    }
+    profileRefreshInProgress = true;
+
+    // The motor mapping may have changed; stop any active motor test safely first.
+    if (motorsTestingEnabled.value) {
+        motorsTestingEnabled.value = false;
+    }
+
+    // Snapshot unsaved edits before fresh MSP data overwrites the FC store.
+    const pendingChanges = { ...motorsState.configChanges.value };
+    const previousDefaults = { ...motorsState.defaultConfiguration.value };
+
+    // Decoded FC values must not be mistaken for user edits while we reconcile below.
+    motorsState.suspendChangeTracking.value = true;
+
+    try {
+        const mixerResponse = await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
+        const motorResponse = await MSP.promise(MSPCodes.MSP_MOTOR_CONFIG);
+
+        if (!profilePollingActive) {
+            return;
+        }
+        if (!mixerResponse || !motorResponse || mixerResponse.crcError || motorResponse.crcError) {
+            return;
+        }
+
+        const serverDefaults = {
+            mixer: fcStore.mixerConfig.mixer,
+            reverseMotorSwitch: fcStore.mixerConfig.reverseMotorDir,
+            minthrottle: fcStore.motorConfig.minthrottle,
+            maxthrottle: fcStore.motorConfig.maxthrottle,
+            mincommand: fcStore.motorConfig.mincommand,
+            motorPoles: fcStore.motorConfig.motor_poles,
+            dshotbidir: fcStore.motorConfig.use_dshot_telemetry,
+        };
+
+        // Restore unsaved global motor settings across the refresh.
+        for (const field of MOTOR_CONFIG_FIELDS) {
+            if (field.key in pendingChanges) {
+                field.set(pendingChanges[field.key]);
+            }
+        }
+
+        const mixerConfigChanged =
+            serverDefaults.mixer !== previousDefaults.mixer ||
+            serverDefaults.reverseMotorSwitch !== previousDefaults.reverseMotorSwitch;
+
+        if (mixerConfigChanged) {
+            // Unsaved mixer/reverse edits belong to the previous profile and must not carry over.
+            motorsState.syncDefaults(serverDefaults);
+            motorsState.discardChanges(["mixer", "reverseMotorSwitch"]);
+        } else {
+            // A profile change within the same aircraft type keeps the user's pending edits.
+            if ("mixer" in pendingChanges) {
+                fcStore.mixerConfig.mixer = pendingChanges.mixer;
+            }
+            if ("reverseMotorSwitch" in pendingChanges) {
+                fcStore.mixerConfig.reverseMotorDir = pendingChanges.reverseMotorSwitch;
+            }
+            motorsState.syncDefaults(serverDefaults);
+        }
+
+        lastProfileIndex = profileIndex;
+    } catch (error) {
+        console.error("[Motors] Failed to refresh config after profile change:", error);
+    } finally {
+        // Let config watchers flush while tracking is still suspended.
+        await nextTick();
+        motorsState.suspendChangeTracking.value = false;
+        profileRefreshInProgress = false;
+    }
+};
+
+const pollProfileStatus = () => {
+    if (!profilePollingActive || lastProfileIndex === null || profilePollInFlight || profileRefreshInProgress) {
+        return;
+    }
+
+    profilePollInFlight = true;
+    const sent = MSP.send_message(MSPCodes.MSP_STATUS, false, false, (response, error) => {
+        profilePollInFlight = false;
+        if (!profilePollingActive || error || !response || response.crcError) {
+            return;
+        }
+
+        const currentProfile = fcStore.config.profile;
+        if (currentProfile !== lastProfileIndex) {
+            refreshProfileDependentConfig(currentProfile);
+        }
+    });
+
+    if (!sent) {
+        profilePollInFlight = false;
+    }
+};
+
+const startProfilePolling = () => {
+    profilePollingActive = true;
+    lastProfileIndex = fcStore.config.profile;
+    GUI.interval_add(PROFILE_POLL_INTERVAL_NAME, pollProfileStatus, PROFILE_POLL_INTERVAL_MS, true);
+};
+
 onMounted(async () => {
     // Request MSP data
     await MSP.promise(MSPCodes.MSP_PID_ADVANCED);
     await MSP.promise(MSPCodes.MSP_FEATURE_CONFIG);
+    await MSP.promise(MSPCodes.MSP_STATUS);
     await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
     await MSP.promise(MSPCodes.MSP_MOTOR_CONFIG);
     if (fcStore.motorConfig.use_dshot_telemetry || fcStore.motorConfig.use_esc_sensor) {
@@ -812,6 +962,9 @@ onMounted(async () => {
     dshotBidirInitialized.value = true;
 
     updateMixerPreview();
+
+    // Start polling the active profile so mixer/aircraft type changes apply live.
+    startProfilePolling();
 
     // Initialize graph state from config
     const storedSettings = getConfig([
@@ -1198,6 +1351,8 @@ onUnmounted(() => {
     if (powerPollingIntervalId) {
         clearInterval(powerPollingIntervalId);
     }
+    profilePollingActive = false;
+    GUI.interval_remove(PROFILE_POLL_INTERVAL_NAME);
     // Force motor stop when leaving tab
     if (motorsTestingEnabled.value) {
         stopAllMotors();
