@@ -6,6 +6,7 @@ import {
     applyRescueParams,
     pidToPitchDeg,
     pitchDegToPid,
+    isDescentPitch,
 } from "../../src/js/rescueMapping";
 
 describe("rescueMapping", () => {
@@ -20,6 +21,16 @@ describe("rescueMapping", () => {
         expect(pidToPitchDeg(300)).toBe(-75);
         expect(pitchDegToPid(0)).toBe(100);
         expect(pitchDegToPid(-30)).toBe(130);
+    });
+
+    it("flags only values below the level-flight pitch of 100 as descent pitch", () => {
+        expect(isDescentPitch(0)).toBe(true);
+        expect(isDescentPitch(99)).toBe(true);
+        expect(isDescentPitch(100)).toBe(false);
+        expect(isDescentPitch(101)).toBe(false);
+        expect(isDescentPitch(250)).toBe(false);
+        expect(isDescentPitch("90")).toBe(true);
+        expect(isDescentPitch(undefined)).toBe(false);
     });
 
     it("round-trips defaults through apply/read", () => {

@@ -33,6 +33,15 @@ export function pidToPitchDeg(pid) {
     return clamp(100 - clamped, -75, 60);
 }
 
+/**
+ * Pitch values below 100 convert to a positive (nose-down/descent) pitch
+ * angle; 100 is level flight (0°). Used to warn on descent pitch inputs.
+ */
+export function isDescentPitch(pid) {
+    const value = Number(pid);
+    return Number.isFinite(value) && value < 100;
+}
+
 /** Inverse of pidToPitchDeg for UI input: pid = clamp(100 - deg, 0, 250). */
 export function pitchDegToPid(deg) {
     return Math.round(clamp(100 - Number(deg), 0, 250));
