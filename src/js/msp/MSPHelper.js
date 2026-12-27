@@ -599,13 +599,20 @@ MspHelper.prototype.process_data = function (dataHandler) {
 
                     // Introduced in API version 1.46
                     FC.GPS_RESCUE.initialClimbM = data.readU16();
-                    // Introduced in API version 1.49
-                    if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_49)) {
-                        FC.GPS_RESCUE.descentBank = data.readU16();
+                    // Custom Y3 VTOL / autopilot extension (API 1.46 trailing bytes, or API >= 1.49/1.50)
+                    FC.GPS_RESCUE.hasDescentBank = false;
+                    FC.GPS_RESCUE.hasBankLimit = false;
+                    if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_49) || data.remaining() >= 2) {
+                        if (data.remaining() >= 2) {
+                            FC.GPS_RESCUE.descentBank = data.readU16();
+                            FC.GPS_RESCUE.hasDescentBank = true;
+                        }
                     }
-                    // Introduced in API version 1.50
-                    if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_50)) {
-                        FC.GPS_RESCUE.bankLimit = data.readU16();
+                    if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_50) || data.remaining() >= 2) {
+                        if (data.remaining() >= 2) {
+                            FC.GPS_RESCUE.bankLimit = data.readU16();
+                            FC.GPS_RESCUE.hasBankLimit = true;
+                        }
                     }
                     break;
                 case MSPCodes.MSP_RSSI_CONFIG:
@@ -2009,12 +2016,11 @@ MspHelper.prototype.crunch = function (code, modifierCode = undefined) {
 
             // Introduced in 1.46
             buffer.push16(FC.GPS_RESCUE.initialClimbM);
-            // Introduced in 1.49
-            if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_49)) {
+            // Custom Y3 VTOL / autopilot extension (send when FC advertised support or API >= 1.49/1.50)
+            if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_49) || FC.GPS_RESCUE.hasDescentBank) {
                 buffer.push16(FC.GPS_RESCUE.descentBank);
             }
-            // Introduced in API version 1.50
-            if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_50)) {
+            if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_50) || FC.GPS_RESCUE.hasBankLimit) {
                 buffer.push8(FC.GPS_RESCUE.bankLimit);
             }
             break;

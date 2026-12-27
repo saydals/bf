@@ -104,6 +104,9 @@ const Model = function (wrapper, canvas) {
     this.loadGLTF(
         model_file,
         function (model) {
+            if (!model) {
+                return;
+            }
             this.model = model;
 
             // Apply canvas renderer optimizations if needed
