@@ -22,6 +22,7 @@ export const cliMixerState = reactive({
     /** @type {Record<number, string>} 1-based SERVO index -> pin (e.g. "B06") or "NONE" */
     servoResources: {},
     resourcesLoaded: false,
+    isY3Vtol: false,
     /** @type {MotorMixRule[]} */
     motorMixerRules: [],
 });
@@ -37,7 +38,95 @@ export function resetCliMixerState() {
     cliMixerState.motorResources = {};
     cliMixerState.servoResources = {};
     cliMixerState.resourcesLoaded = false;
+    cliMixerState.isY3Vtol = false;
     cliMixerState.motorMixerRules = [];
+}
+
+/**
+ * Built-in motor mixer tables matching firmware `src/main/flight/mixer_init.c`.
+ * Used when CLI `mmix` returns empty (meaning no custom override is stored and
+ * the FC is actively running its built-in table).
+ * @param {number} mixerMode 1-based MSP mixer ID
+ * @param {boolean} isY3Vtol
+ * @returns {MotorMixRule[]}
+ */
+export function getBuiltinMotorMixerRules(mixerMode, isY3Vtol) {
+    switch (mixerMode) {
+        case 14: // MIXER_AIRPLANE
+            if (isY3Vtol) {
+                return [
+                    { index: 0, throttle: 1, roll: 0, pitch: 0, yaw: -0.3 },
+                    { index: 1, throttle: 1, roll: 0, pitch: 0, yaw: 0.3 },
+                ];
+            }
+            return [
+                { index: 0, throttle: 1, roll: 0, pitch: 0, yaw: 0 },
+                { index: 1, throttle: 1, roll: 0, pitch: 0, yaw: 0 },
+            ];
+        case 1: // MIXER_TRI
+            if (isY3Vtol) {
+                return [
+                    { index: 0, throttle: 1, roll: -1, pitch: -0.667, yaw: 0 },
+                    { index: 1, throttle: 1, roll: 1, pitch: -0.667, yaw: 0 },
+                    { index: 2, throttle: 1, roll: 0, pitch: 1.333, yaw: 0 },
+                ];
+            }
+            return [
+                { index: 0, throttle: 1, roll: 0, pitch: 1.333, yaw: 0 },
+                { index: 1, throttle: 1, roll: -1, pitch: -0.667, yaw: 0 },
+                { index: 2, throttle: 1, roll: 1, pitch: -0.667, yaw: 0 },
+            ];
+        case 8: // MIXER_FLYING_WING
+            return [{ index: 0, throttle: 1, roll: 0, pitch: 0, yaw: 0 }];
+        default:
+            return [];
+    }
+}
+
+/**
+ * Built-in servo mixer tables matching firmware `src/main/flight/servos.c`.
+ * Used when `MSP_SERVO_MIX_RULES` returns empty (custom rules unset).
+ * @param {number} mixerMode 1-based MSP mixer ID
+ * @param {boolean} isY3Vtol
+ * @returns {Array<{targetChannel: number, inputSource: number, rate: number, speed: number, min: number, max: number, box: number}>}
+ */
+export function getBuiltinServoMixerRules(mixerMode, isY3Vtol) {
+    switch (mixerMode) {
+        case 14: // MIXER_AIRPLANE
+            if (isY3Vtol) {
+                return [
+                    { targetChannel: 2, inputSource: 0, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                    { targetChannel: 3, inputSource: 1, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                    { targetChannel: 4, inputSource: 0, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                    { targetChannel: 5, inputSource: 2, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                ];
+            }
+            return [
+                { targetChannel: 0, inputSource: 0, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 1, inputSource: 0, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 2, inputSource: 1, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 3, inputSource: 2, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 7, inputSource: 3, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+            ];
+        case 1: // MIXER_TRI
+            if (isY3Vtol) {
+                return [
+                    { targetChannel: 0, inputSource: 2, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                    { targetChannel: 1, inputSource: 2, rate: -100, speed: 0, min: 0, max: 100, box: 0 },
+                ];
+            }
+            return [{ targetChannel: 3, inputSource: 2, rate: 100, speed: 0, min: 0, max: 100, box: 0 }];
+        case 8: // MIXER_FLYING_WING
+            return [
+                { targetChannel: 0, inputSource: 0, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 0, inputSource: 1, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 1, inputSource: 0, rate: -100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 1, inputSource: 1, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+                { targetChannel: 7, inputSource: 3, rate: 100, speed: 0, min: 0, max: 100, box: 0 },
+            ];
+        default:
+            return [];
+    }
 }
 
 /**
@@ -110,6 +199,15 @@ export function useCliPassthrough() {
             const mmixLines = await sendCli("mmix", { timeoutMs: 2500 });
             const resourceLines = await sendCli("resource", { timeoutMs: 3000 });
 
+            // Detect y3vtol firmware via vtol_mc2fw_delay_ms setting (autopilot does not define it)
+            let isY3Vtol = false;
+            try {
+                const vtolLines = await sendCli("get vtol_mc2fw_delay_ms", { timeoutMs: 1500 });
+                isY3Vtol = vtolLines.some((line) => /^\s*vtol_mc2fw_delay_ms\s*=/.test(line));
+            } catch {
+                isY3Vtol = false;
+            }
+
             const motorMixerRules = parseMmixOutput(mmixLines.join("\n"));
             const { motorResources, servoResources } = parseResourceOutput(resourceLines.join("\n"));
 
@@ -118,9 +216,10 @@ export function useCliPassthrough() {
             cliMixerState.servoResources = servoResources;
             cliMixerState.resourcesLoaded =
                 Object.keys(motorResources).length > 0 || Object.keys(servoResources).length > 0;
+            cliMixerState.isY3Vtol = isY3Vtol;
             cliMixerState.loaded = true;
 
-            return { motorMixerRules, motorResources, servoResources };
+            return { motorMixerRules, motorResources, servoResources, isY3Vtol };
         } catch (err) {
             cliMixerState.error = err instanceof Error ? err.message : String(err);
             throw err;
