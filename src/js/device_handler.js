@@ -222,7 +222,10 @@ DeviceHandler.requestDevicePermission = async function (protocol) {
 
             await this.updateDeviceList(protocol);
 
-            this.selectActivePort(port);
+            const selectedDevice = this.selectActivePort(port);
+            if (protocol === "usb" && selectedDevice === port.path) {
+                EventBus.$emit("device-handler:auto-select-usb-device", selectedDevice);
+            }
         } else {
             console.log(`${this.logHead} Permission request cancelled or failed for ${protocol} device`);
         }

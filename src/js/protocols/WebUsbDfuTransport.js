@@ -114,6 +114,19 @@ class WebUsbDfuTransport extends EventTarget {
             await new Promise((r) => setTimeout(r, interval));
         }
 
+        // If no brand-new DFU device appeared during the polling window (for example,
+        // the board re-enumerated into DFU before the snapshot above was taken), fall
+        // back to an already-authorized DFU device that is currently connected.
+        try {
+            const ports = await navigator.usb.getDevices();
+            const existingDfu = ports.find(isDfuDevice);
+            if (existingDfu) {
+                return this.createPort(existingDfu);
+            }
+        } catch (e) {
+            console.warn(`${this.logHead} waitForDfuDevice fallback getDevices failed:`, e);
+        }
+
         return null;
     }
 

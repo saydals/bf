@@ -137,6 +137,11 @@ class STM32Protocol {
                 // activation is still valid if we need to fall back to requestPermission.
                 const device = await DeviceHandler.dfuProtocol.waitForDfu(4000, 500);
                 console.log(`${this.logHead} DFU device found via waitForDfu:`, device);
+                // If the browser's "connect" event did not already trigger flashing,
+                // dispatch addedDevice so DeviceHandler selects it and starts flashing.
+                if (device && this.rebootMode) {
+                    DeviceHandler.dfuProtocol.dispatchEvent(new CustomEvent("addedDevice", { detail: device }));
+                }
             } catch (e) {
                 if (e.code !== DFU_AUTH_REQUIRED) {
                     console.error(`${this.logHead} waitForDfu error:`, e);

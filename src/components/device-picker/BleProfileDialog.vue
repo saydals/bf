@@ -48,7 +48,7 @@ import { defineComponent, computed, ref, watch } from "vue";
 import { getProfileOverride, setProfileOverride, getSelectableProfiles } from "../../js/protocols/blePreferences";
 import { get as getConfig } from "../../js/ConfigStorage";
 import { i18n } from "../../js/localization";
-import PortHandler from "../../js/port_handler";
+import DeviceHandler from "../../js/device_handler";
 
 const OVERRIDE_STORAGE_KEY = "bleProfileOverrides";
 
@@ -76,7 +76,7 @@ export default defineComponent({
             const items = [];
 
             // 1) 현재 스캔된 기기 (address를 키로 사용)
-            const ports = PortHandler.currentBluetoothPorts || [];
+            const ports = DeviceHandler.currentBluetoothPorts || [];
             for (const d of ports) {
                 const key = d.productId || d.address || d.path;
                 items.push({ value: key, label: d.displayName || key });
@@ -112,9 +112,9 @@ export default defineComponent({
             (isOpen) => {
                 if (!isOpen) return;
 
-                const currentPath = PortHandler.portPicker.selectedPort;
+                const currentPath = DeviceHandler.devicePicker.selectedDevice;
                 if (currentPath?.startsWith("bluetooth")) {
-                    const currentPort = (PortHandler.currentBluetoothPorts || []).find((p) => p.path === currentPath);
+                    const currentPort = (DeviceHandler.currentBluetoothPorts || []).find((p) => p.path === currentPath);
                     if (currentPort) {
                         selectedDeviceKey.value = currentPort.productId || currentPort.address || currentPort.path;
                         return;
