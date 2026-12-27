@@ -39,6 +39,21 @@
                             :disabled="!loaded"
                         />
                     </SettingRow>
+                    <SettingRow
+                        :label="$t('transitionTuningMc2fwMotorDelay')"
+                        :help="$t('transitionTuningMc2fwMotorDelayHelp')"
+                    >
+                        <UInputNumber
+                            v-model="params.mc2fwMotorDelay"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="0"
+                            :max="5000"
+                            :step="50"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
                 </UiBox>
 
                 <!-- Airplane -> Tricopter -->

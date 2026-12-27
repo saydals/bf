@@ -10180,6 +10180,12 @@
     "transitionTuningMc2fwTiltHelp": {
         "message": "How long (in milliseconds, 0–3000) the tilt servos take to travel from the held tricopter-mode position to the target airplane-mode position. The move is linear: the servo PWM is interpolated evenly over this time.\n\nCLI setting: vtol_mc2fw_tilt_ms. 0 = jump straight to the target position with no interpolation. Larger values move more smoothly and slowly; the total transition takes hold time + this time."
     },
+    "transitionTuningMc2fwMotorDelay": {
+        "message": "M3 tail motor stop delay (ms)"
+    },
+    "transitionTuningMc2fwMotorDelayHelp": {
+        "message": "After switching from tricopter to airplane, how long (in milliseconds, 0–5000) the rear M3 tail motor keeps providing pitch stabilization before stopping completely.\n\nCLI setting: vtol_mc2fw_motor_delay_ms. 0 = stop M3 immediately upon entering airplane mode. Set this to cover the transition until forward airspeed is sufficient for elevator authority."
+    },
     "transitionTuningFw2mcSection": {
         "message": "Airplane → Tricopter (FW → MC)"
     },
