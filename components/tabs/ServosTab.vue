@@ -170,7 +170,7 @@
                                             size="xs"
                                             :disabled="isServoDisabled(index)"
                                             :format-options="{ useGrouping: false }"
-                                            class="w-20"
+                                            class="w-24"
                                         />
                                         <span class="text-[10px] text-muted">%</span>
                                     </div>
@@ -184,7 +184,7 @@
                                             size="xs"
                                             :disabled="isServoDisabled(index)"
                                             :format-options="{ useGrouping: false }"
-                                            class="w-16"
+                                            class="w-28"
                                         />
                                     </div>
                                     <div class="flex items-center gap-1">
@@ -197,7 +197,7 @@
                                             size="xs"
                                             :disabled="isServoDisabled(index)"
                                             :format-options="{ useGrouping: false }"
-                                            class="w-16"
+                                            class="w-28"
                                         />
                                     </div>
                                     <div class="flex items-center gap-1">
@@ -210,7 +210,7 @@
                                             size="xs"
                                             :disabled="isServoDisabled(index)"
                                             :format-options="{ useGrouping: false }"
-                                            class="w-16"
+                                            class="w-28"
                                         />
                                     </div>
                                     <UButton
