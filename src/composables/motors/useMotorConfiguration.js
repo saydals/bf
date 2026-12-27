@@ -17,6 +17,10 @@ export function useMotorConfiguration(motorsState, motorsTestingEnabled, stopMot
      * @param {any} oldValue - Old value
      */
     const handleChange = (key, newValue, oldValue) => {
+        if (motorsState.suspendChangeTracking.value) {
+            return;
+        }
+
         if (newValue !== oldValue) {
             motorsState.trackChange(key, newValue);
 

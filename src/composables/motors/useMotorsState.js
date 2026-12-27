@@ -16,6 +16,8 @@ export function useMotorsState() {
     const previousFilterDynCount = ref(null);
     const analyticsChanges = ref({});
     const configChanges = ref({});
+    // Temporarily ignore FC-driven config updates while refreshing profile-scoped data
+    const suspendChangeTracking = ref(false);
     const feature3DEnabled = ref(false);
     const armed = ref(false);
     const numberOfValidOutputs = ref(0);
@@ -91,6 +93,33 @@ export function useMotorsState() {
     };
 
     /**
+     * Update stored defaults for values refreshed from the FC while the tab is open
+     * (for example after the active profile/mixer changes).
+     * Any pending change that now matches the refreshed default is dropped.
+     * @param {Record<string, any>} values - Key/value pairs to accept as new defaults
+     */
+    const syncDefaults = (values) => {
+        for (const [key, value] of Object.entries(values)) {
+            if (key in defaultConfiguration.value) {
+                defaultConfiguration.value[key] = value;
+                if (key in configChanges.value && configChanges.value[key] === value) {
+                    delete configChanges.value[key];
+                }
+            }
+        }
+    };
+
+    /**
+     * Drop pending changes for the given keys without touching other edits.
+     * @param {string[]} keys - Configuration keys to discard
+     */
+    const discardChanges = (keys) => {
+        for (const key of keys) {
+            delete configChanges.value[key];
+        }
+    };
+
+    /**
      * Track analytics change
      * @param {string} key - Analytics key
      * @param {any} value - Value to track
@@ -106,6 +135,7 @@ export function useMotorsState() {
         previousFilterDynCount,
         analyticsChanges,
         configChanges,
+        suspendChangeTracking,
         configHasChanged,
         feature3DEnabled,
         armed,
@@ -116,6 +146,8 @@ export function useMotorsState() {
         initializeDefaults,
         trackChange,
         resetChanges,
+        syncDefaults,
+        discardChanges,
         trackAnalytics,
     };
 }
