@@ -10258,20 +10258,23 @@
     "rescueTuningAscendPitch": {
         "message": "AscendPitch (Profile 3 PITCH P)"
     },
+    "rescueTuningPitchDescentWarning": {
+        "message": "Descent pitch (below 100)"
+    },
     "rescueTuningAscendPitchHelp": {
-        "message": "Pitch angle for the ATTAIN_ALT / preparation phase. Firmware converts it as pitch° = 100 − value (100 → 0°, lower values pitch up). The hint shows the converted angle. Values ≤100 descend in that phase; real altitude capture happens in FLY_HOME."
+        "message": "Pitch angle for the ATTAIN_ALT / preparation phase. Firmware converts it as pitch° = 100 − value. 100 is level flight (0°); below 100 is a nose-down/descent pitch, and above 100 is nose-up/climb pitch. Values below 100 are highlighted pink as a warning. The hint shows the converted angle. Real altitude capture happens in FLY_HOME."
     },
     "rescueTuningMidPitch": {
         "message": "MidPitch (Profile 3 PITCH I)"
     },
     "rescueTuningMidPitchHelp": {
-        "message": "Level-flight reference pitch. Firmware converts it as pitch° = 100 − value (100 → 0°). The hint shows the converted angle."
+        "message": "Level-flight reference pitch. Firmware converts it as pitch° = 100 − value. 100 is level flight (0°); below 100 is a nose-down/descent pitch, and above 100 is nose-up/climb pitch. Values below 100 are highlighted pink as a warning. The hint shows the converted angle."
     },
     "rescueTuningLandingPitch": {
         "message": "LandingPitch (Profile 3 PITCH D)"
     },
     "rescueTuningLandingPitchHelp": {
-        "message": "Pitch attitude during the final glide/landing flare. Firmware converts it as pitch° = 100 − value (100 → 0°). The hint shows the converted angle."
+        "message": "Pitch attitude during the final glide/landing flare. Firmware converts it as pitch° = 100 − value. 100 is level flight (0°); below 100 is a nose-down/descent pitch, and above 100 is nose-up/climb pitch. Values below 100 are highlighted pink as a warning. The hint shows the converted angle."
     },
     "rescueTuningAltHoldGain": {
         "message": "Alt Hold Gain (Profile 3 PITCH F)"

@@ -99,8 +99,14 @@
                             :max="250"
                             :step="1"
                             :disabled="!loaded"
+                            :color="isDescentPitch(params.ascendPitch) ? 'error' : undefined"
+                            :ui="{ base: isDescentPitch(params.ascendPitch) ? 'bg-error/20' : '' }"
+                            :aria-invalid="isDescentPitch(params.ascendPitch)"
                         />
                         <span class="text-xs text-dimmed">{{ pitchDegHint(params.ascendPitch) }}</span>
+                        <span v-if="isDescentPitch(params.ascendPitch)" class="text-xs text-error">
+                            {{ $t("rescueTuningPitchDescentWarning") }}
+                        </span>
                     </SettingRow>
                     <SettingRow :label="$t('rescueTuningMidPitch')" :help="$t('rescueTuningMidPitchHelp')">
                         <UInputNumber
@@ -112,8 +118,14 @@
                             :max="250"
                             :step="1"
                             :disabled="!loaded"
+                            :color="isDescentPitch(params.midPitch) ? 'error' : undefined"
+                            :ui="{ base: isDescentPitch(params.midPitch) ? 'bg-error/20' : '' }"
+                            :aria-invalid="isDescentPitch(params.midPitch)"
                         />
                         <span class="text-xs text-dimmed">{{ pitchDegHint(params.midPitch) }}</span>
+                        <span v-if="isDescentPitch(params.midPitch)" class="text-xs text-error">
+                            {{ $t("rescueTuningPitchDescentWarning") }}
+                        </span>
                     </SettingRow>
                     <SettingRow :label="$t('rescueTuningLandingPitch')" :help="$t('rescueTuningLandingPitchHelp')">
                         <UInputNumber
@@ -125,8 +137,14 @@
                             :max="250"
                             :step="1"
                             :disabled="!loaded"
+                            :color="isDescentPitch(params.landingPitch) ? 'error' : undefined"
+                            :ui="{ base: isDescentPitch(params.landingPitch) ? 'bg-error/20' : '' }"
+                            :aria-invalid="isDescentPitch(params.landingPitch)"
                         />
                         <span class="text-xs text-dimmed">{{ pitchDegHint(params.landingPitch) }}</span>
+                        <span v-if="isDescentPitch(params.landingPitch)" class="text-xs text-error">
+                            {{ $t("rescueTuningPitchDescentWarning") }}
+                        </span>
                     </SettingRow>
                     <SettingRow :label="$t('rescueTuningAltHoldGain')" :help="$t('rescueTuningAltHoldGainHelp')">
                         <UInputNumber
@@ -298,6 +316,7 @@ import {
     readRescueParams,
     applyRescueParams,
     pidToPitchDeg,
+    isDescentPitch,
 } from "@/js/rescueMapping";
 
 const FOREGROUND_PROFILE_FALLBACK = 0;
