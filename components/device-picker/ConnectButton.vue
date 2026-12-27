@@ -200,6 +200,13 @@ export default defineComponent({
                     onSelect: () => DeviceHandler.requestDevicePermission("serial"),
                 });
             }
+            if (DeviceHandler.showUsbOption) {
+                items.push({
+                    label: i18n.getMessage("portsSelectPermissionDFU"),
+                    icon: "i-lucide-cpu",
+                    onSelect: () => DeviceHandler.requestDevicePermission("usb"),
+                });
+            }
             if (DeviceHandler.showBluetoothOption) {
                 items.push({
                     label: i18n.getMessage("portsSelectPermissionBluetooth"),
