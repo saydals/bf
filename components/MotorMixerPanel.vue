@@ -87,8 +87,14 @@
                                     none (미할당)
                                     <span v-if="cliMixerState.resourcesLoaded">({{ resourceLabel(idx) }})</span>
                                 </span>
+                                <span v-else-if="isUsingBuiltinDefaults" class="text-[11px] text-sky-500">
+                                    기본값 (내장)
+                                    <span v-if="cliMixerState.resourcesLoaded" class="text-muted">
+                                        ({{ resourceLabel(idx) }})
+                                    </span>
+                                </span>
                                 <span v-else class="text-[11px] text-emerald-500">
-                                    활성
+                                    커스텀 활성
                                     <span v-if="cliMixerState.resourcesLoaded" class="text-muted">
                                         ({{ resourceLabel(idx) }})
                                     </span>
@@ -164,7 +170,7 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import UiBox from "@/components/elements/UiBox.vue";
 import { mixerList } from "@/js/model";
 import { gui_log } from "@/js/gui_log";
-import { useCliPassthrough } from "@/composables/useCliPassthrough";
+import { useCliPassthrough, getBuiltinMotorMixerRules } from "@/composables/useCliPassthrough";
 
 const props = defineProps({
     mixerMode: {
@@ -259,9 +265,16 @@ const hasThrottleGapWarning = computed(() => {
     return false;
 });
 
+const isUsingBuiltinDefaults = computed(() => cliMixerState.motorMixerRules.length === 0);
+
 function syncRowsFromCache() {
+    const sourceRules =
+        cliMixerState.motorMixerRules.length > 0
+            ? cliMixerState.motorMixerRules
+            : getBuiltinMotorMixerRules(props.mixerMode, cliMixerState.isY3Vtol);
+
     for (let i = 0; i < MAX_DISPLAY_MOTORS; i++) {
-        const rule = cliMixerState.motorMixerRules.find((r) => r.index === i);
+        const rule = sourceRules.find((r) => r.index === i);
         rows[i].throttle = rule?.throttle ?? 0;
         rows[i].roll = rule?.roll ?? 0;
         rows[i].pitch = rule?.pitch ?? 0;
@@ -271,11 +284,20 @@ function syncRowsFromCache() {
 }
 
 watch(
-    () => cliMixerState.motorMixerRules,
+    [() => cliMixerState.motorMixerRules, () => cliMixerState.isY3Vtol, () => props.mixerMode],
     () => {
         syncRowsFromCache();
     },
     { deep: true, immediate: true },
+);
+
+watch(
+    () => props.mixerMode,
+    (newMode, oldMode) => {
+        if (oldMode !== undefined && newMode !== oldMode && !cliMixerState.loading && !cliMixerState.saving) {
+            onReadFromCli();
+        }
+    },
 );
 
 async function onReadFromCli() {

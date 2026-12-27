@@ -233,6 +233,9 @@
                         </div>
                         <span class="text-xs text-muted">
                             전체 <code>smix</code> 규칙: {{ totalRuleCount }} / {{ MAX_SERVO_RULES }}
+                            <span v-if="usingBuiltinServoRules" class="ml-1 text-sky-500"
+                                >(기본값 내장 — 수정 후 저장 시 커스텀 적용)</span
+                            >
                         </span>
                     </div>
                 </UiBox>
@@ -291,7 +294,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from "vue";
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
 import UiBox from "@/components/elements/UiBox.vue";
@@ -305,7 +308,7 @@ import { gui_log } from "@/js/gui_log";
 import { i18n } from "@/js/localization";
 import { useInterval } from "@/composables/useInterval";
 import { useTimeout } from "@/composables/useTimeout";
-import { useCliPassthrough } from "@/composables/useCliPassthrough";
+import { useCliPassthrough, getBuiltinServoMixerRules } from "@/composables/useCliPassthrough";
 import { useProfileChangePolling } from "@/composables/useProfileChangePolling";
 
 const MAX_SUPPORTED_SERVOS = 8;
@@ -342,6 +345,7 @@ const servoRules = reactive([]);
 const servoData = reactive([]);
 const originalConfigs = ref("");
 const originalRules = ref("");
+const usingBuiltinServoRules = ref(false);
 let nextRuleUid = 1;
 
 const totalChannels = computed(() => FC.RC?.active_channels || 8);
@@ -488,6 +492,7 @@ function updateServos(saveToEeprom) {
         mspHelper.sendServoMixRules(() => {
             mspHelper.writeConfiguration(false, () => {
                 gui_log(i18n.getMessage("servosEepromSave"));
+                usingBuiltinServoRules.value = activeRules.length === 0;
                 originalConfigs.value = JSON.stringify(servoConfigs);
                 originalRules.value = serializeRules(servoRules);
             });
@@ -524,6 +529,7 @@ async function loadServoData() {
     }
 
     try {
+        await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
         await MSP.promise(MSPCodes.MSP_SERVO_CONFIGURATIONS);
         await MSP.promise(MSPCodes.MSP_SERVO_MIX_RULES);
         await MSP.promise(MSPCodes.MSP_RC);
@@ -551,11 +557,19 @@ function syncServoStateFromFc() {
     }
 
     servoRules.length = 0;
+    const customRules = [];
     if (Array.isArray(FC.SERVO_RULES)) {
         for (const rule of FC.SERVO_RULES) {
             if (!rule || rule.rate === 0) {
                 break;
             }
+            customRules.push(rule);
+        }
+    }
+
+    if (customRules.length > 0) {
+        usingBuiltinServoRules.value = false;
+        for (const rule of customRules) {
             servoRules.push({
                 _uid: nextRuleUid++,
                 targetChannel: rule.targetChannel,
@@ -567,22 +581,49 @@ function syncServoStateFromFc() {
                 box: rule.box,
             });
         }
+    } else {
+        usingBuiltinServoRules.value = true;
+        const builtins = getBuiltinServoMixerRules(FC.MIXER_CONFIG?.mixer ?? 0, cliMixerState.isY3Vtol);
+        for (const rule of builtins) {
+            servoRules.push({
+                _uid: nextRuleUid++,
+                ...rule,
+            });
+        }
     }
 
     originalConfigs.value = JSON.stringify(servoConfigs);
     originalRules.value = serializeRules(servoRules);
 }
 
+// Re-sync built-in servo defaults once y3vtol detection finishes if user has not edited rules yet.
+watch(
+    () => cliMixerState.isY3Vtol,
+    () => {
+        if (isSupported.value && usingBuiltinServoRules.value && !configHasChanged.value) {
+            syncServoStateFromFc();
+        }
+    },
+);
+
 // Live profile/mixer sync. Dual-profile firmware (y3vtol) switches servo configs
 // and smix rules when the active PID profile/aircraft type changes.
 const profilePolling = useProfileChangePolling("servos_profile_pull", async ({ isActive }) => {
     try {
+        const mixerResponse = await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
         const cfgResponse = await MSP.promise(MSPCodes.MSP_SERVO_CONFIGURATIONS);
         const ruleResponse = await MSP.promise(MSPCodes.MSP_SERVO_MIX_RULES);
         if (!isActive()) {
             return false;
         }
-        if (!cfgResponse || !ruleResponse || cfgResponse.crcError || ruleResponse.crcError) {
+        if (
+            !mixerResponse ||
+            !cfgResponse ||
+            !ruleResponse ||
+            mixerResponse.crcError ||
+            cfgResponse.crcError ||
+            ruleResponse.crcError
+        ) {
             return false;
         }
         if (!FC.SERVO_CONFIG || FC.SERVO_CONFIG.length === 0) {
