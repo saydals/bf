@@ -19,7 +19,7 @@
                                 size="xs"
                                 variant="soft"
                                 icon="i-lucide-cpu"
-                                label="CLI 핀 정보 읽기 (재부팅)"
+                                label="CLI 핀 정보 읽기"
                                 :loading="cliMixerState.loading"
                                 :disabled="cliMixerState.saving"
                                 @click="onReadResources"
@@ -501,7 +501,7 @@ function saveServoConfig() {
 async function onReadResources() {
     try {
         await readMixerAndResources();
-        gui_log("CLI에서 서보 핀 정보를 불러왔습니다. (FC 재부팅됨)");
+        gui_log("CLI에서 서보 핀 정보를 불러왔습니다.");
     } catch (error) {
         console.error("[Servos] CLI resource read failed:", error);
     }

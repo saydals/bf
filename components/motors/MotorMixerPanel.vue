@@ -40,7 +40,8 @@
             <div class="text-[11px] text-muted">
                 펌웨어 <code>mmix</code> 형식:
                 <code>mmix &lt;cliIndex&gt; &lt;throttle&gt; &lt;roll&gt; &lt;pitch&gt; &lt;yaw&gt;</code>
-                · CLI 읽기/저장 시 CLI 종료 과정에서 FC가 재부팅됩니다.
+                · <strong>읽기</strong>는 재부팅 없이(STX/ETX 비대화형 CLI) 수행되며,
+                <strong>저장/초기화</strong> 시에만 FC가 재부팅됩니다.
             </div>
 
             <div v-if="cliMixerState.error" class="text-xs text-red-500">오류: {{ cliMixerState.error }}</div>
@@ -281,7 +282,7 @@ async function onReadFromCli() {
     try {
         await readMixerAndResources();
         syncRowsFromCache();
-        gui_log("CLI에서 모터 믹서(mmix) 및 핀 정보를 불러왔습니다. (FC 재부팅됨)");
+        gui_log("CLI에서 모터 믹서(mmix) 및 핀 정보를 불러왔습니다.");
     } catch (error) {
         console.error("[MotorMixer] CLI read failed:", error);
     }
