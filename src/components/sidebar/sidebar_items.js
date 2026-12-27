@@ -14,6 +14,7 @@ export const sidebarItems = [
     { key: "presets", mode: "connected", i18n: "tabPresets", icon: "i-lucide-wand-2" },
     { key: "pid_tuning", mode: "connected", i18n: "tabPidTuning", icon: "i-lucide-gauge" },
     { key: "rescue_tuning", mode: "connected", i18n: "tabRescueTuning", icon: "i-lucide-life-buoy" },
+    { key: "transition_tuning", mode: "connected", i18n: "tabTransitionTuning", icon: "i-lucide-plane-takeoff" },
     { key: "receiver", mode: "connected", i18n: "tabReceiver", icon: "i-lucide-radio" },
     { key: "auxiliary", mode: "connected", i18n: "tabAuxiliary", icon: "i-lucide-toggle-right" },
     { key: "adjustments", mode: "connected", i18n: "tabAdjustments", icon: "i-lucide-sliders", expert: true },

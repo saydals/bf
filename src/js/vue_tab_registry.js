@@ -23,6 +23,7 @@ import OsdTab from "../components/tabs/OsdTab.vue";
 import SetupTab from "../components/tabs/SetupTab.vue";
 import PidTuningTab from "../components/tabs/PidTuningTab.vue";
 import RescueTuningTab from "../components/tabs/RescueTuningTab.vue";
+import TransitionTuningTab from "../components/tabs/TransitionTuningTab.vue";
 import PreflightTab from "../components/tabs/PreflightTab.vue";
 import VtxTab from "../components/tabs/VtxTab.vue";
 import PresetsTab from "../components/tabs/PresetsTab.vue";
@@ -56,6 +57,7 @@ export const VueTabComponents = {
     setup: SetupTab,
     pid_tuning: PidTuningTab,
     rescue_tuning: RescueTuningTab,
+    transition_tuning: TransitionTuningTab,
     preflight: PreflightTab,
     vtx: VtxTab,
     presets: PresetsTab,
