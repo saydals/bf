@@ -516,6 +516,7 @@ import { useConnectionStore } from "@/stores/connection";
 import { useNavigationStore } from "@/stores/navigation";
 import { useReboot } from "@/composables/useReboot";
 import { useInterval } from "../../composables/useInterval";
+import { useAircraftModelSync } from "../../composables/useProfileChangePolling";
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
 import { i18n } from "@/js/localization";
@@ -566,6 +567,7 @@ const selectedRxMode = ref(0);
 
 // Model preview state
 let model = null;
+const profilePolling = useAircraftModelSync("receiver_profile_pull", (mixer) => model?.setMixer(mixer));
 let rateCurve = null;
 let currentRates = null;
 let clock = null;
@@ -1266,9 +1268,11 @@ onMounted(async () => {
 
     await loadConfig();
     await nextTick();
+    if (!keepRendering) return;
 
     // Initialize model preview
     initModelPreview();
+    profilePolling.start();
     renderModel();
 
     // Start model preview polling

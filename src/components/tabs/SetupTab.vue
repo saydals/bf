@@ -302,6 +302,7 @@ import { isExpertModeEnabled } from "../../js/utils/isExpertModeEnabled";
 import { EventBus } from "@/components/eventBus";
 import GUI from "../../js/gui";
 import { useInterval } from "../../composables/useInterval";
+import { useAircraftModelSync } from "../../composables/useProfileChangePolling";
 import { have_sensor } from "../../js/sensor_helpers";
 import { mspHelper } from "../../js/msp/MSPHelper";
 import MSP from "../../js/msp";
@@ -468,6 +469,8 @@ const isExpert = ref(isExpertModeEnabled());
 const confirmResetOpen = ref(false);
 const buildInfoOpen = ref(false);
 
+const profilePolling = useAircraftModelSync("setup_profile_pull", (mixer) => modelInstance?.setMixer(mixer));
+
 function resetZaxis() {
     yaw_fix.value = fcStore.sensorData.kinematics[2] * -1;
     console.log(`YAW reset to 0 deg, fix: ${yaw_fix.value} deg`);
@@ -520,6 +523,10 @@ async function initialize() {
     } catch (e) {
         // preserve behavior but at least log unexpected errors
         console.warn("Error during Setup initialize sequence:", e);
+    }
+
+    if (!mountedFlag) {
+        return;
     }
 
     // For SFC we don't need to load HTML, just process it
@@ -708,6 +715,7 @@ function process_html() {
 
     addInterval("setup_data_pull_fast", get_fast_data, 33, true);
     addInterval("setup_data_pull_slow", get_slow_data, 250, true);
+    profilePolling.start();
 
     // notify GUI that content is ready
     GUI.content_ready(() => {});
@@ -763,6 +771,7 @@ function cleanup(callback) {
 
     // clear intervals used by this tab
     removeAllIntervals();
+    profilePolling.stop();
 
     callback?.();
 }

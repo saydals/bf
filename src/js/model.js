@@ -36,6 +36,44 @@ export const mixerList = [
     //{ name: "Car", pos: 27, model: "car", image: "car", motors: 1, servos: true }, //  reserved for upcoming feature work
 ];
 
+/** @param {number} mixerMode One-based MSP mixer ID. */
+function getModelFile(mixerMode) {
+    let modelFile = mixerList[mixerMode - 1]?.model;
+
+    // Temporary workaround for 'custom' model until akfreak's custom model is merged.
+    if (modelFile === "custom") {
+        modelFile = "fallback";
+    }
+
+    return modelFile;
+}
+
+/** @param {THREE.Object3D} root */
+function disposeObject(root) {
+    if (!root) {
+        return;
+    }
+
+    root.traverse((node) => {
+        if (node.geometry) {
+            node.geometry.dispose();
+        }
+        if (!node.material) {
+            return;
+        }
+
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        for (const material of materials) {
+            for (const value of Object.values(material)) {
+                if (value?.isTexture) {
+                    value.dispose();
+                }
+            }
+            material.dispose();
+        }
+    });
+}
+
 function getContentBoxSize(element) {
     const style = globalThis.getComputedStyle(element);
     const paddingX = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
@@ -55,6 +93,10 @@ const Model = function (wrapper, canvas) {
 
     this.wrapper = wrapper;
     this.canvas = canvas;
+    this._loadToken = 0;
+    this._modelFile = null;
+    this._disposed = false;
+    this._rotation = { x: 0, y: 0, z: 0 };
 
     if (this.useWebGLRenderer) {
         this.renderer = new THREE.WebGLRenderer({
@@ -72,14 +114,6 @@ const Model = function (wrapper, canvas) {
 
     const { width, height } = getContentBoxSize(this.wrapper);
     this.renderer.setSize(width, height);
-
-    // load the model including materials
-    let model_file = mixerList[FC.MIXER_CONFIG.mixer - 1]?.model;
-
-    // Temporary workaround for 'custom' model until akfreak's custom model is merged.
-    if (model_file === "custom") {
-        model_file = "fallback";
-    }
 
     // Setup scene
     this.scene = new THREE.Scene();
@@ -101,25 +135,52 @@ const Model = function (wrapper, canvas) {
     this.scene.add(this.camera);
     this.scene.add(this.modelWrapper);
 
-    this.loadGLTF(
-        model_file,
-        function (model) {
-            if (!model) {
-                return;
+    this.setMixer(FC.MIXER_CONFIG.mixer);
+};
+
+/** @param {number} mixerMode One-based MSP mixer ID. */
+Model.prototype.setMixer = function (mixerMode) {
+    const modelFile = getModelFile(mixerMode);
+    if (this._disposed || !modelFile || modelFile === this._modelFile) {
+        return;
+    }
+
+    this._modelFile = modelFile;
+    const loadToken = ++this._loadToken;
+
+    this.loadGLTF(modelFile, (model) => {
+        if (loadToken !== this._loadToken || this._disposed) {
+            if (model) {
+                disposeObject(model);
             }
-            this.model = model;
+            return;
+        }
+        if (!model) {
+            // Allow a later mixer change to retry loading.
+            this._modelFile = null;
+            return;
+        }
 
-            // Apply canvas renderer optimizations if needed
-            if (!this.useWebGLRenderer) {
-                this.applyCanvasRendererOptimizations();
-            }
+        const previousModel = this.model;
+        this.model = model;
 
-            this.modelWrapper.add(model);
-            this.scene.add(this.modelWrapper);
+        if (previousModel) {
+            // Receiver accumulates stick input with rotateBy; Setup uses rotateTo.
+            model.quaternion.copy(previousModel.quaternion);
+            this.modelWrapper.remove(previousModel);
+            disposeObject(previousModel);
+        } else {
+            this.applyRotation();
+        }
 
-            this.render();
-        }.bind(this),
-    );
+        // Apply canvas renderer optimizations if needed
+        if (!this.useWebGLRenderer) {
+            this.applyCanvasRendererOptimizations();
+        }
+
+        this.modelWrapper.add(model);
+        this.render();
+    });
 };
 
 Model.prototype.loadGLTF = function (model_file, callback) {
@@ -244,15 +305,24 @@ Model.prototype.canUseWebGLRenderer = function () {
 };
 
 Model.prototype.rotateTo = function (x, y, z) {
+    this._rotation = { x, y, z };
+
     if (!this.model) {
         return;
     }
 
-    this.model.rotation.x = x;
-    this.modelWrapper.rotation.y = y;
-    this.model.rotation.z = z;
-
+    this.applyRotation();
     this.render();
+};
+
+Model.prototype.applyRotation = function () {
+    if (!this.model) {
+        return;
+    }
+
+    this.model.rotation.x = this._rotation.x;
+    this.modelWrapper.rotation.y = this._rotation.y;
+    this.model.rotation.z = this._rotation.z;
 };
 
 Model.prototype.rotateBy = function (x, y, z) {
@@ -313,6 +383,15 @@ Model.prototype.resize = function () {
 };
 
 Model.prototype.dispose = function () {
+    this._disposed = true;
+    this._loadToken += 1;
+
+    if (this.model) {
+        this.modelWrapper.remove(this.model);
+        disposeObject(this.model);
+        this.model = null;
+    }
+
     if (this.renderer) {
         if (this.renderer.forceContextLoss) {
             this.renderer.forceContextLoss();
