@@ -140,7 +140,9 @@ function applyFilters(data) {
     }
     if (Array.isArray(data?.usbDevices?.filters)) {
         const sanitized = sanitizeVidPidEntries(data.usbDevices.filters);
-        usbDevices.filters.splice(0, usbDevices.filters.length, ...sanitized);
+        if (sanitized.length > 0) {
+            usbDevices.filters.splice(0, usbDevices.filters.length, ...sanitized);
+        }
     }
     if (isPlainObject(data?.vendorIdNames)) {
         for (const key of Object.keys(vendorIdNames)) {

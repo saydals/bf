@@ -48,9 +48,10 @@ class WebUsbDfuTransport extends EventTarget {
 
     createPort(device) {
         const identifier = device.serialNumber ?? `${device.vendorId}_${device.productId}`;
+        const name = device.productName || "DFU";
         return {
             path: `usb_${identifier}`,
-            displayName: `Betaflight ${device.productName}`,
+            displayName: `Betaflight ${name}`,
             vendorId: device.vendorId,
             productId: device.productId,
             manufacturerName: device.manufacturerName,

@@ -342,11 +342,13 @@ DeviceHandler.selectActivePort = function (suggestedDevice = false) {
         selectedDevice = suggestedDevice.path;
     }
 
-    // Return some usb port that is recognized by the filter
+    // Return some usb port that is recognized by the filter, or fall back to the first
+    // authorized DFU port (already filtered by usbDevices.filters) when a bootloader
+    // reports a generic product name such as "DFU in FS Mode".
     if (!selectedDevice) {
-        selectedDevice = this.currentUsbPorts.find((device) =>
-            deviceFilter.some((filter) => device.displayName.includes(filter)),
-        );
+        selectedDevice =
+            this.currentUsbPorts.find((device) => deviceFilter.some((filter) => device.displayName.includes(filter))) ||
+            this.currentUsbPorts[0];
         if (selectedDevice) {
             selectedDevice = selectedDevice.path;
         }
