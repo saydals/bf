@@ -60,7 +60,7 @@
                                 <USelect
                                     :items="rxModeOptions"
                                     v-model="selectedRxMode"
-                                    @change="onRxModeChange"
+                                    @update:model-value="onRxModeChange"
                                     class="min-w-52"
                                 />
                             </SettingRow>
@@ -75,6 +75,7 @@
                                         v-model="rxConfig.serialrx_provider"
                                         value-key="value"
                                         :items="serialRxTypes"
+                                        @update:model-value="needReboot = true"
                                         :search-input="{
                                             placeholder: $t('search'),
                                             icon: 'i-lucide-search',
@@ -101,6 +102,7 @@
                                         v-model="rxConfig.rxSpiProtocol"
                                         value-key="value"
                                         :items="spiRxMenuItems"
+                                        @update:model-value="needReboot = true"
                                         :search-input="{
                                             placeholder: $t('search'),
                                             icon: 'i-lucide-search',
@@ -495,7 +497,7 @@
             <UButton :label="$t('receiverButtonBind')" @click="sendBind" v-if="showBindButton" variant="soft" />
             <UFieldGroup size="sm" orientation="horizontal" class="flex!">
                 <UButton @click="saveConfig(needReboot)" :disabled="!dirty || isSaving">
-                    {{ $t("receiverButtonSave") }}
+                    {{ needReboot ? $t("configurationButtonSave") : $t("receiverButtonSave") }}
                 </UButton>
                 <UDropdownMenu v-slot="{ open }" :items="saveMenuItems" :content="{ align: 'end', side: 'top' }">
                     <UButton

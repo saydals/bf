@@ -456,6 +456,9 @@
                         </div>
 
                         <div class="p-3 border border-red-500/30 rounded-md bg-red-500/5">
+                            <p class="text-base font-bold text-red-500 mb-2">
+                                Y3 VTOL 펌웨어 최초 업로드 후 반드시 CLI에서 <code>defaults</code> 를 입력하세요!
+                            </p>
                             <p class="text-sm mb-2" v-html="$t('motorsNotice')"></p>
                             <SettingRow :label="$t('motorsEnableControl')" full-width>
                                 <USwitch v-model="motorsTestingEnabled" size="sm" />
