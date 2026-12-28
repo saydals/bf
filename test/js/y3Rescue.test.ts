@@ -3,6 +3,7 @@ import { createApp, type App } from "vue";
 import { decodeRescue, encodeRescue, rescueSections, validRescue } from "../../src/js/y3Rescue";
 import { useY3Rescue } from "../../src/composables/useY3Rescue";
 import MSPCodes from "../../src/js/msp/MSPCodes";
+import CONFIGURATOR from "../../src/js/data_storage";
 import messages from "../../locales/en/messages.json";
 
 const { send, config } = vi.hoisted(() => ({
@@ -77,7 +78,8 @@ describe("Y3 Rescue wire format", () => {
 
 describe("Rescue firmware selection and persistence", () => {
     let app: App;
-    async function mount() {
+    async function mount(connected = true) {
+        CONFIGURATOR.connectionValid = connected;
         let state: ReturnType<typeof useY3Rescue>;
         app = createApp({
             setup() {
@@ -91,9 +93,38 @@ describe("Rescue firmware selection and persistence", () => {
     }
     afterEach(() => {
         app.unmount();
+        CONFIGURATOR.connectionValid = false;
         send.mockReset();
         Object.assign(config, { apiVersion: "1.46.0", numProfiles: 6 });
         vi.restoreAllMocks();
+    });
+
+    it("does not send any commands when previewing without an FC", async () => {
+        const state = await mount(false);
+        await state.refresh();
+        await state.save();
+        expect(state.readable.value).toBe(false);
+        expect(state.valid.value).toBe(false);
+        expect(send).not.toHaveBeenCalled();
+    });
+
+    it("keeps the preview read-only after an error and allows retrying", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        send.mockResolvedValueOnce({}).mockResolvedValueOnce({ rescue: decodeRescue(packet()) });
+        const state = await mount();
+        state.settings.value!.mc.gps_rescue_min_sats = 14;
+        send.mockResolvedValueOnce({ crcError: true });
+        await state.refresh();
+        expect(state.readable.value).toBe(false);
+        expect(state.valid.value).toBe(false);
+        await state.save();
+        expect(send).toHaveBeenCalledTimes(3);
+        send.mockResolvedValueOnce({}).mockResolvedValueOnce({ rescue: decodeRescue(packet()) });
+        await state.refresh();
+        expect(state.readable.value).toBe(true);
+        expect(state.message.value).toBe("");
+        expect(state.valid.value).toBe(true);
+        expect(state.dirty.value).toBe(false);
     });
 
     it("keeps the autopilot tab for the four-profile firmware", async () => {

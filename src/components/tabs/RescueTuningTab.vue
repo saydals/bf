@@ -3,7 +3,12 @@
     <BaseTab v-else tab-name="rescue_tuning">
         <div class="content_wrapper">
             <div class="tab_title">{{ $t("tabRescueTuning") }}</div>
-            <template v-if="settings">
+            <div v-if="preview" class="mb-3 rounded-md border border-default p-3 text-sm" role="status">
+                <p v-if="!online">{{ $t("y3Preview", { defaultValue: y3Preview.message }) }}</p>
+                <p v-else-if="busy">{{ $t("y3Loading", { defaultValue: y3Loading.message }) }}</p>
+                <p v-else class="text-error">{{ $t("y3LoadError", { defaultValue: y3LoadError.message }) }}</p>
+            </div>
+            <div>
                 <p class="mb-3 text-sm">{{ $t("y3Intro") }}</p>
                 <div class="flex flex-wrap gap-2 mb-4">
                     <UButton
@@ -42,8 +47,18 @@
                                         <div v-if="section.modes.length === 2" class="text-xs font-semibold mb-1">
                                             {{ $t(`y3_${mode}`) }}
                                         </div>
+                                        <div v-if="preview || !settings" class="text-sm text-muted">
+                                            <span
+                                                class="inline-block w-full max-w-48 rounded-md border border-default px-3 py-1"
+                                            >
+                                                {{
+                                                    field.options?.join(" / ") ||
+                                                    `${field.min / field.scale} – ${field.max / field.scale}`
+                                                }}
+                                            </span>
+                                        </div>
                                         <USelect
-                                            v-if="field.options"
+                                            v-else-if="field.options"
                                             v-model="settings[mode][field.cli]"
                                             :aria-label="`${$t(`y3_${mode}`)} ${$t(field.label)}`"
                                             :items="field.options.map((label, value) => ({ label, value }))"
@@ -66,7 +81,7 @@
                                             @update:model-value="update(mode, field, $event)"
                                         />
                                         <p
-                                            v-if="!validField(field, settings[mode][field.cli])"
+                                            v-if="!preview && settings && !validField(field, settings[mode][field.cli])"
                                             class="text-xs text-error"
                                         >
                                             {{ field.min / field.scale }} – {{ field.max / field.scale }}
@@ -74,7 +89,7 @@
                                         <p v-if="field.split" class="text-xs text-muted mt-1">
                                             {{ $t(`${field.label}_${mode}`) }}
                                         </p>
-                                        <p v-if="field.pitch" class="text-xs mt-1">
+                                        <p v-if="!preview && settings && field.pitch" class="text-xs mt-1">
                                             → {{ pidToPitchDeg(settings[mode][field.cli]) }}°
                                             <span v-if="isDescentPitch(settings[mode][field.cli])" class="text-error">
                                                 {{ $t("rescueTuningPitchDescentWarning") }}
@@ -86,19 +101,22 @@
                         </UiBox>
                     </section>
                 </div>
-            </template>
-            <p v-else-if="busy" role="status">{{ $t("y3Loading") }}</p>
-            <p v-else role="alert" class="text-error">{{ $t(message) }}</p>
+            </div>
             <div class="content_toolbar toolbar_fixed_bottom flex items-center gap-2">
-                <span v-if="settings && !valid" role="alert" class="text-xs text-error">{{ $t("y3Invalid") }}</span>
+                <span v-if="!preview && !valid" role="alert" class="text-xs text-error">{{ $t("y3Invalid") }}</span>
                 <span
-                    v-else-if="settings && message && !(dirty && message === 'y3Saved')"
+                    v-else-if="!preview && message && !(dirty && message === 'y3Saved')"
                     role="status"
                     class="text-xs"
                 >
                     {{ $t(message) }}
                 </span>
-                <UButton :label="$t('pidTuningButtonRefresh')" :disabled="busy" variant="soft" @click="refresh" />
+                <UButton
+                    :label="$t('pidTuningButtonRefresh')"
+                    :disabled="!online || busy"
+                    variant="soft"
+                    @click="refresh"
+                />
                 <UButton :label="$t('save')" :disabled="!dirty || !valid || busy" @click="save" />
             </div>
         </div>
@@ -113,9 +131,11 @@ import UiBox from "../elements/UiBox.vue";
 import { useY3Rescue } from "@/composables/useY3Rescue";
 import { pidToPitchDeg, isDescentPitch } from "@/js/rescueMapping";
 import { rescueSections, validField } from "@/js/y3Rescue";
+import { y3Preview, y3Loading, y3LoadError } from "../../../locales/en/messages.json";
 
-const { autopilot, settings, busy, dirty, valid, message, refresh, save } = useY3Rescue();
-const sections = computed(() => rescueSections(!!settings.value?.mag));
+const { autopilot, settings, online, readable, busy, dirty, valid, message, refresh, save } = useY3Rescue();
+const preview = computed(() => !online.value || !readable.value);
+const sections = computed(() => rescueSections(preview.value || !!settings.value?.mag));
 
 /** @param {string} id */
 function jump(id) {

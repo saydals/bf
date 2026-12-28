@@ -10220,9 +10220,12 @@
     "y3DefaultsFailed": {
         "message": "Could not confirm the reset. Check the connection and make sure the aircraft is disarmed."
     },
+    "y3Preview": {
+        "message": "Rescue preview: the ranges and choices below are for reference. Connect a supported flight controller to read and edit its settings."
+    },
     "y3Loading": { "message": "Reading Rescue settings…" },
     "y3LoadError": {
-        "message": "Could not read both Rescue profiles. Check the connection and install Y3 firmware with dual Rescue MSP support."
+        "message": "Could not read Rescue settings. The ranges and choices below are for reference only. Check the connection and firmware support, then press Refresh."
     },
     "y3Saved": { "message": "Rescue settings saved and verified." },
     "y3SaveError": {

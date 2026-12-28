@@ -28,6 +28,7 @@ class GuiControl {
             "user_profile",
             "backups",
             "flight_plan",
+            "rescue_tuning",
             "autotune",
             "blackbox_viewer",
             "blackbox_3d",

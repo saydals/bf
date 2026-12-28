@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import FC from "@/js/fc";
 import GUI from "@/js/gui";
+import CONFIGURATOR from "@/js/data_storage";
 import MSP from "@/js/msp";
 import MSPCodes from "@/js/msp/MSPCodes";
 import { mspHelper } from "@/js/msp/MSPHelper";
@@ -28,26 +29,30 @@ export function useY3Rescue() {
     const baseline = ref("");
     const busy = ref(false);
     const message = ref("");
+    const online = computed(() => CONFIGURATOR.connectionValid && !CONFIGURATOR.virtualMode);
+    const readable = ref(false);
     const dirty = computed(() => !!settings.value && JSON.stringify(settings.value) !== baseline.value);
-    const valid = computed(() => !!settings.value && validRescue(settings.value));
+    const valid = computed(() => online.value && readable.value && !!settings.value && validRescue(settings.value));
     let disposed = false;
     onUnmounted(() => (disposed = true));
 
     async function refresh() {
-        if (busy.value) return;
+        if (busy.value || !online.value) return;
         busy.value = true;
         message.value = "";
         try {
-            await request(MSPCodes.MSP_STATUS_EX);
-            if (disposed) return;
             // Only the four-profile autopilot fork requires a live Profile 3 switch.
+            await request(MSPCodes.MSP_STATUS_EX);
+            if (disposed || !online.value) return;
             if (FC.CONFIG.apiVersion === "1.50.0" && FC.CONFIG.numProfiles === 4) {
                 autopilot.value = true;
                 return;
             }
             settings.value = await readSettings();
             baseline.value = JSON.stringify(settings.value);
+            readable.value = true;
         } catch (error) {
+            readable.value = false;
             console.error("[Y3 Rescue] Read failed", error);
             message.value = "y3LoadError";
         } finally {
@@ -79,5 +84,5 @@ export function useY3Rescue() {
     }
 
     onMounted(refresh);
-    return { autopilot, settings, busy, dirty, valid, message, refresh, save };
+    return { autopilot, settings, online, readable, busy, dirty, valid, message, refresh, save };
 }
