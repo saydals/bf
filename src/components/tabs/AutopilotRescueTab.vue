@@ -20,6 +20,37 @@
             </UiBox>
 
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <!-- GPS Rescue settings (gps_rescue_*), compact labels like the Y3 page -->
+                <UiBox v-for="group in gpsGroups" :key="group.title" :title="$t(group.title)" type="neutral">
+                    <SettingRow
+                        v-for="field in group.fields"
+                        :key="field.key"
+                        :label="`${$t(field.label)}${field.unit ? ` (${field.unit})` : ''}`"
+                    >
+                        <USelect
+                            v-if="field.items"
+                            v-model="gpsParams[field.key]"
+                            :items="field.items"
+                            size="xs"
+                            class="min-w-28"
+                            :disabled="!loaded"
+                        />
+                        <UInputNumber
+                            v-else
+                            :model-value="gpsParams[field.key] / field.scale"
+                            :min="field.min / field.scale"
+                            :max="field.max / field.scale"
+                            :step="field.step"
+                            :format-options="{ maximumFractionDigits: field.digits }"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :disabled="!loaded"
+                            @update:model-value="setGpsParam(field, $event)"
+                        />
+                    </SettingRow>
+                </UiBox>
+
                 <!-- ROLL axis -->
                 <UiBox :title="$t('rescueTuningRollSection')" type="neutral">
                     <SettingRow :label="$t('rescueTuningBankGain')" :help="$t('rescueTuningBankGainHelp')">
@@ -310,6 +341,7 @@ import { mspHelper } from "@/js/msp/MSPHelper";
 import { gui_log } from "@/js/gui_log";
 import { i18n } from "@/js/localization";
 import { send as sendCli, isConnectionClosedError } from "@/composables/useMspCliSession";
+import { parseTransitionValue, hasCliError } from "@/js/transitionSettings";
 import {
     RESCUE_PROFILE_INDEX,
     RESCUE_DEFAULTS,
@@ -329,6 +361,208 @@ const originalProfile = ref(FOREGROUND_PROFILE_FALLBACK);
 const params = reactive({ ...RESCUE_DEFAULTS });
 const baseline = ref("");
 
+// Standard gps_rescue_* config (single MASTER_VALUE set on this firmware).
+// Most fields travel over MSP_GPS_RESCUE(_PIDS); the CLI-only ones are
+// read/written over the CLI session below. Values are stored raw (cm/s,
+// centi-Hz, tenths of g, ...); field.scale is the display divisor.
+const gpsParams = reactive({
+    angle: 0,
+    returnAltitudeM: 0,
+    descentDistanceM: 0,
+    groundSpeed: 0,
+    throttleMin: 0,
+    throttleMax: 0,
+    throttleHover: 0,
+    sanityChecks: 0,
+    minSats: 0,
+    ascendRate: 0,
+    descendRate: 0,
+    allowArmingWithoutFix: 0,
+    altitudeMode: 0,
+    minStartDistM: 0,
+    initialClimbM: 0,
+    descentBank: 0,
+    bankLimit: 75,
+    throttleP: 0,
+    throttleI: 0,
+    throttleD: 0,
+    velP: 0,
+    velI: 0,
+    velD: 0,
+    yawP: 0,
+    useMag: 0,
+    pitchCutoff: 0,
+    disarmThreshold: 0,
+    rollMix: 0,
+    imuYawGain: 0,
+    landingAlt: 0,
+});
+
+const CLI_GPS_FIELDS = [
+    { key: "useMag", name: "gps_rescue_use_mag" },
+    { key: "pitchCutoff", name: "gps_rescue_pitch_cutoff" },
+    { key: "disarmThreshold", name: "gps_rescue_disarm_threshold" },
+    { key: "rollMix", name: "gps_rescue_roll_mix" },
+    { key: "imuYawGain", name: "gps_rescue_imu_yaw_gain" },
+    { key: "landingAlt", name: "gps_rescue_landing_alt" },
+];
+
+// MSP-transported gps_rescue_* keys (everything except the CLI-only ones).
+const MSP_GPS_KEYS = [
+    "angle",
+    "returnAltitudeM",
+    "descentDistanceM",
+    "groundSpeed",
+    "throttleMin",
+    "throttleMax",
+    "throttleHover",
+    "sanityChecks",
+    "minSats",
+    "ascendRate",
+    "descendRate",
+    "allowArmingWithoutFix",
+    "altitudeMode",
+    "minStartDistM",
+    "initialClimbM",
+    "descentBank",
+    "bankLimit",
+    "throttleP",
+    "throttleI",
+    "throttleD",
+    "velP",
+    "velI",
+    "velD",
+    "yawP",
+];
+
+const t = (key) => i18n.getMessage(key);
+const toggleItems = [
+    { label: "OFF", value: 0 },
+    { label: "ON", value: 1 },
+];
+const num = (key, label, min, max, unit = "", scale = 1) => ({
+    key,
+    label,
+    min,
+    max,
+    unit,
+    scale,
+    step: scale >= 10 ? 0.1 : 1,
+    digits: scale >= 100 ? 2 : scale === 10 ? 1 : 0,
+});
+const gpsGroups = computed(() => [
+    {
+        title: "y3Gps",
+        fields: [
+            num("minSats", "y3_min_sats", 5, 50),
+            { key: "allowArmingWithoutFix", label: "y3_allow_arming_without_fix", items: toggleItems },
+            { key: "useMag", label: "y3_use_mag", items: toggleItems },
+            {
+                key: "sanityChecks",
+                label: "y3_sanity_checks",
+                items: [
+                    { label: t("failsafeGpsRescueItemSanityChecksOff"), value: 0 },
+                    { label: t("failsafeGpsRescueItemSanityChecksOn"), value: 1 },
+                    { label: t("failsafeGpsRescueItemSanityChecksFSOnly"), value: 2 },
+                ],
+            },
+            num("minStartDistM", "y3_min_start_dist", 10, 30, "m"),
+        ],
+    },
+    {
+        title: "y3Return",
+        fields: [
+            {
+                key: "altitudeMode",
+                label: "y3_alt_mode",
+                items: [
+                    { label: t("failsafeGpsRescueItemAltitudeModeMaxAlt"), value: 0 },
+                    { label: t("failsafeGpsRescueItemAltitudeModeFixedAlt"), value: 1 },
+                    { label: t("failsafeGpsRescueItemAltitudeModeCurrentAlt"), value: 2 },
+                ],
+            },
+            num("initialClimbM", "y3_initial_climb", 0, 100, "m"),
+            num("returnAltitudeM", "y3_return_alt", 5, 1000, "m"),
+            num("groundSpeed", "y3_ground_speed", 0, 3000, "m/s", 100),
+            num("ascendRate", "y3_ascend_rate", 50, 2500, "m/s", 100),
+            num("descendRate", "y3_descend_rate", 25, 500, "m/s", 100),
+            num("descentDistanceM", "y3_descent_dist", 10, 500, "m"),
+            num("angle", "y3_max_angle", 30, 60, "°"),
+            num("landingAlt", "y3_landing_alt", 1, 15, "m"),
+            num("bankLimit", "y3_bank_limit", 30, 90, "°"),
+            num("descentBank", "y3_descent_bank", 15, 45, "°"),
+        ],
+    },
+    {
+        title: "y3Control",
+        fields: [
+            num("throttleMin", "y3_throttle_min", 1000, 2000, "µs"),
+            num("throttleHover", "y3_throttle_hover", 1000, 2000, "µs"),
+            num("throttleMax", "y3_throttle_max", 1000, 2000, "µs"),
+            num("yawP", "y3_yaw_p", 0, 255),
+            num("pitchCutoff", "y3_pitch_cutoff", 10, 255, "Hz", 100),
+            num("disarmThreshold", "y3_disarm_threshold", 1, 250, "g", 10),
+            num("rollMix", "y3_roll_mix", 0, 255),
+            num("imuYawGain", "y3_imu_yaw_gain", 5, 20),
+        ],
+    },
+    {
+        title: "y3ThrottlePid",
+        fields: [
+            num("throttleP", "y3_throttle_p", 0, 255),
+            num("throttleI", "y3_throttle_i", 0, 255),
+            num("throttleD", "y3_throttle_d", 0, 255),
+        ],
+    },
+    {
+        title: "y3VelocityPid",
+        fields: [
+            num("velP", "y3_velocity_p", 0, 255),
+            num("velI", "y3_velocity_i", 0, 255),
+            num("velD", "y3_velocity_d", 0, 255),
+        ],
+    },
+]);
+
+function setGpsParam(field, value) {
+    gpsParams[field.key] = value == null ? NaN : Math.round(value * field.scale);
+}
+
+function parseCliGpsValue(lines, name) {
+    const value = parseTransitionValue(lines, name);
+    if (value !== null) {
+        return value;
+    }
+    // Lookup settings (e.g. gps_rescue_use_mag) may report ON/OFF instead of a number.
+    const joined = (lines ?? []).join("\n");
+    if (/\bON\b/.test(joined)) {
+        return 1;
+    }
+    if (/\bOFF\b/.test(joined)) {
+        return 0;
+    }
+    return null;
+}
+
+async function loadGpsParams() {
+    await MSP.promise(MSPCodes.MSP_GPS_RESCUE);
+    await MSP.promise(MSPCodes.MSP_GPS_RESCUE_PIDS);
+    for (const key of MSP_GPS_KEYS) {
+        gpsParams[key] = FC.GPS_RESCUE[key] ?? 0;
+    }
+    for (const { key, name } of CLI_GPS_FIELDS) {
+        const lines = await sendCli(`get ${name}`, { timeoutMs: 5000 });
+        if (hasCliError(lines)) {
+            throw new Error(`CLI reported an error reading ${name}`);
+        }
+        const value = parseCliGpsValue(lines, name);
+        if (value === null) {
+            throw new Error(`CLI did not report ${name}`);
+        }
+        gpsParams[key] = value;
+    }
+}
+
 const autopilotBusy = ref(false);
 const autopilotWaypoints = ref([]);
 const showDeleteDialog = ref(false);
@@ -346,10 +580,15 @@ async function loadProfile3Params() {
 }
 
 function snapshotParams() {
-    baseline.value = JSON.stringify({ ...params });
+    baseline.value = JSON.stringify({ params: { ...params }, gps: { ...gpsParams } });
 }
 
-const dirty = computed(() => loaded.value && baseline.value !== "" && baseline.value !== JSON.stringify({ ...params }));
+const dirty = computed(
+    () =>
+        loaded.value &&
+        baseline.value !== "" &&
+        baseline.value !== JSON.stringify({ params: { ...params }, gps: { ...gpsParams } }),
+);
 
 const activeProfileLabel = computed(() => (FC.CONFIG.profile ?? RESCUE_PROFILE_INDEX) + 1);
 
@@ -424,6 +663,7 @@ async function loadData() {
     try {
         originalProfile.value = FC.CONFIG.profile ?? FOREGROUND_PROFILE_FALLBACK;
         await loadProfile3Params();
+        await loadGpsParams();
         loaded.value = true;
         snapshotParams();
         await loadAutopilotInfo();
@@ -442,6 +682,7 @@ async function refresh() {
         return;
     }
     await loadProfile3Params();
+    await loadGpsParams();
     snapshotParams();
     gui_log(i18n.getMessage("pidTuningDataRefreshed"));
 }
@@ -463,8 +704,20 @@ async function save() {
     saving.value = true;
     try {
         applyRescueParams(FC.PIDS, FC.ADVANCED_TUNING, params);
+        for (const key of MSP_GPS_KEYS) {
+            FC.GPS_RESCUE[key] = Math.round(gpsParams[key]);
+        }
         await MSP.promise(MSPCodes.MSP_SET_PID, mspHelper.crunch(MSPCodes.MSP_SET_PID));
         await MSP.promise(MSPCodes.MSP_SET_PID_ADVANCED, mspHelper.crunch(MSPCodes.MSP_SET_PID_ADVANCED));
+        await MSP.promise(MSPCodes.MSP_SET_GPS_RESCUE, mspHelper.crunch(MSPCodes.MSP_SET_GPS_RESCUE));
+        await MSP.promise(MSPCodes.MSP_SET_GPS_RESCUE_PIDS, mspHelper.crunch(MSPCodes.MSP_SET_GPS_RESCUE_PIDS));
+        for (const { key, name } of CLI_GPS_FIELDS) {
+            const value = key === "useMag" ? (gpsParams[key] ? "ON" : "OFF") : Math.round(gpsParams[key]);
+            const lines = await sendCli(`set ${name} = ${value}`, { timeoutMs: 5000 });
+            if (hasCliError(lines)) {
+                throw new Error(`CLI reported an error setting ${name}`);
+            }
+        }
         await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
         snapshotParams();
         gui_log(i18n.getMessage("rescueTuningSaved"));

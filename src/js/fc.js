@@ -682,6 +682,13 @@ const FC = {
             initialClimbM: 0,
             descentBank: 0,
             bankLimit: 75,
+            throttleP: 0,
+            throttleI: 0,
+            throttleD: 0,
+            velP: 0,
+            velI: 0,
+            velD: 0,
+            yawP: 0,
         };
 
         this.RXFAIL_CONFIG = [];

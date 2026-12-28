@@ -623,6 +623,15 @@ MspHelper.prototype.process_data = function (dataHandler) {
                         }
                     }
                     break;
+                case MSPCodes.MSP_GPS_RESCUE_PIDS:
+                    FC.GPS_RESCUE.throttleP = data.readU16();
+                    FC.GPS_RESCUE.throttleI = data.readU16();
+                    FC.GPS_RESCUE.throttleD = data.readU16();
+                    FC.GPS_RESCUE.velP = data.readU16();
+                    FC.GPS_RESCUE.velI = data.readU16();
+                    FC.GPS_RESCUE.velD = data.readU16();
+                    FC.GPS_RESCUE.yawP = data.readU16();
+                    break;
                 case MSPCodes.MSP_RSSI_CONFIG:
                     FC.RSSI_CONFIG.channel = data.readU8();
                     break;
@@ -756,6 +765,9 @@ MspHelper.prototype.process_data = function (dataHandler) {
                     break;
                 case MSPCodes.MSP_SET_GPS_RESCUE:
                     console.log("GPS Rescue Configuration saved");
+                    break;
+                case MSPCodes.MSP_SET_GPS_RESCUE_PIDS:
+                    console.log("GPS Rescue PID Configuration saved");
                     break;
                 case MSPCodes.MSP_SET_RSSI_CONFIG:
                     console.log("RSSI Configuration saved");
@@ -2057,6 +2069,16 @@ MspHelper.prototype.crunch = function (code, modifierCode = undefined) {
             if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_50) || FC.GPS_RESCUE.hasBankLimit) {
                 buffer.push8(FC.GPS_RESCUE.bankLimit);
             }
+            break;
+        case MSPCodes.MSP_SET_GPS_RESCUE_PIDS:
+            buffer
+                .push16(FC.GPS_RESCUE.throttleP)
+                .push16(FC.GPS_RESCUE.throttleI)
+                .push16(FC.GPS_RESCUE.throttleD)
+                .push16(FC.GPS_RESCUE.velP)
+                .push16(FC.GPS_RESCUE.velI)
+                .push16(FC.GPS_RESCUE.velD)
+                .push16(FC.GPS_RESCUE.yawP);
             break;
         case MSPCodes.MSP_SET_COMPASS_CONFIG:
             if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_46)) {
