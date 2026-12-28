@@ -21,34 +21,44 @@
 
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 <!-- GPS Rescue settings (gps_rescue_*), compact labels like the Y3 page -->
-                <UiBox v-for="group in gpsGroups" :key="group.title" :title="$t(group.title)" type="neutral">
-                    <SettingRow
-                        v-for="field in group.fields"
-                        :key="field.key"
-                        :label="`${$t(field.label)}${field.unit ? ` (${field.unit})` : ''}`"
-                    >
-                        <USelect
-                            v-if="field.items"
-                            v-model="gpsParams[field.key]"
-                            :items="field.items"
-                            size="xs"
-                            class="min-w-28"
-                            :disabled="!loaded"
-                        />
-                        <UInputNumber
-                            v-else
-                            :model-value="gpsParams[field.key] / field.scale"
-                            :min="field.min / field.scale"
-                            :max="field.max / field.scale"
-                            :step="field.step"
-                            :format-options="{ maximumFractionDigits: field.digits }"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :disabled="!loaded"
-                            @update:model-value="setGpsParam(field, $event)"
-                        />
-                    </SettingRow>
+                <UiBox
+                    v-for="group in gpsGroups"
+                    :key="group.title"
+                    :title="$t(group.title)"
+                    type="neutral"
+                    :class="{ 'xl:col-span-2': group.title === 'y3Return', 'order-last': group.title === 'y3Gps' }"
+                >
+                    <div class="grid gap-y-2" :class="{ 'md:grid-cols-2 md:gap-x-8': group.title === 'y3Return' }">
+                        <SettingRow
+                            v-for="field in group.fields"
+                            :key="field.key"
+                            :label="`${$t(field.label)}${field.unit ? ` (${field.unit})` : ''}`"
+                            :help="field.help ? $t(field.help) : undefined"
+                        >
+                            <USelect
+                                v-if="field.items"
+                                v-model="gpsParams[field.key]"
+                                :aria-label="$t(field.label)"
+                                :items="field.items"
+                                size="xs"
+                                class="min-w-28"
+                                :disabled="!loaded"
+                            />
+                            <UInputNumber
+                                v-else
+                                :model-value="gpsParams[field.key] / field.scale"
+                                :min="field.min / field.scale"
+                                :max="field.max / field.scale"
+                                :step="field.step"
+                                :format-options="{ maximumFractionDigits: field.digits }"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :disabled="!loaded"
+                                @update:model-value="setGpsParam(field, $event)"
+                            />
+                        </SettingRow>
+                    </div>
                 </UiBox>
 
                 <!-- ROLL axis -->
@@ -391,17 +401,18 @@ const gpsParams = reactive({
     velI: 0,
     velD: 0,
     yawP: 0,
-    useMag: 0,
+    useMag: null,
+    useTakeoffPath: null,
     pitchCutoff: 0,
     disarmThreshold: 0,
 });
 
 const CLI_GPS_FIELDS = [
-    { key: "useMag", name: "gps_rescue_use_mag" },
+    { key: "useMag", name: "gps_rescue_use_mag", toggle: true },
+    { key: "useTakeoffPath", name: "gps_rescue_use_takeoff_path", toggle: true },
     { key: "pitchCutoff", name: "gps_rescue_pitch_cutoff" },
     { key: "disarmThreshold", name: "gps_rescue_disarm_threshold" },
 ];
-const hasMagSetting = ref(false);
 
 // Preserve unused legacy fields in the fixed MSP payload, but never expose
 // them as tuning controls. Autopilot gps_rescue.c uses fixed VELOCITY_KP/KI
@@ -454,7 +465,7 @@ const gpsGroups = computed(() => [
         fields: [
             num("minSats", "y3_min_sats", 5, 50),
             { key: "allowArmingWithoutFix", label: "y3_allow_arming_without_fix", items: toggleItems },
-            ...(hasMagSetting.value ? [{ key: "useMag", label: "y3_use_mag", items: toggleItems }] : []),
+            ...(gpsParams.useMag != null ? [{ key: "useMag", label: "y3_use_mag", items: toggleItems }] : []),
         ],
     },
     {
@@ -476,7 +487,13 @@ const gpsGroups = computed(() => [
             num("angle", "y3_max_angle", 30, 60, "°"),
             num("bankLimit", "y3_bank_limit", 30, 90, "°"),
             num("descentBank", "y3_descent_bank", 15, 45, "°"),
-        ],
+            {
+                key: "useTakeoffPath",
+                label: "rescueTuningUseTakeoffPath",
+                help: "rescueTuningUseTakeoffPathHelp",
+                items: toggleItems,
+            },
+        ].filter((field) => field.key !== "useTakeoffPath" || gpsParams.useTakeoffPath != null),
     },
     {
         title: "y3Control",
@@ -505,13 +522,13 @@ async function loadGpsParams() {
     for (const key of MSP_GPS_KEYS) {
         gpsParams[key] = FC.GPS_RESCUE[key] ?? 0;
     }
-    for (const { key, name } of CLI_GPS_FIELDS) {
+    for (const { key, name, toggle } of CLI_GPS_FIELDS) {
         const lines = await sendCli(`get ${name}`, { timeoutMs: 5000 });
         const value = parseCliGpsValue(lines, name);
-        // gps_rescue_use_mag exists only in USE_MAG firmware builds.
-        if (key === "useMag") {
-            hasMagSetting.value = value !== null && !hasCliError(lines);
-            if (!hasMagSetting.value) continue;
+        // Older firmware lacks the route switch; non-MAG builds lack the compass.
+        if (toggle && (hasCliError(lines) || (value !== 0 && value !== 1))) {
+            gpsParams[key] = null;
+            continue;
         }
         if (hasCliError(lines)) {
             throw new Error(`CLI reported an error reading ${name}`);
@@ -692,9 +709,9 @@ async function save() {
         await MSP.promise(MSPCodes.MSP_SET_PID_ADVANCED, mspHelper.crunch(MSPCodes.MSP_SET_PID_ADVANCED));
         await MSP.promise(MSPCodes.MSP_SET_GPS_RESCUE, mspHelper.crunch(MSPCodes.MSP_SET_GPS_RESCUE));
         await MSP.promise(MSPCodes.MSP_SET_GPS_RESCUE_PIDS, mspHelper.crunch(MSPCodes.MSP_SET_GPS_RESCUE_PIDS));
-        for (const { key, name } of CLI_GPS_FIELDS) {
-            if (key === "useMag" && !hasMagSetting.value) continue;
-            const value = key === "useMag" ? (gpsParams[key] ? "ON" : "OFF") : Math.round(gpsParams[key]);
+        for (const { key, name, toggle } of CLI_GPS_FIELDS) {
+            if (toggle && gpsParams[key] == null) continue;
+            const value = toggle ? (gpsParams[key] ? "ON" : "OFF") : Math.round(gpsParams[key]);
             const lines = await sendCli(`set ${name} = ${value}`, { timeoutMs: 5000 });
             if (hasCliError(lines)) {
                 throw new Error(`CLI reported an error setting ${name}`);

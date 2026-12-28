@@ -10467,7 +10467,13 @@
         "message": "DescentAlt (Profile 3 YAW D)"
     },
     "rescueTuningDescentAltHelp": {
-        "message": "Target altitude (m) at the GPS Rescue descent distance. Even = takeoff-direction A point mapping, odd = return-direction A point mapping. Stored in the YAW D slot."
+        "message": "Target altitude (m) at the GPS Rescue descent distance. Stored in the YAW D slot."
+    },
+    "rescueTuningUseTakeoffPath": {
+        "message": "Land via takeoff path"
+    },
+    "rescueTuningUseTakeoffPathHelp": {
+        "message": "ON routes the aircraft via point A in the takeoff direction. OFF or a missing takeoff direction sends it straight home. The shuttle count still applies."
     },
     "rescueTuningLandingAlt": {
         "message": "LandingAlt (Profile 3 YAW d_min)"
