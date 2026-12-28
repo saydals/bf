@@ -3,7 +3,7 @@
         <!-- LEFT COLUMN: PID Table and Sliders -->
         <div class="flex flex-col gap-4">
             <!-- Tuning Sliders Section -->
-            <UiBox :title="$t('pidTuningSliders')" type="neutral">
+            <UiBox v-if="false" :title="$t('pidTuningSliders')" type="neutral">
                 <!-- Slider Header: Mode select + range labels -->
                 <div class="flex items-center gap-3 mb-2">
                     <div class="flex items-center gap-2 min-w-44 shrink-0">
@@ -839,6 +839,7 @@
                     <SettingRow :label="$t('pidTuningAntiGravity')" :help="$t('pidTuningAntiGravityHelp')">
                         <USwitch v-model="antiGravityEnabled" size="sm" />
                     </SettingRow>
+                    <p class="text-xs text-warning">{{ $t("pidAirplaneAntiGravityNotice") }}</p>
                     <div v-if="antiGravityEnabled" class="flex flex-wrap items-end gap-3 pl-4">
                         <div v-if="isPreApi145" class="flex flex-col gap-1">
                             <span class="text-xs text-dimmed" v-html="$t('pidTuningAntiGravityMode')"></span>
@@ -885,6 +886,7 @@
                 <SettingRow :label="$t('pidTuningItermRotation')" :help="$t('pidTuningItermRotationHelp')">
                     <USwitch v-model="itermRotationEnabled" size="sm" />
                 </SettingRow>
+                <p class="text-xs text-muted">{{ $t("pidAirplaneItermRotationNotice") }}</p>
 
                 <!-- D-Max Group -->
                 <div class="flex flex-col gap-2">
@@ -1014,7 +1016,7 @@
             </UiBox>
 
             <!-- Misc Settings -->
-            <UiBox :title="$t('pidTuningMiscSettings')" type="neutral">
+            <UiBox v-if="false" :title="$t('pidTuningMiscSettings')" type="neutral">
                 <SettingRow :label="$t('pidTuningCellCount')" :help="$t('pidTuningCellCountHelp')">
                     <USelect
                         v-model="advancedTuning.autoProfileCellCount"
@@ -1445,7 +1447,7 @@ const rollPitchDisabled = computed(() => sliderPidsMode.value > 0);
 const yawDisabled = computed(() => sliderPidsMode.value === 2);
 
 // Sliders (values are 0.0-2.0)
-const sliderPidsMode = ref(2);
+const sliderPidsMode = ref(0);
 const sliderDGain = ref(1);
 const sliderPIGain = ref(1);
 const sliderFeedforwardGain = ref(1);
@@ -1597,7 +1599,9 @@ const showExpertSettingsWarning = computed(() => {
 // Initialize sliders from FC.TUNING_SLIDERS
 async function initializeSliders() {
     const pos = readPidSliderPositions();
-    sliderPidsMode.value = pos.pidsMode;
+    // Manual PID/FF editing: disable simplified PID tuning without recalculating gains.
+    FC.TUNING_SLIDERS.slider_pids_mode = 0;
+    sliderPidsMode.value = 0;
     sliderDGain.value = pos.dGain;
     sliderPIGain.value = pos.piGain;
     sliderFeedforwardGain.value = pos.feedforwardGain;

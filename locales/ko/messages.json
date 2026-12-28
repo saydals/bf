@@ -9996,6 +9996,12 @@
   "y3_velocity_dHelp": {
     "message": "속도 오차 변화율을 줄입니다."
   },
+  "pidAirplaneAntiGravityNotice": {
+    "message": "비행기 모드에서는 사용하지 마세요."
+  },
+  "pidAirplaneItermRotationNotice": {
+    "message": "비행기 모드에서는 사용하는 것이 좋습니다."
+  },
   "tabTransitionTuning": {
     "message": "전환"
   },
