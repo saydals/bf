@@ -13,6 +13,7 @@ describe("autopilot Rescue controls", () => {
                 "minSats",
                 "allowArmingWithoutFix",
                 "useMag",
+                "useTakeoffPath",
                 "altitudeMode",
                 "initialClimbM",
                 "returnAltitudeM",
@@ -34,6 +35,7 @@ describe("autopilot Rescue controls", () => {
     it("does not read or write unused CLI settings", () => {
         expect([...cli.matchAll(/name: "([^"]+)"/g)].map((match) => match[1])).toEqual([
             "gps_rescue_use_mag",
+            "gps_rescue_use_takeoff_path",
             "gps_rescue_pitch_cutoff",
             "gps_rescue_disarm_threshold",
         ]);

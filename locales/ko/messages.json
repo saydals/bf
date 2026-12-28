@@ -9655,7 +9655,13 @@
     "message": "하강 고도 (Profile 3 YAW D)"
   },
   "rescueTuningDescentAltHelp": {
-    "message": "GPS Rescue 하강 거리에서의 목표 고도(m). 짝수 = 이륙 방향의 A 지점 매핑, 홀수 = 복귀 방향의 A 지점 매핑. YAW D 슬롯에 저장됩니다."
+    "message": "GPS Rescue 하강 거리에서의 목표 고도(m)입니다. YAW D 슬롯에 저장됩니다."
+  },
+  "rescueTuningUseTakeoffPath": {
+    "message": "이륙 경로를 이용한 착륙"
+  },
+  "rescueTuningUseTakeoffPathHelp": {
+    "message": "ON이면 이륙 방향의 A 지점을 경유합니다. OFF이거나 이륙 방향을 기록하지 못하면 홈으로 직행합니다. 셔틀 횟수는 그대로 적용됩니다."
   },
   "rescueTuningLandingAlt": {
     "message": "착륙 고도 (Profile 3 YAW d_min)"
