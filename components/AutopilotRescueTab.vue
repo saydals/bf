@@ -393,21 +393,17 @@ const gpsParams = reactive({
     useMag: 0,
     pitchCutoff: 0,
     disarmThreshold: 0,
-    rollMix: 0,
-    imuYawGain: 0,
-    landingAlt: 0,
 });
 
 const CLI_GPS_FIELDS = [
     { key: "useMag", name: "gps_rescue_use_mag" },
     { key: "pitchCutoff", name: "gps_rescue_pitch_cutoff" },
     { key: "disarmThreshold", name: "gps_rescue_disarm_threshold" },
-    { key: "rollMix", name: "gps_rescue_roll_mix" },
-    { key: "imuYawGain", name: "gps_rescue_imu_yaw_gain" },
-    { key: "landingAlt", name: "gps_rescue_landing_alt" },
 ];
 
-// MSP-transported gps_rescue_* keys (everything except the CLI-only ones).
+// Preserve unused legacy fields in the fixed MSP payload, but never expose
+// them as tuning controls. Autopilot gps_rescue.c uses fixed VELOCITY_KP/KI
+// for throttle speed control and Profile 3 for altitude/pitch control.
 const MSP_GPS_KEYS = [
     "angle",
     "returnAltitudeM",
@@ -457,16 +453,6 @@ const gpsGroups = computed(() => [
             num("minSats", "y3_min_sats", 5, 50),
             { key: "allowArmingWithoutFix", label: "y3_allow_arming_without_fix", items: toggleItems },
             { key: "useMag", label: "y3_use_mag", items: toggleItems },
-            {
-                key: "sanityChecks",
-                label: "y3_sanity_checks",
-                items: [
-                    { label: t("failsafeGpsRescueItemSanityChecksOff"), value: 0 },
-                    { label: t("failsafeGpsRescueItemSanityChecksOn"), value: 1 },
-                    { label: t("failsafeGpsRescueItemSanityChecksFSOnly"), value: 2 },
-                ],
-            },
-            num("minStartDistM", "y3_min_start_dist", 10, 30, "m"),
         ],
     },
     {
@@ -484,11 +470,8 @@ const gpsGroups = computed(() => [
             num("initialClimbM", "y3_initial_climb", 0, 100, "m"),
             num("returnAltitudeM", "y3_return_alt", 5, 1000, "m"),
             num("groundSpeed", "y3_ground_speed", 0, 3000, "m/s", 100),
-            num("ascendRate", "y3_ascend_rate", 50, 2500, "m/s", 100),
-            num("descendRate", "y3_descend_rate", 25, 500, "m/s", 100),
             num("descentDistanceM", "y3_descent_dist", 10, 500, "m"),
             num("angle", "y3_max_angle", 30, 60, "°"),
-            num("landingAlt", "y3_landing_alt", 1, 15, "m"),
             num("bankLimit", "y3_bank_limit", 30, 90, "°"),
             num("descentBank", "y3_descent_bank", 15, 45, "°"),
         ],
@@ -502,24 +485,6 @@ const gpsGroups = computed(() => [
             num("yawP", "y3_yaw_p", 0, 255),
             num("pitchCutoff", "y3_pitch_cutoff", 10, 255, "Hz", 100),
             num("disarmThreshold", "y3_disarm_threshold", 1, 250, "g", 10),
-            num("rollMix", "y3_roll_mix", 0, 255),
-            num("imuYawGain", "y3_imu_yaw_gain", 5, 20),
-        ],
-    },
-    {
-        title: "y3ThrottlePid",
-        fields: [
-            num("throttleP", "y3_throttle_p", 0, 255),
-            num("throttleI", "y3_throttle_i", 0, 255),
-            num("throttleD", "y3_throttle_d", 0, 255),
-        ],
-    },
-    {
-        title: "y3VelocityPid",
-        fields: [
-            num("velP", "y3_velocity_p", 0, 255),
-            num("velI", "y3_velocity_i", 0, 255),
-            num("velD", "y3_velocity_d", 0, 255),
         ],
     },
 ]);
