@@ -9574,64 +9574,64 @@
     "message": "ROLL — 뱅크턴 & 셔틀"
   },
   "rescueTuningBankGain": {
-    "message": "BankGain (Profile 3 ROLL P)"
+    "message": "뱅크 게인 (Profile 3 ROLL P)"
   },
   "rescueTuningBankGainHelp": {
-    "message": "헤딩 오차에 대한 뱅크턴 강도. 실제 뱅크 게인 = 값 × 0.01 (30 → 0.30). 일반적인 범위 10–30. BankPitchGain과 함께 선회 중 상승/하강을 결정합니다."
+    "message": "헤딩 오차에 대한 뱅크턴 강도. 실제 뱅크 게인 = 값 × 0.01 (30 → 0.30). 일반적인 범위 10–30. 뱅크 피치 게인과 함께 선회 중 상승/하강을 결정합니다."
   },
   "rescueTuningBankPitchGain": {
-    "message": "BankPitchGain (Profile 3 ROLL I)"
+    "message": "뱅크 피치 게인 (Profile 3 ROLL I)"
   },
   "rescueTuningBankPitchGainHelp": {
-    "message": "뱅크턴 중 피치 보정. 실제 게인 = 값 / 100 (30 → 0.30). 일반적인 범위 10–30. BankGain > BankPitchGain이면 선회 중 상승하는 경향, 반대면 하강합니다."
+    "message": "뱅크턴 중 피치 보정. 실제 게인 = 값 / 100 (30 → 0.30). 일반적인 범위 10–30. 뱅크 게인 > 뱅크 피치 게인이면 선회 중 상승하는 경향이 있고, 반대면 하강합니다."
   },
   "rescueTuningBankYawGain": {
-    "message": "BankYawGain (Profile 3 ROLL D)"
+    "message": "뱅크 요 게인 (Profile 3 ROLL D)"
   },
   "rescueTuningBankYawGainHelp": {
-    "message": "조화선회(Coordinated turn) Yaw 게인. 실제 게인 = 값 / 50, 0–5로 제한 (30 → 0.60). 기수 방향이 선회를 더 빠르게 따라가도록 하며, 러더 Yaw 권한이 없는 기체에도 유용합니다."
+    "message": "조화선회 요 게인. 실제 게인 = 값 / 50, 0–5로 제한 (30 → 0.60). 기수가 선회를 더 빠르게 따라가도록 하며, 러더로 요를 제어할 수 없는 기체에도 유용합니다."
   },
   "rescueTuningShuttleCount": {
-    "message": "ShuttleCount (Profile 3 ROLL d_min)"
+    "message": "셔틀 횟수 (Profile 3 ROLL d_min)"
   },
   "rescueTuningShuttleCountHelp": {
     "message": "하강 전 A↔B 셔틀 왕복 횟수. ROLL d_min 슬롯에 저장됩니다."
   },
   "rescueTuningShuttleDistance": {
-    "message": "ShuttleDistance (Profile 3 ROLL F)"
+    "message": "셔틀 거리 (Profile 3 ROLL F)"
   },
   "rescueTuningShuttleDistanceHelp": {
-    "message": "셔틀 지점 A와 B 사이 거리(m). ROLL 피드포워드(F)에 저장됩니다. 50 미만이면 정상적인 궤도 비행이 어렵습니다. 50 이상 권장."
+    "message": "셔틀 지점 A와 B 사이 거리(m). ROLL 피드포워드(F) 슬롯에 저장됩니다. 50 미만이면 정상적인 궤도 비행이 어렵습니다. 50 이상 권장."
   },
   "rescueTuningPitchSection": {
     "message": "PITCH — 고도 & 착륙"
   },
   "rescueTuningAscendPitch": {
-    "message": "AscendPitch (Profile 3 PITCH P)"
+    "message": "상승 피치 (Profile 3 PITCH P)"
   },
   "rescueTuningAscendPitchHelp": {
     "message": "ATTAIN_ALT/준비 단계의 피치각. 펌웨어가 피치° = 100 − 값으로 변환합니다 (100 → 0°, 값이 낮을수록 기수 상승). 옆의 힌트가 변환 각도입니다. 이 단계에서 값이 100 이하면 하강하며, 실제 고도 확보는 FLY_HOME에서 이루어집니다."
   },
   "rescueTuningMidPitch": {
-    "message": "MidPitch (Profile 3 PITCH I)"
+    "message": "중간 피치 (Profile 3 PITCH I)"
   },
   "rescueTuningMidPitchHelp": {
     "message": "수평 비행 기준 피치. 펌웨어가 피치° = 100 − 값으로 변환합니다 (100 → 0°). 옆의 힌트가 변환 각도입니다."
   },
   "rescueTuningLandingPitch": {
-    "message": "LandingPitch (Profile 3 PITCH D)"
+    "message": "착륙 피치 (Profile 3 PITCH D)"
   },
   "rescueTuningLandingPitchHelp": {
     "message": "최종 활공/착륙 플레어 단계의 피치 자세. 펌웨어가 피치° = 100 − 값으로 변환합니다 (100 → 0°). 옆의 힌트가 변환 각도입니다."
   },
   "rescueTuningAltHoldGain": {
-    "message": "Alt Hold Gain (Profile 3 PITCH F)"
+    "message": "고도 유지 게인 (Profile 3 PITCH F)"
   },
   "rescueTuningAltHoldGainHelp": {
     "message": "고도유지 피치 게인. F값을 그대로 입력합니다. 펌웨어가 내부에서 ÷10 처리합니다 (25 → 2.5, 0–25로 제한)."
   },
   "rescueTuningLandingSpeed": {
-    "message": "LandingSpeed (Profile 3 PITCH d_min, m/s)"
+    "message": "착륙 속도 (Profile 3 PITCH d_min, m/s)"
   },
   "rescueTuningLandingSpeedHelp": {
     "message": "최종 착륙 시도의 목표 지상 속도. 입력 1 = 1 m/s (펌웨어 내부 ×100 cm/s). PITCH d_min 슬롯에 저장됩니다."
@@ -9640,31 +9640,31 @@
     "message": "YAW — 셔틀 뱅크 & 하강"
   },
   "rescueTuningSbankGain": {
-    "message": "S-Bank Gain (Profile 3 YAW P)"
+    "message": "셔틀 뱅크 게인 (Profile 3 YAW P)"
   },
   "rescueTuningSbankGainHelp": {
     "message": "셔틀 모드 뱅크턴 강도. 실제 게인 = 값 × 0.01 (15 → 0.15). 작은 값은 원형 궤도, 큰 값은 직선에 가까운 궤도를 그립니다."
   },
   "rescueTuningSbankPitchGain": {
-    "message": "S-Bank Pitch Gain (Profile 3 YAW I)"
+    "message": "셔틀 뱅크 피치 게인 (Profile 3 YAW I)"
   },
   "rescueTuningSbankPitchGainHelp": {
     "message": "셔틀 뱅크턴 중 피치 보정. 실제 게인 = 값 / 100 (15 → 0.15)."
   },
   "rescueTuningDescentAlt": {
-    "message": "DescentAlt (Profile 3 YAW D)"
+    "message": "하강 고도 (Profile 3 YAW D)"
   },
   "rescueTuningDescentAltHelp": {
-    "message": "GPS 레스큐 하강 거리에서의 목표 고도(m). 짝수 = 이륙 방향 A포인트 매핑, 홀수 = 복귀 방향 A포인트 매핑. YAW D 슬롯에 저장됩니다."
+    "message": "GPS Rescue 하강 거리에서의 목표 고도(m). 짝수 = 이륙 방향의 A 지점 매핑, 홀수 = 복귀 방향의 A 지점 매핑. YAW D 슬롯에 저장됩니다."
   },
   "rescueTuningLandingAlt": {
-    "message": "LandingAlt (Profile 3 YAW d_min)"
+    "message": "착륙 고도 (Profile 3 YAW d_min)"
   },
   "rescueTuningLandingAltHelp": {
     "message": "최종 착륙 시도 고도(m). 착륙 판정 거리는 홈에서 30m로 하드코딩되어 변경할 수 없습니다. YAW d_min 슬롯에 저장됩니다."
   },
   "rescueTuningHeadingYawGain": {
-    "message": "HeadingYawGain (Profile 3 YAW F)"
+    "message": "헤딩 요 게인 (Profile 3 YAW F)"
   },
   "rescueTuningHeadingYawGainHelp": {
     "message": "헤딩 추적 Yaw 게인. F값을 그대로 입력합니다. 펌웨어가 내부에서 ÷100 처리합니다 (30 → 0.30, 0–2.5로 제한)."
@@ -9698,6 +9698,303 @@
   },
   "rescueTuningAutopilotLoadError": {
     "message": "FC 오토파일럿 웨이포인트 로딩/삭제에 실패했습니다"
+  },
+  "rescueTuningPitchDescentWarning": {
+    "message": "하강 피치 (100 미만)"
+  },
+  "y3DescentAltHelp": {
+    "message": "셔틀 또는 직접 하강 중 목표 높이(m). 하강 거리에 도달하면 그 지점이 A 지점으로 기록됩니다."
+  },
+  "y3LandingAltHelp": {
+    "message": "최종 접근 시 목표 고도의 하한(m)입니다."
+  },
+  "y3AscendHelp": {
+    "message": "준비 단계 피치. 100이면 수평입니다. 값이 작을수록 기수를 아래로, 클수록 위로 기울입니다."
+  },
+  "y3MidHelp": {
+    "message": "수평 비행 기준 피치. 표시되는 각도는 100에서 입력값을 뺀 값이며 −75°~60° 범위로 제한됩니다."
+  },
+  "y3LandingHelp": {
+    "message": "최종 착륙 피치. 100 미만이면 기수를 아래로 기울입니다."
+  },
+  "y3AltHoldHelp": {
+    "message": "고도 오차에 대한 피치 보정. 게인 = 입력값 ÷ 10, 최대 25입니다."
+  },
+  "y3HeadingHelp": {
+    "message": "헤딩 보정 배율 = 입력값 ÷ 100, 최대 2.5입니다."
+  },
+  "y3DefaultsConfirm": {
+    "message": "CLI 기본값을 적용할까요? 비행 컨트롤러 설정이 모두 지워지고 보드가 재부팅됩니다. 먼저 설정을 백업하세요."
+  },
+  "y3DefaultsFailed": {
+    "message": "초기화를 확인할 수 없습니다. 연결 상태를 확인하고 기체가 디스암(시동 꺼짐) 상태인지 확인하세요."
+  },
+  "y3Preview": {
+    "message": "Rescue 미리보기: 아래의 범위와 선택 항목은 참고용입니다. 지원되는 비행 컨트롤러를 연결하면 설정을 읽고 편집할 수 있습니다."
+  },
+  "y3Loading": {
+    "message": "Rescue 설정 읽는 중…"
+  },
+  "y3LoadError": {
+    "message": "Rescue 설정을 읽을 수 없습니다. 아래의 범위와 선택 항목은 참고용입니다. 연결 상태와 펌웨어 지원을 확인한 뒤 새로고침을 누르세요."
+  },
+  "y3Saved": {
+    "message": "Rescue 설정이 저장되고 확인되었습니다."
+  },
+  "y3SaveError": {
+    "message": "저장 결과를 확인할 수 없습니다. 디스암(시동 꺼짐) 상태에서 연결을 확인하고 다시 불러온 뒤 재시도하세요."
+  },
+  "y3Invalid": {
+    "message": "입력 범위와 스로틀 순서를 확인하세요: 최소값 ≤ 기준값 ≤ 최대값."
+  },
+  "y3Intro": {
+    "message": "각 모드마다 별도의 값을 저장합니다. 페일세이프에서는 현재 활성 모드의 설정이 표시됩니다. 비행기 튜닝에도 PID Profile 3을 사용합니다. 여기서 편집해도 현재 활성 프로파일은 바뀌지 않습니다."
+  },
+  "y3Shared": {
+    "message": "1 · 공통 설정"
+  },
+  "y3Wing": {
+    "message": "2 · 비행기 Rescue"
+  },
+  "y3Tri": {
+    "message": "3 · 트라이콥터 Rescue"
+  },
+  "y3_fw": {
+    "message": "비행기"
+  },
+  "y3_mc": {
+    "message": "트라이콥터"
+  },
+  "y3Gps": {
+    "message": "GPS와 아밍"
+  },
+  "y3Return": {
+    "message": "복귀 경로"
+  },
+  "y3Control": {
+    "message": "비행 제어"
+  },
+  "y3Bank": {
+    "message": "뱅크 제한"
+  },
+  "y3Approach": {
+    "message": "활성화와 착륙"
+  },
+  "y3ThrottlePid": {
+    "message": "고도 제어 · 스로틀 PID"
+  },
+  "y3VelocityPid": {
+    "message": "속도 제어 · 피치 PID"
+  },
+  "y3_min_sats": {
+    "message": "최소 위성 수"
+  },
+  "y3_min_satsHelp": {
+    "message": "아밍과 홈 위치 획득에 사용됩니다. Rescue 중에는 두 모드 모두 별도의 낮은 위성 수 기준(4)을 사용합니다."
+  },
+  "y3_allow_arming_without_fix": {
+    "message": "GPS 고정 없이 아밍"
+  },
+  "y3_allow_arming_without_fix_fw": {
+    "message": "GPS 준비가 되기 전에도 아밍할 수 있습니다. 복귀하려면 홈 위치 고정이 필요합니다."
+  },
+  "y3_allow_arming_without_fix_mc": {
+    "message": "안전 점검을 꺼 두어도, 홈 위치 고정 없이 무선 링크가 끊겼을 때 중단 동작에도 영향을 줍니다."
+  },
+  "y3_use_mag": {
+    "message": "나침반 사용"
+  },
+  "y3_use_magHelp": {
+    "message": "지자기 센서를 사용할 수 있을 때, 복귀 비행 단계가 아닌 구간에서도 나침반 헤딩을 허용합니다."
+  },
+  "y3_alt_mode": {
+    "message": "고도 기준"
+  },
+  "y3_alt_modeHelp": {
+    "message": "MAX_ALT는 두 모드에서 도달한 최고 고도, CURRENT_ALT는 활성화 시점의 고도, FIXED_ALT는 아래의 복귀 고도를 사용합니다."
+  },
+  "y3_initial_climb": {
+    "message": "초기 상승"
+  },
+  "y3_initial_climb_fw": {
+    "message": "최고 고도 또는 현재 고도에 더해집니다. 고정 고도 모드에서는 무시됩니다."
+  },
+  "y3_initial_climb_mc": {
+    "message": "최소 시작 거리 안에서도 사용됩니다. 이 구간에서는 현재 고도에 상승량을 더한 값을 목표로 하되 최소 10 m로 합니다."
+  },
+  "y3_return_alt": {
+    "message": "고정 복귀 고도"
+  },
+  "y3_return_altHelp": {
+    "message": "FIXED_ALT에서 홈 기준 목표 높이입니다."
+  },
+  "y3_ground_speed": {
+    "message": "복귀 속도"
+  },
+  "y3_ground_speed_fw": {
+    "message": "스로틀로 제어하는 순항 지상 속도입니다. 최종 접근에서는 Profile 3의 착륙 속도를 사용합니다."
+  },
+  "y3_ground_speed_mc": {
+    "message": "피치로 제어하는 홈 방향 목표 속도입니다. 착륙 구역 근처에서는 속도가 낮아집니다."
+  },
+  "y3_max_angle": {
+    "message": "최대 피치"
+  },
+  "y3_max_angle_fw": {
+    "message": "셔틀 횟수가 0일 때 급강하 중 기수를 아래로 기울이는 피치입니다."
+  },
+  "y3_max_angle_mc": {
+    "message": "속도 제어를 위해 앞으로 기울이는 피치를 제한합니다. 롤 제어 권한도 이 각도에 따라 달라집니다."
+  },
+  "y3_descent_dist": {
+    "message": "하강 거리"
+  },
+  "y3_descent_dist_fw": {
+    "message": "홈에서 이 거리만큼 떨어지면 비행기가 셔틀 비행을 시작하거나 바로 하강합니다."
+  },
+  "y3_descent_dist_mc": {
+    "message": "보통 시작 시점의 홈까지 거리 절반으로 제한됩니다. 홈 근처에서는 최소 시작 거리의 절반을 사용합니다."
+  },
+  "y3_throttle_min": {
+    "message": "최소 스로틀"
+  },
+  "y3_throttle_min_fw": {
+    "message": "하강·활공 시 하한값입니다. 순항 시에는 여유 스로틀을 추가로 확보합니다."
+  },
+  "y3_throttle_min_mc": {
+    "message": "고도 제어 하한값입니다."
+  },
+  "y3_throttle_hover": {
+    "message": "기준 스로틀"
+  },
+  "y3_throttle_hover_fw": {
+    "message": "속도·뱅크 보정을 적용하기 전 순항 스로틀입니다."
+  },
+  "y3_throttle_hover_mc": {
+    "message": "고도·기울기 보정을 적용하기 전 호버 스로틀입니다."
+  },
+  "y3_throttle_max": {
+    "message": "최대 스로틀"
+  },
+  "y3_throttle_max_fw": {
+    "message": "속도 제어에서는 최대 스로틀 − 100과 순항 스로틀 + 300 µs 중 작은 값을 사용합니다."
+  },
+  "y3_throttle_max_mc": {
+    "message": "고도 제어 상한값입니다."
+  },
+  "y3_yaw_p": {
+    "message": "요 P"
+  },
+  "y3_yaw_p_fw": {
+    "message": "선회·접근 중 헤딩 보정이며 Profile 3 요 게인과 함께 적용됩니다."
+  },
+  "y3_yaw_p_mc": {
+    "message": "홈 쪽으로 선회합니다. 롤 믹스는 이렇게 나온 요 명령을 사용합니다."
+  },
+  "y3_pitch_cutoff": {
+    "message": "속도 필터 차단 주파수"
+  },
+  "y3_pitch_cutoff_fw": {
+    "message": "스로틀 제어를 위한 속도 피드백을 필터링합니다. 적용하려면 재부팅하세요."
+  },
+  "y3_pitch_cutoff_mc": {
+    "message": "속도 미분값을 필터링해 피치 명령을 부드럽게 합니다. 적용하려면 재부팅하세요."
+  },
+  "y3_disarm_threshold": {
+    "message": "충격 디스암 기준값"
+  },
+  "y3_disarm_thresholdHelp": {
+    "message": "착지를 감지하기 위한 가속도 기준값입니다. CLI 단위는 g의 10분의 1입니다."
+  },
+  "y3_bank_limit": {
+    "message": "최대 뱅크각"
+  },
+  "y3_bank_limitHelp": {
+    "message": "복귀·셔틀 선회 중 명령되는 롤을 제한합니다."
+  },
+  "y3_descent_bank": {
+    "message": "하강 뱅크 제한"
+  },
+  "y3_descent_bankHelp": {
+    "message": "헤딩 오차가 45° 이상이면, 하강하려면 뱅크각이 이 값보다 작아야 합니다."
+  },
+  "y3_min_start_dist": {
+    "message": "최소 시작 거리"
+  },
+  "y3_min_start_distHelp": {
+    "message": "이 반경 안에서는 Rescue가 홈 근처 상승·하강 경로를 사용합니다. 홈에서 5 m 이내에서 착륙 고도 아래면 중단됩니다."
+  },
+  "y3_sanity_checks": {
+    "message": "안전 점검"
+  },
+  "y3_sanity_checksHelp": {
+    "message": "ON이면 Rescue 실패 시 중단됩니다. FS_ONLY는 무선 신호가 끊긴 상태의 실패 시에만 중단됩니다. OFF여도 보호성 중단은 허용됩니다."
+  },
+  "y3_ascend_rate": {
+    "message": "상승률"
+  },
+  "y3_ascend_rateHelp": {
+    "message": "상승 중 목표 고도가 높아지는 속도입니다."
+  },
+  "y3_descend_rate": {
+    "message": "하강률"
+  },
+  "y3_descend_rateHelp": {
+    "message": "하강 중 목표 고도가 낮아지는 속도입니다."
+  },
+  "y3_landing_alt": {
+    "message": "착륙 고도"
+  },
+  "y3_landing_altHelp": {
+    "message": "수평 피치로 최종 착륙에 전환하는 높이입니다."
+  },
+  "y3_roll_mix": {
+    "message": "롤 믹스"
+  },
+  "y3_roll_mixHelp": {
+    "message": "요 보정에 반응해 더해지는 롤의 양입니다."
+  },
+  "y3_imu_yaw_gain": {
+    "message": "IMU 요 게인"
+  },
+  "y3_imu_yaw_gainHelp": {
+    "message": "지상 속도와 홈 방향 속도의 차이를 조정하기 위한 기준 속도입니다."
+  },
+  "y3_throttle_p": {
+    "message": "스로틀 P"
+  },
+  "y3_throttle_pHelp": {
+    "message": "현재 고도 오차에 반응합니다."
+  },
+  "y3_throttle_i": {
+    "message": "스로틀 I"
+  },
+  "y3_throttle_iHelp": {
+    "message": "계속되는 고도 오차를 보정합니다."
+  },
+  "y3_throttle_d": {
+    "message": "스로틀 D"
+  },
+  "y3_throttle_dHelp": {
+    "message": "고도 오차 변화율을 줄입니다."
+  },
+  "y3_velocity_p": {
+    "message": "속도 P"
+  },
+  "y3_velocity_pHelp": {
+    "message": "현재 속도 오차에 맞춰 피치를 조정합니다."
+  },
+  "y3_velocity_i": {
+    "message": "속도 I"
+  },
+  "y3_velocity_iHelp": {
+    "message": "계속되는 속도 오차를 보정합니다."
+  },
+  "y3_velocity_d": {
+    "message": "속도 D"
+  },
+  "y3_velocity_dHelp": {
+    "message": "속도 오차 변화율을 줄입니다."
   },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"
