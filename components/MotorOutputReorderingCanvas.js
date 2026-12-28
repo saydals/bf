@@ -299,10 +299,10 @@ export default class MotorOutputReorderCanvas {
                 this._ctx.lineTo(motors[1].x, motors[1].y);
                 break;
             case "Tricopter":
-                this._ctx.moveTo(motors[1].x, motors[1].y);
-                this._ctx.lineTo(motors[2].x, motors[2].y);
                 this._ctx.moveTo(motors[0].x, motors[0].y);
-                this._ctx.lineTo(motors[0].x, motors[2].y);
+                this._ctx.lineTo(motors[1].x, motors[1].y);
+                this._ctx.moveTo(motors[2].x, motors[2].y);
+                this._ctx.lineTo(motors[2].x, motors[0].y);
                 break;
             case "Hex +":
             case "Hex X":
