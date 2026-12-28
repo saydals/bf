@@ -9996,6 +9996,66 @@
   "y3_velocity_dHelp": {
     "message": "속도 오차 변화율을 줄입니다."
   },
+  "tabTransitionTuning": {
+    "message": "전환"
+  },
+  "transitionTuningLoading": {
+    "message": "VTOL 전환 설정 로딩 중…"
+  },
+  "transitionTuningLoadError": {
+    "message": "FC에서 VTOL 전환 설정을 불러오지 못했습니다"
+  },
+  "transitionTuningUnsupported": {
+    "message": "이 펌웨어에서는 VTOL 전환 설정(vtol_mc2fw_delay_ms, vtol_fw2mc_delay_ms, vtol_mc2fw_tilt_ms, vtol_fw2mc_tilt_ms)을 사용할 수 없습니다."
+  },
+  "transitionTuningSaved": {
+    "message": "VTOL 전환 설정이 FC에 저장되었습니다 (재부팅 중)"
+  },
+  "transitionTuningSaveError": {
+    "message": "VTOL 전환 설정 저장에 실패했습니다"
+  },
+  "transitionTuningNoticeTitle": {
+    "message": "틸트 서보 전환 타이밍 (Y3 VTOL)"
+  },
+  "transitionTuningNotice": {
+    "message": "이 설정은 기체 타입 자체가 바뀔 때만 적용됩니다: 트라이콥터 (PID 프로파일 4-6) ↔ 비행기 (PID 프로파일 1-3). 같은 기체 타입 안에서 프로파일을 바꾸는 경우에는 적용되지 않습니다.\n\n타입이 바뀌면 틸트 서보(서보 1-2)는 먼저 아래의 지연 시간 동안 이전 위치를 유지한 뒤, 틸트 이동 시간에 걸쳐 새 위치로 선형 이동합니다. 모터/믹서 전환 자체는 지연되지 않습니다 — 틸트 서보의 목표 위치만 유지하고 보간할 뿐입니다.\n\n값은 CLI를 통해 펌웨어에서 읽고 펌웨어에 씁니다. 저장하면 EEPROM에 기록되고 비행 컨트롤러가 재부팅됩니다."
+  },
+  "transitionTuningMc2fwSection": {
+    "message": "트라이콥터 → 비행기 (MC → FW)"
+  },
+  "transitionTuningMc2fwDelay": {
+    "message": "틸트 전 유지 시간 (ms)"
+  },
+  "transitionTuningMc2fwDelayHelp": {
+    "message": "트라이콥터에서 비행기로 전환한 뒤, 틸트 서보가 비행기 모드 위치를 향해 움직이기 시작하기까지 트라이콥터 모드의 마지막 위치에 멈춰 있는 시간입니다(0–2000 ms).\n\nCLI 설정: vtol_mc2fw_delay_ms. 0이면 대기 없이 즉시 움직입니다. 틸트 서보가 움직이기 전에 트라이콥터 자세가 안정되고 모터 전환이 끝나도록 할 때 사용합니다."
+  },
+  "transitionTuningMc2fwTilt": {
+    "message": "틸트 이동 시간 (ms)"
+  },
+  "transitionTuningMc2fwTiltHelp": {
+    "message": "유지 중이던 트라이콥터 모드 위치에서 목표 비행기 모드 위치까지 틸트 서보가 이동하는 데 걸리는 시간입니다(0–3000 ms). 이동은 선형이며 서보 PWM이 이 시간 동안 일정하게 보간됩니다.\n\nCLI 설정: vtol_mc2fw_tilt_ms. 0이면 보간 없이 목표 위치로 즉시 이동합니다. 값을 키우면 더 부드럽고 느리게 움직이며, 전체 전환 시간은 유지 시간 + 이 시간입니다."
+  },
+  "transitionTuningMc2fwMotorDelay": {
+    "message": "M3 테일 모터 정지 지연 (ms)"
+  },
+  "transitionTuningMc2fwMotorDelayHelp": {
+    "message": "트라이콥터에서 비행기로 전환한 뒤, 후방 M3 테일 모터가 완전히 멈추기까지 피치 안정화를 계속 제공하는 시간입니다(0–5000 ms).\n\nCLI 설정: vtol_mc2fw_motor_delay_ms. 0이면 비행기 모드에 진입하는 즉시 M3가 멈춥니다. 전진 속도가 충분히 생겨 엘리베이터로 제어할 수 있을 때까지의 전환 구간을 메우도록 설정하세요."
+  },
+  "transitionTuningFw2mcSection": {
+    "message": "비행기 → 트라이콥터 (FW → MC)"
+  },
+  "transitionTuningFw2mcDelay": {
+    "message": "틸트 전 유지 시간 (ms)"
+  },
+  "transitionTuningFw2mcDelayHelp": {
+    "message": "비행기에서 트라이콥터로 전환한 뒤, 틸트 서보가 트라이콥터 모드 위치를 향해 움직이기 시작하기까지 비행기 모드의 마지막 위치에 멈춰 있는 시간입니다(0–2000 ms).\n\nCLI 설정: vtol_fw2mc_delay_ms. 0이면 대기 없이 즉시 움직입니다. 틸트 서보가 움직이기 전에 비행기 자세가 안정되고 모터 전환이 끝나도록 할 때 사용합니다."
+  },
+  "transitionTuningFw2mcTilt": {
+    "message": "틸트 이동 시간 (ms)"
+  },
+  "transitionTuningFw2mcTiltHelp": {
+    "message": "유지 중이던 비행기 모드 위치에서 목표 트라이콥터 모드 위치까지 틸트 서보가 이동하는 데 걸리는 시간입니다(0–3000 ms). 이동은 선형이며 서보 PWM이 이 시간 동안 일정하게 보간됩니다.\n\nCLI 설정: vtol_fw2mc_tilt_ms. 0이면 보간 없이 목표 위치로 즉시 이동합니다. 값을 키우면 더 부드럽고 느리게 움직이며, 전체 전환 시간은 유지 시간 + 이 시간입니다."
+  },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"
   },
