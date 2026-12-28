@@ -305,7 +305,7 @@
             <div class="content_toolbar toolbar_fixed_bottom flex items-center gap-2">
                 <UButton
                     :label="$t('pidTuningButtonRefresh')"
-                    :disabled="!dirty || saving"
+                    :disabled="loading || saving"
                     variant="soft"
                     @click="refresh"
                 />
@@ -341,7 +341,8 @@ import { mspHelper } from "@/js/msp/MSPHelper";
 import { gui_log } from "@/js/gui_log";
 import { i18n } from "@/js/localization";
 import { send as sendCli, isConnectionClosedError } from "@/composables/useMspCliSession";
-import { parseTransitionValue, hasCliError } from "@/js/transitionSettings";
+import { hasCliError } from "@/js/transitionSettings";
+import { parseAutopilotCliValue } from "@/js/autopilotCliValue";
 import {
     RESCUE_PROFILE_INDEX,
     RESCUE_DEFAULTS,
@@ -400,6 +401,7 @@ const CLI_GPS_FIELDS = [
     { key: "pitchCutoff", name: "gps_rescue_pitch_cutoff" },
     { key: "disarmThreshold", name: "gps_rescue_disarm_threshold" },
 ];
+const hasMagSetting = ref(false);
 
 // Preserve unused legacy fields in the fixed MSP payload, but never expose
 // them as tuning controls. Autopilot gps_rescue.c uses fixed VELOCITY_KP/KI
@@ -452,7 +454,7 @@ const gpsGroups = computed(() => [
         fields: [
             num("minSats", "y3_min_sats", 5, 50),
             { key: "allowArmingWithoutFix", label: "y3_allow_arming_without_fix", items: toggleItems },
-            { key: "useMag", label: "y3_use_mag", items: toggleItems },
+            ...(hasMagSetting.value ? [{ key: "useMag", label: "y3_use_mag", items: toggleItems }] : []),
         ],
     },
     {
@@ -494,19 +496,7 @@ function setGpsParam(field, value) {
 }
 
 function parseCliGpsValue(lines, name) {
-    const value = parseTransitionValue(lines, name);
-    if (value !== null) {
-        return value;
-    }
-    // Lookup settings (e.g. gps_rescue_use_mag) may report ON/OFF instead of a number.
-    const joined = (lines ?? []).join("\n");
-    if (/\bON\b/.test(joined)) {
-        return 1;
-    }
-    if (/\bOFF\b/.test(joined)) {
-        return 0;
-    }
-    return null;
+    return parseAutopilotCliValue(lines ?? [], name);
 }
 
 async function loadGpsParams() {
@@ -517,10 +507,15 @@ async function loadGpsParams() {
     }
     for (const { key, name } of CLI_GPS_FIELDS) {
         const lines = await sendCli(`get ${name}`, { timeoutMs: 5000 });
+        const value = parseCliGpsValue(lines, name);
+        // gps_rescue_use_mag exists only in USE_MAG firmware builds.
+        if (key === "useMag") {
+            hasMagSetting.value = value !== null && !hasCliError(lines);
+            if (!hasMagSetting.value) continue;
+        }
         if (hasCliError(lines)) {
             throw new Error(`CLI reported an error reading ${name}`);
         }
-        const value = parseCliGpsValue(lines, name);
         if (value === null) {
             throw new Error(`CLI did not report ${name}`);
         }
@@ -628,13 +623,18 @@ async function loadData() {
     try {
         originalProfile.value = FC.CONFIG.profile ?? FOREGROUND_PROFILE_FALLBACK;
         await loadProfile3Params();
-        await loadGpsParams();
+        try {
+            await loadGpsParams();
+        } catch (error) {
+            loadError.value = i18n.getMessage("y3LoadError");
+            throw error;
+        }
         loaded.value = true;
         snapshotParams();
         await loadAutopilotInfo();
     } catch (error) {
         console.error("[RescueTuning] Failed to load Profile 3:", error);
-        loadError.value = i18n.getMessage("rescueTuningLoadError") || "Failed to load PID Profile 3 from FC";
+        loadError.value ||= i18n.getMessage("rescueTuningLoadError") || "Failed to load PID Profile 3 from FC";
         loaded.value = false;
     } finally {
         loading.value = false;
@@ -643,13 +643,29 @@ async function loadData() {
 }
 
 async function refresh() {
-    if (saving.value) {
+    if (saving.value || loading.value) {
         return;
     }
-    await loadProfile3Params();
-    await loadGpsParams();
-    snapshotParams();
-    gui_log(i18n.getMessage("pidTuningDataRefreshed"));
+    loading.value = true;
+    loaded.value = false;
+    loadError.value = "";
+    try {
+        await loadProfile3Params();
+        try {
+            await loadGpsParams();
+        } catch (error) {
+            loadError.value = i18n.getMessage("y3LoadError");
+            throw error;
+        }
+        snapshotParams();
+        loaded.value = true;
+        gui_log(i18n.getMessage("pidTuningDataRefreshed"));
+    } catch (error) {
+        loadError.value ||= i18n.getMessage("rescueTuningLoadError");
+        console.error("[RescueTuning] Refresh failed:", error);
+    } finally {
+        loading.value = false;
+    }
 }
 
 async function restoreOriginalProfile() {
@@ -677,6 +693,7 @@ async function save() {
         await MSP.promise(MSPCodes.MSP_SET_GPS_RESCUE, mspHelper.crunch(MSPCodes.MSP_SET_GPS_RESCUE));
         await MSP.promise(MSPCodes.MSP_SET_GPS_RESCUE_PIDS, mspHelper.crunch(MSPCodes.MSP_SET_GPS_RESCUE_PIDS));
         for (const { key, name } of CLI_GPS_FIELDS) {
+            if (key === "useMag" && !hasMagSetting.value) continue;
             const value = key === "useMag" ? (gpsParams[key] ? "ON" : "OFF") : Math.round(gpsParams[key]);
             const lines = await sendCli(`set ${name} = ${value}`, { timeoutMs: 5000 });
             if (hasCliError(lines)) {

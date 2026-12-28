@@ -10141,6 +10141,12 @@
     "tabRescueTuning": {
         "message": "Rescue Tuning"
     },
+    "pidAirplaneAntiGravityNotice": {
+        "message": "Do not use Anti-gravity in airplane mode."
+    },
+    "pidAirplaneItermRotationNotice": {
+        "message": "I-term rotation is recommended in airplane mode."
+    },
     "tabTransitionTuning": {
         "message": "Transition"
     },
