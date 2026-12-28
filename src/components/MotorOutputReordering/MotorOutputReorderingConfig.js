@@ -66,9 +66,9 @@ export default class MotorOutputReorderConfig {
             PropRadius: 0.15 * screenSize,
             ArmWidth: 0.1 * screenSize,
             Motors: [
-                { x: 0, y: frameRadius },
                 { x: frameRadius, y: -frameRadius },
                 { x: -frameRadius, y: -frameRadius },
+                { x: 0, y: frameRadius },
             ],
         };
 
