@@ -10201,6 +10201,151 @@
     "transitionTuningFw2mcTiltHelp": {
         "message": "How long (in milliseconds, 0–3000) the tilt servos take to travel from the held airplane-mode position to the target tricopter-mode position. The move is linear: the servo PWM is interpolated evenly over this time.\n\nCLI setting: vtol_fw2mc_tilt_ms. 0 = jump straight to the target position with no interpolation. Larger values move more smoothly and slowly; the total transition takes hold time + this time."
     },
+    "y3DescentAltHelp": {
+        "message": "Target height in metres during shuttle or direct descent. Point A is recorded when the plane reaches the descent distance."
+    },
+    "y3LandingAltHelp": { "message": "Lower limit in metres for the target altitude on final approach." },
+    "y3AscendHelp": {
+        "message": "Preparation pitch. 100 is level. Lower values command nose down; higher values command nose up."
+    },
+    "y3MidHelp": {
+        "message": "Level-flight pitch reference. The angle shown is 100 minus the input, limited to −75° through 60°."
+    },
+    "y3LandingHelp": { "message": "Final landing pitch. Below 100 commands nose down." },
+    "y3AltHoldHelp": { "message": "Pitch correction for altitude error. Gain = input ÷ 10, capped at 25." },
+    "y3HeadingHelp": { "message": "Heading correction multiplier = input ÷ 100, capped at 2.5." },
+    "y3DefaultsConfirm": {
+        "message": "Run CLI defaults? This erases all flight controller settings and reboots the board. Back up your settings first."
+    },
+    "y3DefaultsFailed": {
+        "message": "Could not confirm the reset. Check the connection and make sure the aircraft is disarmed."
+    },
+    "y3Loading": { "message": "Reading Rescue settings…" },
+    "y3LoadError": {
+        "message": "Could not read both Rescue profiles. Check the connection and install Y3 firmware with dual Rescue MSP support."
+    },
+    "y3Saved": { "message": "Rescue settings saved and verified." },
+    "y3SaveError": {
+        "message": "Save could not be verified. Disarm, check the connection and reload before retrying."
+    },
+    "y3Invalid": { "message": "Check field ranges and throttle order: minimum ≤ reference ≤ maximum." },
+    "y3Intro": {
+        "message": "Each mode stores its own values. Failsafe shows the active mode’s settings. Airplane tuning also uses PID Profile 3. Editing here keeps the active profile unchanged."
+    },
+    "y3Shared": { "message": "1 · Common settings" },
+    "y3Wing": { "message": "2 · Airplane Rescue" },
+    "y3Tri": { "message": "3 · Tricopter Rescue" },
+    "y3_fw": { "message": "Airplane" },
+    "y3_mc": { "message": "Tricopter" },
+    "y3Gps": { "message": "GPS and arming" },
+    "y3Return": { "message": "Return path" },
+    "y3Control": { "message": "Flight control" },
+    "y3Bank": { "message": "Bank limits" },
+    "y3Approach": { "message": "Activation and landing" },
+    "y3ThrottlePid": { "message": "Altitude control · Throttle PID" },
+    "y3VelocityPid": { "message": "Speed control · Pitch PID" },
+    "y3_min_sats": { "message": "Minimum satellites" },
+    "y3_min_satsHelp": {
+        "message": "Used for arming and home acquisition. During Rescue, both modes use a separate low-satellite threshold of 4."
+    },
+    "y3_allow_arming_without_fix": { "message": "Arm without GPS fix" },
+    "y3_allow_arming_without_fix_fw": {
+        "message": "Allows arming before GPS is ready. Returning home requires a home fix."
+    },
+    "y3_allow_arming_without_fix_mc": {
+        "message": "Also affects abort behavior if the radio link fails without a home fix, even with safety checks off."
+    },
+    "y3_use_mag": { "message": "Use compass" },
+    "y3_use_magHelp": {
+        "message": "Allow compass heading outside the fly-home phase when a magnetometer is available."
+    },
+    "y3_alt_mode": { "message": "Altitude reference" },
+    "y3_alt_modeHelp": {
+        "message": "MAX_ALT uses the highest altitude reached across both modes. CURRENT_ALT uses the altitude at activation. FIXED_ALT uses the return altitude below."
+    },
+    "y3_initial_climb": { "message": "Initial climb" },
+    "y3_initial_climb_fw": { "message": "Added to maximum or current altitude. Ignored in fixed altitude mode." },
+    "y3_initial_climb_mc": {
+        "message": "Also used inside the minimum start distance, where the target is current altitude plus climb, at least 10 m."
+    },
+    "y3_return_alt": { "message": "Fixed return altitude" },
+    "y3_return_altHelp": { "message": "Target height above home for FIXED_ALT." },
+    "y3_ground_speed": { "message": "Return speed" },
+    "y3_ground_speed_fw": {
+        "message": "Cruise ground speed controlled by throttle. The final approach uses the Profile 3 landing speed."
+    },
+    "y3_ground_speed_mc": { "message": "Target speed toward home controlled by pitch. Reduced near the landing area." },
+    "y3_max_angle": { "message": "Maximum pitch" },
+    "y3_max_angle_fw": { "message": "Nose-down pitch during steep descent when the shuttle count is zero." },
+    "y3_max_angle_mc": {
+        "message": "Limits forward pitch for speed control. Roll authority also scales with this angle."
+    },
+    "y3_descent_dist": { "message": "Descent distance" },
+    "y3_descent_dist_fw": { "message": "Distance from home where the plane starts shuttling or descending directly." },
+    "y3_descent_dist_mc": {
+        "message": "Normally capped at half the starting distance to home. Near home, half the minimum start distance is used."
+    },
+    "y3_throttle_min": { "message": "Minimum throttle" },
+    "y3_throttle_min_fw": { "message": "Descent and glide floor. Cruise keeps additional throttle in reserve." },
+    "y3_throttle_min_mc": { "message": "Lower limit for altitude control." },
+    "y3_throttle_hover": { "message": "Reference throttle" },
+    "y3_throttle_hover_fw": { "message": "Cruise throttle before speed and bank corrections." },
+    "y3_throttle_hover_mc": { "message": "Hover throttle before altitude and tilt corrections." },
+    "y3_throttle_max": { "message": "Maximum throttle" },
+    "y3_throttle_max_fw": { "message": "Speed control uses the lower of maximum − 100 and cruise + 300 µs." },
+    "y3_throttle_max_mc": { "message": "Upper limit for altitude control." },
+    "y3_yaw_p": { "message": "Yaw P" },
+    "y3_yaw_p_fw": { "message": "Heading correction during turns and approach, combined with Profile 3 yaw gains." },
+    "y3_yaw_p_mc": { "message": "Turns toward home. Roll mix uses the resulting yaw command." },
+    "y3_pitch_cutoff": { "message": "Velocity filter cutoff" },
+    "y3_pitch_cutoff_fw": {
+        "message": "Filters speed feedback for throttle control. Reboot to apply."
+    },
+    "y3_pitch_cutoff_mc": {
+        "message": "Filters the speed derivative and smooths pitch commands. Reboot to apply."
+    },
+    "y3_disarm_threshold": { "message": "Impact disarm threshold" },
+    "y3_disarm_thresholdHelp": {
+        "message": "Acceleration threshold for detecting touchdown. CLI units are tenths of g."
+    },
+    "y3_bank_limit": { "message": "Maximum bank" },
+    "y3_bank_limitHelp": { "message": "Limits commanded roll during return and shuttle turns." },
+    "y3_descent_bank": { "message": "Descent bank limit" },
+    "y3_descent_bankHelp": {
+        "message": "With heading error of 45° or more, descent requires a bank below this angle."
+    },
+    "y3_min_start_dist": { "message": "Minimum start distance" },
+    "y3_min_start_distHelp": {
+        "message": "Inside this radius Rescue uses a near-home climb and descent path. Below landing altitude within 5 m of home it aborts."
+    },
+    "y3_sanity_checks": { "message": "Safety checks" },
+    "y3_sanity_checksHelp": {
+        "message": "ON aborts on Rescue failure. FS_ONLY aborts on failure with lost radio signal. OFF still permits protective aborts."
+    },
+    "y3_ascend_rate": { "message": "Climb rate" },
+    "y3_ascend_rateHelp": { "message": "Rate of increase of the altitude target during climb." },
+    "y3_descend_rate": { "message": "Descent rate" },
+    "y3_descend_rateHelp": { "message": "Rate of decrease of the altitude target during descent." },
+    "y3_landing_alt": { "message": "Landing altitude" },
+    "y3_landing_altHelp": { "message": "Height for switching to final landing with level pitch." },
+    "y3_roll_mix": { "message": "Roll mix" },
+    "y3_roll_mixHelp": { "message": "Amount of roll added in response to a yaw correction." },
+    "y3_imu_yaw_gain": { "message": "IMU yaw gain" },
+    "y3_imu_yaw_gainHelp": {
+        "message": "Reference speed for scaling the difference between ground speed and speed toward home."
+    },
+    "y3_throttle_p": { "message": "Throttle P" },
+    "y3_throttle_pHelp": { "message": "Responds to current altitude error." },
+    "y3_throttle_i": { "message": "Throttle I" },
+    "y3_throttle_iHelp": { "message": "Corrects persistent altitude error." },
+    "y3_throttle_d": { "message": "Throttle D" },
+    "y3_throttle_dHelp": { "message": "Damps changes in altitude error." },
+    "y3_velocity_p": { "message": "Velocity P" },
+    "y3_velocity_pHelp": { "message": "Adjusts pitch for current speed error." },
+    "y3_velocity_i": { "message": "Velocity I" },
+    "y3_velocity_iHelp": { "message": "Corrects persistent speed error." },
+    "y3_velocity_d": { "message": "Velocity D" },
+    "y3_velocity_dHelp": { "message": "Damps changes in speed error." },
     "rescueTuningLoading": {
         "message": "Loading PID Profile 3 (rescue parameters)…"
     },

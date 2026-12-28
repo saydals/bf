@@ -7,6 +7,7 @@ import semver from "semver";
 import vtxDeviceStatusFactory from "../utils/VtxDeviceStatus/VtxDeviceStatusFactory";
 import MSP from "../msp";
 import MSPCodes from "./MSPCodes";
+import { decodeRescue, encodeRescue } from "../y3Rescue";
 import {
     API_VERSION_1_45,
     API_VERSION_1_46,
@@ -218,6 +219,8 @@ MspHelper.prototype.process_data = function (dataHandler) {
     const data = dataHandler.dataView; // DataView (allowing us to view arrayBuffer as struct/union)
     const code = dataHandler.code;
     const crcError = dataHandler.crcError;
+    /** @type {import("../y3Rescue").RescueSettings | undefined} */
+    let rescue;
     let buff = [];
     let char = "";
     let flags = 0;
@@ -576,6 +579,11 @@ MspHelper.prototype.process_data = function (dataHandler) {
                     // Introduced in API version 1.43
                     FC.GPS_CONFIG.home_point_once = data.readU8();
                     FC.GPS_CONFIG.ublox_use_galileo = data.readU8();
+                    break;
+                case MSPCodes.MSP2_Y3_RESCUE:
+                    rescue = decodeRescue(data);
+                    break;
+                case MSPCodes.MSP2_SET_Y3_RESCUE:
                     break;
                 case MSPCodes.MSP_GPS_RESCUE:
                     FC.GPS_RESCUE.angle = data.readU16();
@@ -1862,7 +1870,14 @@ MspHelper.prototype.process_data = function (dataHandler) {
             // crcError.
             if (callback) {
                 try {
-                    callback({ command: code, data: data, length: data ? data.byteLength : 0, crcError: crcError });
+                    callback({
+                        command: code,
+                        data,
+                        length: data ? data.byteLength : 0,
+                        crcError,
+                        ...(dataHandler.unsupported ? { unsupported: true } : {}),
+                        ...(rescue ? { rescue } : {}),
+                    });
                 } catch (e) {
                     console.error(`callback for code ${code} threw:`, e);
                 }
@@ -1881,6 +1896,8 @@ MspHelper.prototype.crunch = function (code, modifierCode = undefined) {
     const self = this;
 
     switch (code) {
+        case MSPCodes.MSP2_SET_Y3_RESCUE:
+            return encodeRescue(modifierCode);
         case MSPCodes.MSP_SET_FEATURE_CONFIG:
             const featureMask = FC.FEATURE_CONFIG.features.getMask();
             buffer.push32(featureMask);
