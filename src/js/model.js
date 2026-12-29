@@ -55,6 +55,7 @@ export const Y3_ANIM_SEGMENTS = {
 };
 
 const Y3_MODEL_FILE = "y3vtol";
+const MODEL_SCALE = 15 * 0.7;
 
 /** @param {number} mixerMode One-based MSP mixer ID. */
 function getModelFile(mixerMode) {
@@ -168,10 +169,13 @@ const Model = function (wrapper, canvas) {
     const light = new THREE.AmbientLight(0x404040);
     const light2 = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 1.5);
     light2.position.set(0, 1, 0);
+    const fillLight = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 0.7);
+    fillLight.position.set(-1, -0.5, 1);
 
     // Add objects to scene
     this.scene.add(light);
     this.scene.add(light2);
+    this.scene.add(fillLight);
     this.scene.add(this.camera);
     this.scene.add(this.modelWrapper);
 
@@ -488,7 +492,7 @@ Model.prototype.loadGLTF = function (model_file, callback) {
                 pivot.add(gltf.scene);
                 model = pivot;
             }
-            model.scale.set(15, 15, 15);
+            model.scale.set(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
             callback(model, gltf);
         },
         (progress) => {
@@ -521,7 +525,7 @@ Model.prototype.optimizeGeometry = function (geometry) {
 
 Model.prototype.createModel = function (geometry, materials) {
     const model = new THREE.Mesh(geometry, materials);
-    model.scale.set(15, 15, 15);
+    model.scale.set(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
     return model;
 };
 
