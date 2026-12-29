@@ -95,8 +95,12 @@
         "description": "Configure a Virtual Flight Controller without the need of a physical FC."
     },
     "portsSelectVirtualSitl": {
-        "message": "Virtual device connection",
-        "description": "Option in the port selection dropdown to connect to the local Y3 VTOL SITL firmware."
+        "message": "Virtual device (Y3 VTOL)",
+        "description": "Option in the port selection dropdown to connect to the virtual Y3 VTOL flight controller."
+    },
+    "portsSelectVirtualAutopilot": {
+        "message": "Virtual device (Autopilot)",
+        "description": "Option in the port selection dropdown to connect to the virtual Autopilot flight controller."
     },
     "portsSelectPermission": {
         "message": "USB device connection",

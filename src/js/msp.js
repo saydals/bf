@@ -77,6 +77,7 @@ const MSP = {
     cli_drain_timer: null,
     cli_drain_grace_ms: 1000,
     virtualHandler: null,
+    virtualCliHandler: null,
 
     read(readInfo) {
         if (CONFIGURATOR.virtualMode) {
@@ -385,6 +386,11 @@ const MSP = {
         return bufferOut;
     },
     send_cli_command(str, callback, { timeoutMs } = {}) {
+        if (CONFIGURATOR.virtualMode && this.virtualCliHandler) {
+            const lines = this.virtualCliHandler(str);
+            callback?.(Array.isArray(lines) ? lines : [], null);
+            return;
+        }
         this.cli_queue.push({ command: str, callback, timeoutMs });
         this._process_cli_queue();
     },

@@ -6,7 +6,7 @@ import MSP from "./msp";
 import MSPCodes from "./msp/MSPCodes";
 import { mixerList } from "./model";
 import { decodeRescue } from "./y3Rescue";
-import { RESCUE_DEFAULTS } from "./rescueMapping";
+import { RESCUE_DEFAULTS, RESCUE_PROFILE_INDEX, applyRescueParams } from "./rescueMapping";
 import CONFIGURATOR, { API_VERSION_1_47 } from "./data_storage";
 import { OSD } from "../components/tabs/osd/osd";
 import semver from "semver";
@@ -16,7 +16,11 @@ import { getDebugModes } from "./utils/debugModes";
 // Matches /root/y3vtol firmware:
 //   PID Profile 1, 2, 3 (0-based: 0, 1, 2) -> VTOL_PROFILE_AIRPLANE (0) : MIXER_AIRPLANE (14), 2 motors
 //   PID Profile 4, 5, 6 (0-based: 3, 4, 5) -> VTOL_PROFILE_TRICOPTER (1): MIXER_TRI (1), 3 motors
+// Matches /root/autopilot firmware (API 1.50.0):
+//   4 PID profiles (fixed-wing Airplane, Profile 3 stores Rescue tuning parameters)
 const Y3_PID_PROFILE_COUNT = 6;
+const AUTOPILOT_PID_PROFILE_COUNT = 4;
+const AUTOPILOT_API_VERSION = "1.50.0";
 const VTOL_PROFILE_AIRPLANE = 0;
 const VTOL_PROFILE_TRICOPTER = 1;
 const MIXER_TRI = 1;
@@ -295,46 +299,82 @@ const DEFAULT_BETAFLIGHT_ADVANCED_TUNING = {
 };
 
 const VirtualFC = {
+    _isAutopilot: false,
     _pidProfiles: [],
     _vtolProfiles: [],
     _y3RescueSettings: null,
+    _virtualCliValues: {},
 
-    _initY3Profiles(virtualFC) {
+    _initProfiles(virtualFC) {
+        const isAutopilot = this._isAutopilot;
+        const profileCount = isAutopilot ? AUTOPILOT_PID_PROFILE_COUNT : Y3_PID_PROFILE_COUNT;
         const defaultPids = virtualFC.PIDS.map((pid, index) => DEFAULT_BETAFLIGHT_PIDS[index]?.slice() ?? pid.slice());
         const defaultFilter = { ...virtualFC.FILTER_CONFIG, ...DEFAULT_BETAFLIGHT_FILTER_CONFIG };
         const defaultAdvanced = { ...virtualFC.ADVANCED_TUNING, ...DEFAULT_BETAFLIGHT_ADVANCED_TUNING };
 
-        this._pidProfiles = Array.from({ length: Y3_PID_PROFILE_COUNT }, () => ({
-            pids: clonePids(defaultPids),
-            filterConfig: { ...defaultFilter },
-            advancedTuning: { ...defaultAdvanced },
-        }));
-
-        this._vtolProfiles = [VTOL_PROFILE_AIRPLANE, VTOL_PROFILE_TRICOPTER].map((vtolProfile) => {
-            const mixer = vtolProfile === VTOL_PROFILE_AIRPLANE ? MIXER_AIRPLANE : MIXER_TRI;
+        this._pidProfiles = Array.from({ length: profileCount }, (_, index) => {
+            const pids = clonePids(defaultPids);
+            const advancedTuning = { ...defaultAdvanced };
+            if (isAutopilot && index === RESCUE_PROFILE_INDEX) {
+                applyRescueParams(pids, advancedTuning, RESCUE_DEFAULTS);
+            }
             return {
-                mixerConfig: {
-                    mixer,
-                    reverseMotorDir: 0,
-                },
-                motorCount: getDefaultMotorCountForMixer(mixer),
-                servoConfig: createDefaultServoConfigs(),
-                servoRules: createDefaultServoRules(vtolProfile),
-                gpsRescue: createDefaultGpsRescue(vtolProfile),
+                pids,
+                filterConfig: { ...defaultFilter },
+                advancedTuning,
             };
         });
 
-        this._y3RescueSettings = createDefaultY3RescueSettings();
+        if (isAutopilot) {
+            this._vtolProfiles = [
+                {
+                    mixerConfig: { mixer: MIXER_AIRPLANE, reverseMotorDir: 0 },
+                    motorCount: 1,
+                    servoConfig: createDefaultServoConfigs(),
+                    servoRules: createDefaultServoRules(VTOL_PROFILE_AIRPLANE),
+                    gpsRescue: createDefaultGpsRescue(VTOL_PROFILE_TRICOPTER), // matches autopilot pg/gps_rescue.c defaults
+                },
+            ];
+            this._y3RescueSettings = null;
+            this._virtualCliValues = {
+                gps_rescue_use_mag: "ON",
+                gps_rescue_use_takeoff_path: "ON",
+                gps_rescue_pitch_cutoff: "75",
+                gps_rescue_disarm_threshold: "20",
+            };
+        } else {
+            this._vtolProfiles = [VTOL_PROFILE_AIRPLANE, VTOL_PROFILE_TRICOPTER].map((vtolProfile) => {
+                const mixer = vtolProfile === VTOL_PROFILE_AIRPLANE ? MIXER_AIRPLANE : MIXER_TRI;
+                return {
+                    mixerConfig: {
+                        mixer,
+                        reverseMotorDir: 0,
+                    },
+                    motorCount: getDefaultMotorCountForMixer(mixer),
+                    servoConfig: createDefaultServoConfigs(),
+                    servoRules: createDefaultServoRules(vtolProfile),
+                    gpsRescue: createDefaultGpsRescue(vtolProfile),
+                };
+            });
+            this._y3RescueSettings = createDefaultY3RescueSettings();
+            this._virtualCliValues = {};
+        }
+    },
+
+    _getVtolSlot(pidProfileIndex) {
+        if (this._isAutopilot) {
+            return this._vtolProfiles[0];
+        }
+        return this._vtolProfiles[vtolProfileFromPidProfile(pidProfileIndex)];
     },
 
     selectPidProfile(pidProfileIndex) {
         const idx = Number(pidProfileIndex);
-        if (!Number.isInteger(idx) || idx < 0 || idx >= Y3_PID_PROFILE_COUNT) {
+        if (!Number.isInteger(idx) || idx < 0 || idx >= this._pidProfiles.length) {
             return;
         }
         const pidSlot = this._pidProfiles[idx];
-        const vtolIdx = vtolProfileFromPidProfile(idx);
-        const vtolSlot = this._vtolProfiles[vtolIdx];
+        const vtolSlot = this._getVtolSlot(idx);
         if (!pidSlot || !vtolSlot) {
             return;
         }
@@ -355,10 +395,29 @@ const VirtualFC = {
         FC.GPS_RESCUE = { ...FC.GPS_RESCUE, ...vtolSlot.gpsRescue };
     },
 
+    handleVirtualCli(command) {
+        const trimmed = String(command ?? "").trim();
+        const getMatch = /^get\s+(\S+)$/i.exec(trimmed);
+        if (getMatch) {
+            const name = getMatch[1];
+            if (Object.hasOwn(this._virtualCliValues, name)) {
+                return [`${name} = ${this._virtualCliValues[name]}`];
+            }
+            return [`###ERROR IN get: INVALID NAME: ${name}###`];
+        }
+        const setMatch = /^set\s+(\S+)\s*=\s*(.+)$/i.exec(trimmed);
+        if (setMatch) {
+            const [, name, value] = setMatch;
+            this._virtualCliValues[name] = value.trim();
+            return [`${name} set to ${value.trim()}`];
+        }
+        return [];
+    },
+
     handleVirtualMsp(code, data) {
         const activePid = FC.CONFIG.profile ?? 0;
         const pidSlot = this._pidProfiles[activePid];
-        const vtolSlot = this._vtolProfiles[vtolProfileFromPidProfile(activePid)];
+        const vtolSlot = this._getVtolSlot(activePid);
 
         switch (code) {
             case MSPCodes.MSP_SELECT_SETTING: {
@@ -450,10 +509,11 @@ const VirtualFC = {
         virtualFC.resetState();
         virtualFC.CONFIG.deviceIdentifier = 0;
 
+        this._isAutopilot = CONFIGURATOR.virtualApiVersion === AUTOPILOT_API_VERSION;
         virtualFC.CONFIG.flightControllerVersion = "4.5.4";
         virtualFC.CONFIG.flightControllerIdentifier = "BTFL";
         virtualFC.CONFIG.apiVersion = CONFIGURATOR.virtualApiVersion;
-        virtualFC.CONFIG.numProfiles = Y3_PID_PROFILE_COUNT;
+        virtualFC.CONFIG.numProfiles = this._isAutopilot ? AUTOPILOT_PID_PROFILE_COUNT : Y3_PID_PROFILE_COUNT;
         virtualFC.CONFIG.profile = 0;
 
         virtualFC.CONFIG.cpuTemp = 48;
@@ -767,10 +827,11 @@ const VirtualFC = {
 
         virtualFC.GPS_DATA = sampleGpsData;
 
-        // Initialize Y3 VTOL 6 PID profiles (1-3 Airplane, 4-6 Tricopter) and hook virtual MSP
-        this._initY3Profiles(virtualFC);
+        // Initialize virtual profiles (Y3 VTOL 6-profile or Autopilot 4-profile) and hook virtual MSP/CLI
+        this._initProfiles(virtualFC);
         this.selectPidProfile(0);
         MSP.virtualHandler = (code, data) => this.handleVirtualMsp(code, data);
+        MSP.virtualCliHandler = (cmd) => this.handleVirtualCli(cmd);
     },
 
     setupVirtualOSD() {

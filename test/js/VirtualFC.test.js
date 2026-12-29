@@ -78,4 +78,34 @@ describe("VirtualFC Y3 VTOL dual-profile behavior", () => {
         expect(FC.PIDS[0][0]).toBe(72);
         expect(FC.GPS_RESCUE.returnAltitudeM).toBe(30);
     });
+
+    it("supports Autopilot virtual mode (API 1.50.0, 4 profiles, virtual CLI)", async () => {
+        CONFIGURATOR.virtualApiVersion = "1.50.0";
+        VirtualFC.setVirtualConfig();
+
+        expect(FC.CONFIG.numProfiles).toBe(4);
+        expect(FC.CONFIG.profile).toBe(0);
+        expect(FC.MIXER_CONFIG.mixer).toBe(14); // MIXER_AIRPLANE
+        expect(FC.MOTOR_CONFIG.motor_count).toBe(1);
+
+        // Switching to Profile 3 loads Autopilot Rescue defaults without changing mixer
+        await MSP.promise(MSPCodes.MSP_SELECT_SETTING, [2]);
+        expect(FC.CONFIG.profile).toBe(2);
+        expect(FC.MIXER_CONFIG.mixer).toBe(14);
+        expect(FC.PIDS[0][0]).toBe(30); // bankGain default
+
+        // Virtual CLI handles get/set for Autopilot CLI-only gps_rescue fields
+        const readLines = await new Promise((resolve) =>
+            MSP.send_cli_command("get gps_rescue_use_takeoff_path", (lines) => resolve(lines)),
+        );
+        expect(readLines).toEqual(["gps_rescue_use_takeoff_path = ON"]);
+
+        await new Promise((resolve) =>
+            MSP.send_cli_command("set gps_rescue_use_takeoff_path = OFF", (lines) => resolve(lines)),
+        );
+        const updatedLines = await new Promise((resolve) =>
+            MSP.send_cli_command("get gps_rescue_use_takeoff_path", (lines) => resolve(lines)),
+        );
+        expect(updatedLines).toEqual(["gps_rescue_use_takeoff_path = OFF"]);
+    });
 });
