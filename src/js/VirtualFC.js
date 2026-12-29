@@ -2,11 +2,116 @@ import Features from "./Features";
 import { i18n } from "./localization";
 import Beepers from "./Beepers";
 import FC from "./fc";
+import MSP from "./msp";
+import MSPCodes from "./msp/MSPCodes";
+import { mixerList } from "./model";
 import CONFIGURATOR, { API_VERSION_1_47 } from "./data_storage";
 import { OSD } from "../components/tabs/osd/osd";
 import semver from "semver";
 import { addArrayElement, addArrayElementAfter } from "./utils/array";
 import { getDebugModes } from "./utils/debugModes";
+
+// Matches /root/y3vtol firmware:
+//   PID Profile 1, 2, 3 (0-based: 0, 1, 2) -> VTOL_PROFILE_AIRPLANE (0) : MIXER_AIRPLANE (14), 2 motors
+//   PID Profile 4, 5, 6 (0-based: 3, 4, 5) -> VTOL_PROFILE_TRICOPTER (1): MIXER_TRI (1), 3 motors
+const Y3_PID_PROFILE_COUNT = 6;
+const VTOL_PROFILE_AIRPLANE = 0;
+const VTOL_PROFILE_TRICOPTER = 1;
+const MIXER_TRI = 1;
+const MIXER_AIRPLANE = 14;
+
+function vtolProfileFromPidProfile(pidProfileIndex) {
+    return pidProfileIndex >= 3 ? VTOL_PROFILE_TRICOPTER : VTOL_PROFILE_AIRPLANE;
+}
+
+function getDefaultMotorCountForMixer(mixerMode) {
+    if (mixerMode === MIXER_AIRPLANE) {
+        return 2; // Y3 VTOL dual front tilt motors
+    }
+    if (mixerMode === MIXER_TRI) {
+        return 3; // Y3 VTOL M1 front-right, M2 front-left, M3 rear tail
+    }
+    return mixerList[mixerMode - 1]?.motors ?? 4;
+}
+
+function createDefaultServoConfigs() {
+    return Array.from({ length: 8 }, () => ({
+        middle: 1500,
+        min: 1000,
+        max: 2000,
+        indexOfChannelToForward: 255,
+        rate: 100,
+        reversedInputSources: 0,
+    }));
+}
+
+// Matches y3vtol src/main/flight/servos.c servoMixerAirplane[] / servoMixerTri[]
+function createDefaultServoRules(vtolProfile) {
+    if (vtolProfile === VTOL_PROFILE_AIRPLANE) {
+        return [
+            { targetChannel: 2, inputSource: 0, rate: 100, speed: 0, min: 0, max: 100, box: 0 }, // S3 Roll
+            { targetChannel: 3, inputSource: 1, rate: 100, speed: 0, min: 0, max: 100, box: 0 }, // S4 Pitch
+            { targetChannel: 4, inputSource: 0, rate: 100, speed: 0, min: 0, max: 100, box: 0 }, // S5 Roll
+            { targetChannel: 5, inputSource: 2, rate: 100, speed: 0, min: 0, max: 100, box: 0 }, // S6 Yaw
+        ];
+    }
+    return [
+        { targetChannel: 0, inputSource: 2, rate: 100, speed: 0, min: 0, max: 100, box: 0 }, // S1 Tilt Yaw
+        { targetChannel: 1, inputSource: 2, rate: -100, speed: 0, min: 0, max: 100, box: 0 }, // S2 Tilt Yaw
+    ];
+}
+
+// Matches y3vtol src/main/pg/gps_rescue.c pgResetFn_gpsRescueConfigs()
+function createDefaultGpsRescue(vtolProfile) {
+    const base = {
+        angle: 45,
+        returnAltitudeM: 30,
+        descentDistanceM: 20,
+        groundSpeed: 750,
+        throttleMin: 1100,
+        throttleMax: 1700,
+        throttleHover: 1275,
+        sanityChecks: 2,
+        minSats: 8,
+        ascendRate: 750,
+        descendRate: 150,
+        allowArmingWithoutFix: 0,
+        altitudeMode: 0,
+        minStartDistM: 15,
+        initialClimbM: 10,
+        descentBank: 15,
+        bankLimit: 75,
+        throttleP: 15,
+        throttleI: 15,
+        throttleD: 20,
+        velP: 8,
+        velI: 40,
+        velD: 12,
+        yawP: 20,
+    };
+    if (vtolProfile === VTOL_PROFILE_AIRPLANE) {
+        return {
+            ...base,
+            returnAltitudeM: 50,
+            groundSpeed: 1500,
+            descentDistanceM: 100,
+            throttleHover: 1350,
+        };
+    }
+    return base;
+}
+
+function clonePids(pids) {
+    return pids.map((pid) => pid.slice());
+}
+
+function cloneServoConfigs(configs) {
+    return configs.map((c) => ({ ...c }));
+}
+
+function cloneServoRules(rules) {
+    return rules.map((r) => ({ ...r }));
+}
 
 // pid.h PID_*_DEFAULT, pid.c resetPidProfile
 const DEFAULT_BETAFLIGHT_PIDS = [
@@ -112,6 +217,134 @@ const DEFAULT_BETAFLIGHT_ADVANCED_TUNING = {
 };
 
 const VirtualFC = {
+    _pidProfiles: [],
+    _vtolProfiles: [],
+
+    _initY3Profiles(virtualFC) {
+        const defaultPids = virtualFC.PIDS.map((pid, index) => DEFAULT_BETAFLIGHT_PIDS[index]?.slice() ?? pid.slice());
+        const defaultFilter = { ...virtualFC.FILTER_CONFIG, ...DEFAULT_BETAFLIGHT_FILTER_CONFIG };
+        const defaultAdvanced = { ...virtualFC.ADVANCED_TUNING, ...DEFAULT_BETAFLIGHT_ADVANCED_TUNING };
+
+        this._pidProfiles = Array.from({ length: Y3_PID_PROFILE_COUNT }, () => ({
+            pids: clonePids(defaultPids),
+            filterConfig: { ...defaultFilter },
+            advancedTuning: { ...defaultAdvanced },
+        }));
+
+        this._vtolProfiles = [VTOL_PROFILE_AIRPLANE, VTOL_PROFILE_TRICOPTER].map((vtolProfile) => {
+            const mixer = vtolProfile === VTOL_PROFILE_AIRPLANE ? MIXER_AIRPLANE : MIXER_TRI;
+            return {
+                mixerConfig: {
+                    mixer,
+                    reverseMotorDir: 0,
+                },
+                motorCount: getDefaultMotorCountForMixer(mixer),
+                servoConfig: createDefaultServoConfigs(),
+                servoRules: createDefaultServoRules(vtolProfile),
+                gpsRescue: createDefaultGpsRescue(vtolProfile),
+            };
+        });
+    },
+
+    selectPidProfile(pidProfileIndex) {
+        const idx = Number(pidProfileIndex);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= Y3_PID_PROFILE_COUNT) {
+            return;
+        }
+        const pidSlot = this._pidProfiles[idx];
+        const vtolIdx = vtolProfileFromPidProfile(idx);
+        const vtolSlot = this._vtolProfiles[vtolIdx];
+        if (!pidSlot || !vtolSlot) {
+            return;
+        }
+
+        FC.CONFIG.profile = idx;
+
+        FC.PIDS = clonePids(pidSlot.pids);
+        FC.PIDS_ACTIVE = clonePids(pidSlot.pids);
+        FC.FILTER_CONFIG = { ...FC.FILTER_CONFIG, ...pidSlot.filterConfig };
+        FC.ADVANCED_TUNING = { ...FC.ADVANCED_TUNING, ...pidSlot.advancedTuning };
+        FC.ADVANCED_TUNING_ACTIVE = { ...FC.ADVANCED_TUNING };
+
+        FC.MIXER_CONFIG.mixer = vtolSlot.mixerConfig.mixer;
+        FC.MIXER_CONFIG.reverseMotorDir = vtolSlot.mixerConfig.reverseMotorDir;
+        FC.MOTOR_CONFIG.motor_count = vtolSlot.motorCount;
+        FC.SERVO_CONFIG = cloneServoConfigs(vtolSlot.servoConfig);
+        FC.SERVO_RULES = cloneServoRules(vtolSlot.servoRules);
+        FC.GPS_RESCUE = { ...FC.GPS_RESCUE, ...vtolSlot.gpsRescue };
+    },
+
+    handleVirtualMsp(code, data) {
+        const activePid = FC.CONFIG.profile ?? 0;
+        const pidSlot = this._pidProfiles[activePid];
+        const vtolSlot = this._vtolProfiles[vtolProfileFromPidProfile(activePid)];
+
+        switch (code) {
+            case MSPCodes.MSP_SELECT_SETTING: {
+                const selection = Array.isArray(data) || ArrayBuffer.isView(data) ? data[0] : undefined;
+                if (selection === undefined) {
+                    break;
+                }
+                if (selection & 0x80) {
+                    FC.CONFIG.rateProfile = selection & 0x7f;
+                } else {
+                    this.selectPidProfile(selection);
+                }
+                break;
+            }
+            case MSPCodes.MSP_SET_PID:
+                if (pidSlot) {
+                    pidSlot.pids = clonePids(FC.PIDS);
+                    FC.PIDS_ACTIVE = clonePids(FC.PIDS);
+                }
+                break;
+            case MSPCodes.MSP_SET_PID_ADVANCED:
+                if (pidSlot) {
+                    pidSlot.advancedTuning = { ...FC.ADVANCED_TUNING };
+                    FC.ADVANCED_TUNING_ACTIVE = { ...FC.ADVANCED_TUNING };
+                }
+                break;
+            case MSPCodes.MSP_SET_FILTER_CONFIG:
+                if (pidSlot) {
+                    pidSlot.filterConfig = { ...FC.FILTER_CONFIG };
+                }
+                break;
+            case MSPCodes.MSP_SET_MIXER_CONFIG:
+                if (vtolSlot) {
+                    vtolSlot.mixerConfig = {
+                        mixer: FC.MIXER_CONFIG.mixer,
+                        reverseMotorDir: FC.MIXER_CONFIG.reverseMotorDir,
+                    };
+                    vtolSlot.motorCount = getDefaultMotorCountForMixer(FC.MIXER_CONFIG.mixer);
+                    FC.MOTOR_CONFIG.motor_count = vtolSlot.motorCount;
+                }
+                break;
+            case MSPCodes.MSP_SET_MOTOR_CONFIG:
+                if (vtolSlot && FC.MOTOR_CONFIG?.motor_count) {
+                    vtolSlot.motorCount = FC.MOTOR_CONFIG.motor_count;
+                }
+                break;
+            case MSPCodes.MSP_SET_SERVO_CONFIGURATION:
+                if (vtolSlot && Array.isArray(FC.SERVO_CONFIG)) {
+                    vtolSlot.servoConfig = cloneServoConfigs(FC.SERVO_CONFIG);
+                }
+                break;
+            case MSPCodes.MSP_SET_SERVO_MIX_RULE:
+                if (vtolSlot && Array.isArray(FC.SERVO_RULES)) {
+                    vtolSlot.servoRules = cloneServoRules(FC.SERVO_RULES);
+                }
+                break;
+            case MSPCodes.MSP_SET_GPS_RESCUE:
+            case MSPCodes.MSP_SET_GPS_RESCUE_PIDS:
+                if (vtolSlot && FC.GPS_RESCUE) {
+                    vtolSlot.gpsRescue = { ...FC.GPS_RESCUE };
+                }
+                break;
+            default:
+                break;
+        }
+    },
+
     // these values are manufactured to unlock all the functionality of the configurator, they dont represent actual hardware
     setVirtualConfig() {
         const virtualFC = FC;
@@ -119,10 +352,11 @@ const VirtualFC = {
         virtualFC.resetState();
         virtualFC.CONFIG.deviceIdentifier = 0;
 
-        virtualFC.CONFIG.flightControllerVersion = "2025.12.0";
+        virtualFC.CONFIG.flightControllerVersion = "4.5.4";
         virtualFC.CONFIG.flightControllerIdentifier = "BTFL";
         virtualFC.CONFIG.apiVersion = CONFIGURATOR.virtualApiVersion;
-        virtualFC.CONFIG.numProfiles = 6;
+        virtualFC.CONFIG.numProfiles = Y3_PID_PROFILE_COUNT;
+        virtualFC.CONFIG.profile = 0;
 
         virtualFC.CONFIG.cpuTemp = 48;
 
@@ -163,7 +397,7 @@ const VirtualFC = {
         virtualFC.BEEPER_CONFIG.dshotBeaconConditions = new Beepers(FC.CONFIG, ["RX_LOST", "RX_SET"]);
         virtualFC.BEEPER_CONFIG.dshotBeaconTone = 1;
 
-        virtualFC.MIXER_CONFIG.mixer = 1;
+        virtualFC.MIXER_CONFIG.mixer = MIXER_AIRPLANE;
 
         virtualFC.MOTOR_DATA = Array.from({ length: 8 });
         virtualFC.MOTOR_3D_CONFIG = {
@@ -175,7 +409,7 @@ const VirtualFC = {
             minthrottle: 1070,
             maxthrottle: 2000,
             mincommand: 1000,
-            motor_count: 3,
+            motor_count: 2,
             motor_poles: 14,
             use_dshot_telemetry: true,
             use_esc_sensor: false,
@@ -434,6 +668,11 @@ const VirtualFC = {
         };
 
         virtualFC.GPS_DATA = sampleGpsData;
+
+        // Initialize Y3 VTOL 6 PID profiles (1-3 Airplane, 4-6 Tricopter) and hook virtual MSP
+        this._initY3Profiles(virtualFC);
+        this.selectPidProfile(0);
+        MSP.virtualHandler = (code, data) => this.handleVirtualMsp(code, data);
     },
 
     setupVirtualOSD() {

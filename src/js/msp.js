@@ -76,6 +76,7 @@ const MSP = {
     cli_discarding: false,
     cli_drain_timer: null,
     cli_drain_grace_ms: 1000,
+    virtualHandler: null,
 
     read(readInfo) {
         if (CONFIGURATOR.virtualMode) {
@@ -543,6 +544,9 @@ const MSP = {
 
     send_message(code, data, callback_sent, callback_msp) {
         if (code === undefined || !serial.connected || CONFIGURATOR.virtualMode) {
+            if (CONFIGURATOR.virtualMode && code !== undefined && this.virtualHandler) {
+                this.virtualHandler(code, data);
+            }
             if (callback_msp) {
                 callback_msp();
             }
@@ -586,6 +590,9 @@ const MSP = {
      */
     async promise(code, data) {
         if (code === undefined || !serial.connected || CONFIGURATOR.virtualMode) {
+            if (CONFIGURATOR.virtualMode && code !== undefined && this.virtualHandler) {
+                this.virtualHandler(code, data);
+            }
             return undefined;
         }
         return new Promise((resolve, reject) => {
