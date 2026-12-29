@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import FC from "./fc";
 import { get as getConfig } from "./ConfigStorage";
 import { CanvasRenderer } from "./utils/three/CanvasRenderer";
@@ -460,9 +461,24 @@ Model.prototype._disposeAnimation = function () {
 
 Model.prototype.loadGLTF = function (model_file, callback) {
     const loader = new GLTFLoader();
+    let dracoLoader = null;
+    if (model_file === Y3_MODEL_FILE) {
+        dracoLoader = new DRACOLoader();
+        dracoLoader.setDecoderPath("./resources/draco/");
+        loader.setDRACOLoader(dracoLoader);
+    }
+
+    const cleanupDraco = () => {
+        if (dracoLoader) {
+            dracoLoader.dispose();
+            dracoLoader = null;
+        }
+    };
+
     loader.load(
         getModelPath(model_file),
         (gltf) => {
+            cleanupDraco();
             let model = gltf.scene;
             if (model_file === Y3_MODEL_FILE) {
                 // y3vtol.glb has +X nose and +Z right wing; rotate so nose points -Z and right wing points +X.
@@ -488,6 +504,7 @@ Model.prototype.loadGLTF = function (model_file, callback) {
             }
         },
         (error) => {
+            cleanupDraco();
             console.error("Error loading model:", error);
             // Fallback to a default model or show error to user
             callback(null);

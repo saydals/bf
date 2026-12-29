@@ -30,3 +30,6 @@ nbproject/
 .project
 .settings/
 test-results-junit/
+
+# Vendored Three.js Draco decoder
+resources/draco/
