@@ -27,6 +27,7 @@
                       }))
                     : []),
                 { type: 'separator' },
+                { label: $t('portsSelectVirtualSitl'), value: sitlDeviceUrl, icon: 'i-lucide-plane' },
                 ...(showSerialOption ? [{ label: $t('portsSelectPermission'), value: 'requestpermissionserial' }] : []),
                 ...(showBluetoothOption
                     ? [{ label: $t('portsSelectPermissionBluetooth'), value: 'requestpermissionbluetooth' }]
@@ -65,7 +66,16 @@
 <script>
 import { defineComponent, ref, watch } from "vue";
 import { set as setConfig } from "../../js/ConfigStorage";
+import { isTauri } from "../../js/utils/checkCompatibility";
 import { EventBus } from "../eventBus";
+
+function getSitlDeviceUrl() {
+    if (isTauri()) {
+        return "tcp://127.0.0.1:5761";
+    }
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${window.location.host}/sitl-ws`;
+}
 
 export default defineComponent({
     props: {
@@ -175,6 +185,7 @@ export default defineComponent({
             selectedBauds,
             autoConnect,
             baudRates,
+            sitlDeviceUrl: getSitlDeviceUrl(),
             onChangePort,
         };
     },
