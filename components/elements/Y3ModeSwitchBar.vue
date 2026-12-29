@@ -1,38 +1,44 @@
 <template>
     <div
         v-if="isY3Vtol"
-        class="sticky top-0 z-30 flex items-center justify-center gap-2 border-b border-default bg-default/90 px-4 py-2 backdrop-blur-sm"
+        class="pointer-events-none absolute inset-x-0 top-[0.85rem] z-20 flex justify-center px-4 max-[1055px]:top-[0.55rem]"
     >
-        <UButton
-            :label="$t('y3ModeAirplane')"
-            icon="i-lucide-plane"
-            size="sm"
-            :variant="isAirplane ? 'solid' : 'outline'"
-            color="neutral"
-            :disabled="switching"
-            :aria-pressed="isAirplane"
-            :class="
-                isAirplane
-                    ? '!bg-pink-500 !text-white !border-pink-600 hover:!bg-pink-600 shadow-sm font-semibold'
-                    : 'font-medium'
-            "
-            @click="selectAirplaneMode"
-        />
-        <UButton
-            :label="$t('y3ModeTricopter')"
-            icon="i-lucide-fan"
-            size="sm"
-            :variant="isTricopter ? 'solid' : 'outline'"
-            color="neutral"
-            :disabled="switching"
-            :aria-pressed="isTricopter"
-            :class="
-                isTricopter
-                    ? '!bg-pink-500 !text-white !border-pink-600 hover:!bg-pink-600 shadow-sm font-semibold'
-                    : 'font-medium'
-            "
-            @click="selectTricopterMode"
-        />
+        <div
+            class="pointer-events-auto inline-flex items-center gap-1 rounded-lg border border-default bg-default/95 p-1 shadow-sm backdrop-blur-sm"
+            role="group"
+            :aria-label="`${$t('y3ModeAirplane')} / ${$t('y3ModeTricopter')}`"
+        >
+            <UButton
+                label="비행기"
+                icon="i-lucide-plane"
+                size="md"
+                :variant="isAirplane ? 'solid' : 'ghost'"
+                color="neutral"
+                :disabled="switching"
+                :aria-pressed="isAirplane"
+                :class="
+                    isAirplane
+                        ? '!bg-pink-500 !text-white !border-pink-600 hover:!bg-pink-600 shadow-sm font-semibold px-3.5 text-sm max-[1055px]:px-2 max-[1055px]:py-1 max-[1055px]:text-xs'
+                        : 'font-medium px-3.5 text-sm max-[1055px]:px-2 max-[1055px]:py-1 max-[1055px]:text-xs'
+                "
+                @click="selectAirplaneMode"
+            />
+            <UButton
+                label="트리콥터"
+                icon="i-lucide-fan"
+                size="md"
+                :variant="isTricopter ? 'solid' : 'ghost'"
+                color="neutral"
+                :disabled="switching"
+                :aria-pressed="isTricopter"
+                :class="
+                    isTricopter
+                        ? '!bg-pink-500 !text-white !border-pink-600 hover:!bg-pink-600 shadow-sm font-semibold px-3.5 text-sm max-[1055px]:px-2 max-[1055px]:py-1 max-[1055px]:text-xs'
+                        : 'font-medium px-3.5 text-sm max-[1055px]:px-2 max-[1055px]:py-1 max-[1055px]:text-xs'
+                "
+                @click="selectTricopterMode"
+            />
+        </div>
     </div>
 </template>
 
