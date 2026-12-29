@@ -10254,6 +10254,8 @@
     "y3Tri": { "message": "3 · Tricopter Rescue" },
     "y3_fw": { "message": "Airplane" },
     "y3_mc": { "message": "Tricopter" },
+    "y3ModeAirplane": { "message": "Airplane Mode" },
+    "y3ModeTricopter": { "message": "Tricopter Mode" },
     "y3Gps": { "message": "GPS and arming" },
     "y3Return": { "message": "Return path" },
     "y3Control": { "message": "Flight control" },

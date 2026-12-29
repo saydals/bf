@@ -30,6 +30,7 @@
                     <div class="clear-both"></div>
                 </div>
                 <div id="content" @scroll.passive="onContentScroll">
+                    <Y3ModeSwitchBar />
                     <keep-alive :include="keptAliveTabs">
                         <component
                             :is="activeTabComponent"
@@ -65,6 +66,7 @@
 import { computed, nextTick, provide, reactive, ref, shallowRef, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import ConnectButton from "./components/device-picker/ConnectButton.vue";
+import Y3ModeSwitchBar from "./components/elements/Y3ModeSwitchBar.vue";
 import GlobalDialogs from "./components/dialogs/GlobalDialogs.vue";
 import Sidebar from "./components/sidebar/Sidebar.vue";
 import FCModule from "./js/fc.js";

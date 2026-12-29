@@ -9779,6 +9779,12 @@
   "y3_mc": {
     "message": "트라이콥터"
   },
+  "y3ModeAirplane": {
+    "message": "비행기 모드"
+  },
+  "y3ModeTricopter": {
+    "message": "트리콥터 모드"
+  },
   "y3Gps": {
     "message": "GPS와 아밍"
   },
