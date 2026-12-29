@@ -23,85 +23,99 @@
                 <div class="flex flex-col gap-4 pb-16">
                     <section v-for="section in sections" :id="section.title" :key="section.title">
                         <UiBox :title="$t(section.title)" type="neutral">
-                            <!-- Section 1 (Shared: Airplane & Tricopter columns) -->
+                            <!-- Section 1 (Shared: Airplane & Tricopter columns, 2-column grid with center divider) -->
                             <template v-if="section.modes.length === 2">
-                                <div
-                                    class="grid grid-cols-[minmax(0,1fr)_8.5rem_8.5rem] sm:grid-cols-[minmax(0,1fr)_10.5rem_10.5rem] items-center gap-3 pb-2 text-xs font-semibold text-muted"
-                                >
-                                    <div />
-                                    <div class="text-center">{{ $t("y3_fw") }}</div>
-                                    <div class="text-center">{{ $t("y3_mc") }}</div>
+                                <div class="grid grid-cols-1 lg:grid-cols-2 pb-2 text-xs font-semibold text-muted">
+                                    <div
+                                        class="grid grid-cols-[minmax(0,1fr)_6.5rem_6.5rem] sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] items-center gap-2 lg:pr-5"
+                                    >
+                                        <div />
+                                        <div class="text-center">{{ $t("y3_fw") }}</div>
+                                        <div class="text-center">{{ $t("y3_mc") }}</div>
+                                    </div>
+                                    <div
+                                        class="hidden lg:grid grid-cols-[minmax(0,1fr)_6.5rem_6.5rem] sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] items-center gap-2 lg:border-l lg:border-default lg:pl-5"
+                                    >
+                                        <div />
+                                        <div class="text-center">{{ $t("y3_fw") }}</div>
+                                        <div class="text-center">{{ $t("y3_mc") }}</div>
+                                    </div>
                                 </div>
                                 <template v-for="group in section.groups" :key="group.title">
                                     <h3 class="mt-3 mb-1 text-xs font-semibold uppercase tracking-wide text-primary">
                                         {{ $t(group.title) }}
                                     </h3>
-                                    <div
-                                        v-for="field in group.fields"
-                                        :key="field.cli"
-                                        class="grid grid-cols-[minmax(0,1fr)_8.5rem_8.5rem] sm:grid-cols-[minmax(0,1fr)_10.5rem_10.5rem] items-center gap-3 border-t border-default py-1.5"
-                                    >
-                                        <div class="flex items-center gap-1.5 min-w-0">
-                                            <span class="text-sm font-medium truncate">
-                                                {{ $t(field.label) }}
-                                                <span v-if="field.unit" class="text-xs font-normal text-muted">
-                                                    ({{ field.unit }})
+                                    <div class="grid grid-cols-1 lg:grid-cols-2">
+                                        <div
+                                            v-for="(field, index) in group.fields"
+                                            :key="field.cli"
+                                            :class="[
+                                                'grid grid-cols-[minmax(0,1fr)_6.5rem_6.5rem] sm:grid-cols-[minmax(0,1fr)_7.5rem_7.5rem] items-center gap-2 border-t border-default py-1.5 min-w-0',
+                                                index % 2 === 1 ? 'lg:border-l lg:border-default lg:pl-5' : 'lg:pr-5',
+                                            ]"
+                                        >
+                                            <div class="flex items-center gap-1.5 min-w-0">
+                                                <span class="text-sm font-medium truncate">
+                                                    {{ $t(field.label) }}
+                                                    <span v-if="field.unit" class="text-xs font-normal text-muted">
+                                                        ({{ field.unit }})
+                                                    </span>
                                                 </span>
-                                            </span>
-                                            <UButton
-                                                icon="i-lucide-help-circle"
-                                                color="neutral"
-                                                variant="ghost"
-                                                size="xs"
-                                                class="shrink-0 rounded-full"
-                                                :aria-label="`${$t(field.label)} ?`"
-                                                @click="openHelp(field)"
-                                            />
-                                        </div>
-                                        <div v-for="mode in section.modes" :key="mode" class="min-w-0">
-                                            <div v-if="preview || !settings" class="text-xs text-muted">
-                                                <span
-                                                    class="inline-block w-full rounded-md border border-default px-2.5 py-1 text-center"
-                                                >
-                                                    {{
-                                                        field.options?.join(" / ") ||
-                                                        `${field.min / field.scale} – ${field.max / field.scale}`
-                                                    }}
-                                                </span>
+                                                <UButton
+                                                    icon="i-lucide-help-circle"
+                                                    color="neutral"
+                                                    variant="ghost"
+                                                    size="xs"
+                                                    class="shrink-0 rounded-full"
+                                                    :aria-label="`${$t(field.label)} ?`"
+                                                    @click="openHelp(field)"
+                                                />
                                             </div>
-                                            <USelect
-                                                v-else-if="field.options"
-                                                v-model="settings[mode][field.cli]"
-                                                :aria-label="`${$t(`y3_${mode}`)} ${$t(field.label)}`"
-                                                :items="field.options.map((label, value) => ({ label, value }))"
-                                                class="w-full"
-                                                size="xs"
-                                                :disabled="busy"
-                                            />
-                                            <UInputNumber
-                                                v-else
-                                                :model-value="settings[mode][field.cli] / field.scale"
-                                                :aria-label="`${$t(`y3_${mode}`)} ${$t(field.label)}`"
-                                                :min="field.min / field.scale"
-                                                :max="field.max / field.scale"
-                                                :step="1 / field.scale"
-                                                :format-options="{ maximumFractionDigits: 2 }"
-                                                :disabled="busy"
-                                                orientation="vertical"
-                                                size="xs"
-                                                class="w-full"
-                                                @update:model-value="update(mode, field, $event)"
-                                            />
-                                            <p
-                                                v-if="
-                                                    !preview &&
-                                                    settings &&
-                                                    !validField(field, settings[mode][field.cli])
-                                                "
-                                                class="text-xs text-error mt-0.5"
-                                            >
-                                                {{ field.min / field.scale }} – {{ field.max / field.scale }}
-                                            </p>
+                                            <div v-for="mode in section.modes" :key="mode" class="min-w-0">
+                                                <div v-if="preview || !settings" class="text-xs text-muted">
+                                                    <span
+                                                        class="inline-block w-full rounded-md border border-default px-2 py-1 text-center"
+                                                    >
+                                                        {{
+                                                            field.options?.join(" / ") ||
+                                                            `${field.min / field.scale} – ${field.max / field.scale}`
+                                                        }}
+                                                    </span>
+                                                </div>
+                                                <USelect
+                                                    v-else-if="field.options"
+                                                    v-model="settings[mode][field.cli]"
+                                                    :aria-label="`${$t(`y3_${mode}`)} ${$t(field.label)}`"
+                                                    :items="field.options.map((label, value) => ({ label, value }))"
+                                                    class="w-full"
+                                                    size="xs"
+                                                    :disabled="busy"
+                                                />
+                                                <UInputNumber
+                                                    v-else
+                                                    :model-value="settings[mode][field.cli] / field.scale"
+                                                    :aria-label="`${$t(`y3_${mode}`)} ${$t(field.label)}`"
+                                                    :min="field.min / field.scale"
+                                                    :max="field.max / field.scale"
+                                                    :step="1 / field.scale"
+                                                    :format-options="{ maximumFractionDigits: 2 }"
+                                                    :disabled="busy"
+                                                    orientation="vertical"
+                                                    size="xs"
+                                                    class="w-full"
+                                                    @update:model-value="update(mode, field, $event)"
+                                                />
+                                                <p
+                                                    v-if="
+                                                        !preview &&
+                                                        settings &&
+                                                        !validField(field, settings[mode][field.cli])
+                                                    "
+                                                    class="text-xs text-error mt-0.5"
+                                                >
+                                                    {{ field.min / field.scale }} – {{ field.max / field.scale }}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
                                 </template>
