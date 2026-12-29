@@ -10,6 +10,7 @@ on:
 jobs:
   crowdin-translations-to-pr:
     name: Create a PR with the latest translations from Crowdin
+    if: github.repository == 'betaflight/betaflight-configurator'
     runs-on: ubuntu-latest
     steps:
     - name: Checkout
