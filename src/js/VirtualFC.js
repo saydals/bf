@@ -5,6 +5,8 @@ import FC from "./fc";
 import MSP from "./msp";
 import MSPCodes from "./msp/MSPCodes";
 import { mixerList } from "./model";
+import { decodeRescue } from "./y3Rescue";
+import { RESCUE_DEFAULTS } from "./rescueMapping";
 import CONFIGURATOR, { API_VERSION_1_47 } from "./data_storage";
 import { OSD } from "../components/tabs/osd/osd";
 import semver from "semver";
@@ -113,6 +115,82 @@ function cloneServoRules(rules) {
     return rules.map((r) => ({ ...r }));
 }
 
+function createDefaultY3RescueSettings() {
+    const fw = {
+        gps_rescue_min_sats: 8,
+        gps_rescue_allow_arming_without_fix: 0,
+        gps_rescue_use_mag: 1,
+        gps_rescue_alt_mode: 0,
+        gps_rescue_initial_climb: 10,
+        gps_rescue_return_alt: 50,
+        gps_rescue_ground_speed: 1500,
+        gps_rescue_max_angle: 45,
+        gps_rescue_descent_dist: 100,
+        gps_rescue_throttle_min: 1100,
+        gps_rescue_throttle_hover: 1350,
+        gps_rescue_throttle_max: 1700,
+        gps_rescue_yaw_p: 20,
+        gps_rescue_pitch_cutoff: 75,
+        gps_rescue_disarm_threshold: 20,
+        gps_rescue_bank_limit: 75,
+        gps_rescue_descent_bank: 15,
+        p_roll: RESCUE_DEFAULTS.bankGain,
+        i_roll: RESCUE_DEFAULTS.bankPitchGain,
+        d_roll: RESCUE_DEFAULTS.bankYawGain,
+        f_roll: RESCUE_DEFAULTS.shuttleDistance,
+        d_min_roll: RESCUE_DEFAULTS.shuttleCount,
+        p_pitch: RESCUE_DEFAULTS.ascendPitch,
+        i_pitch: RESCUE_DEFAULTS.midPitch,
+        d_pitch: RESCUE_DEFAULTS.landingPitch,
+        f_pitch: RESCUE_DEFAULTS.altHoldGain,
+        d_min_pitch: RESCUE_DEFAULTS.landingSpeed,
+        p_yaw: RESCUE_DEFAULTS.sbankGain,
+        i_yaw: RESCUE_DEFAULTS.sbankPitchGain,
+        d_yaw: RESCUE_DEFAULTS.descentAlt,
+        f_yaw: RESCUE_DEFAULTS.headingYawGain,
+        d_min_yaw: RESCUE_DEFAULTS.landingAlt,
+    };
+    const mc = {
+        gps_rescue_min_sats: 8,
+        gps_rescue_allow_arming_without_fix: 0,
+        gps_rescue_use_mag: 1,
+        gps_rescue_alt_mode: 0,
+        gps_rescue_initial_climb: 10,
+        gps_rescue_return_alt: 30,
+        gps_rescue_ground_speed: 750,
+        gps_rescue_max_angle: 45,
+        gps_rescue_descent_dist: 20,
+        gps_rescue_throttle_min: 1100,
+        gps_rescue_throttle_hover: 1275,
+        gps_rescue_throttle_max: 1700,
+        gps_rescue_yaw_p: 20,
+        gps_rescue_pitch_cutoff: 75,
+        gps_rescue_disarm_threshold: 20,
+        gps_rescue_min_start_dist: 15,
+        gps_rescue_sanity_checks: 2,
+        gps_rescue_ascend_rate: 750,
+        gps_rescue_descend_rate: 150,
+        gps_rescue_landing_alt: 4,
+        gps_rescue_roll_mix: 150,
+        gps_rescue_imu_yaw_gain: 10,
+        gps_rescue_throttle_p: 15,
+        gps_rescue_throttle_i: 15,
+        gps_rescue_throttle_d: 20,
+        gps_rescue_velocity_p: 8,
+        gps_rescue_velocity_i: 40,
+        gps_rescue_velocity_d: 12,
+    };
+    return { mag: true, fw, mc };
+}
+
+function cloneY3RescueSettings(settings) {
+    return {
+        mag: settings.mag,
+        fw: { ...settings.fw },
+        mc: { ...settings.mc },
+    };
+}
+
 // pid.h PID_*_DEFAULT, pid.c resetPidProfile
 const DEFAULT_BETAFLIGHT_PIDS = [
     [45, 80, 30], // ROLL
@@ -219,6 +297,7 @@ const DEFAULT_BETAFLIGHT_ADVANCED_TUNING = {
 const VirtualFC = {
     _pidProfiles: [],
     _vtolProfiles: [],
+    _y3RescueSettings: null,
 
     _initY3Profiles(virtualFC) {
         const defaultPids = virtualFC.PIDS.map((pid, index) => DEFAULT_BETAFLIGHT_PIDS[index]?.slice() ?? pid.slice());
@@ -244,6 +323,8 @@ const VirtualFC = {
                 gpsRescue: createDefaultGpsRescue(vtolProfile),
             };
         });
+
+        this._y3RescueSettings = createDefaultY3RescueSettings();
     },
 
     selectPidProfile(pidProfileIndex) {
@@ -340,6 +421,23 @@ const VirtualFC = {
                     vtolSlot.gpsRescue = { ...FC.GPS_RESCUE };
                 }
                 break;
+            case MSPCodes.MSP_STATUS_EX:
+            case MSPCodes.MSP_EEPROM_WRITE:
+                return {};
+            case MSPCodes.MSP2_Y3_RESCUE:
+                if (!this._y3RescueSettings) {
+                    this._y3RescueSettings = createDefaultY3RescueSettings();
+                }
+                return { rescue: cloneY3RescueSettings(this._y3RescueSettings) };
+            case MSPCodes.MSP2_SET_Y3_RESCUE:
+                if (Array.isArray(data) || ArrayBuffer.isView(data)) {
+                    const bytes = new Uint8Array(data);
+                    const decoded = decodeRescue(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+                    if (decoded) {
+                        this._y3RescueSettings = decoded;
+                    }
+                }
+                return {};
             default:
                 break;
         }

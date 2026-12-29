@@ -591,7 +591,7 @@ const MSP = {
     async promise(code, data) {
         if (code === undefined || !serial.connected || CONFIGURATOR.virtualMode) {
             if (CONFIGURATOR.virtualMode && code !== undefined && this.virtualHandler) {
-                this.virtualHandler(code, data);
+                return this.virtualHandler(code, data);
             }
             return undefined;
         }

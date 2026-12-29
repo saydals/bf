@@ -29,7 +29,7 @@ export function useY3Rescue() {
     const baseline = ref("");
     const busy = ref(false);
     const message = ref("");
-    const online = computed(() => CONFIGURATOR.connectionValid && !CONFIGURATOR.virtualMode);
+    const online = computed(() => CONFIGURATOR.connectionValid);
     const readable = ref(false);
     const dirty = computed(() => !!settings.value && JSON.stringify(settings.value) !== baseline.value);
     const valid = computed(() => online.value && readable.value && !!settings.value && validRescue(settings.value));
