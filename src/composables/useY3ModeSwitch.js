@@ -1,6 +1,7 @@
 import { computed, ref } from "vue";
 import { useConnectionStore } from "@/stores/connection";
 import { useFlightControllerStore } from "@/stores/fc";
+import GUI from "@/js/gui";
 import MSP from "@/js/msp";
 import MSPCodes from "@/js/msp/MSPCodes";
 import { gui_log } from "@/js/gui_log";
@@ -10,9 +11,21 @@ import { reloadCurrentTab } from "@/js/tab_switch";
 export const Y3_AIRPLANE_PROFILE_INDEX = 0; // PID Profile 1
 export const Y3_TRICOPTER_PROFILE_INDEX = 3; // PID Profile 4
 
+// Tabs that already handle PID/mixer changes in-place via useProfileChangePolling,
+// useAircraftModelSync, or profile watchers. Skipping full tab remount preserves
+// smooth y3vtol.glb transition animations on the 3D model viewers.
+const LIVE_SYNCED_TABS = new Set(["setup", "sensors", "receiver", "pid_tuning", "motors", "servos"]);
+
 // Track the last aircraft mode we reloaded for so we don't double-reload
 // when switchToProfile() and the reactive watcher both observe the same transition.
 let syncedTricopterMode = null;
+
+function reloadIfNeeded() {
+    if (LIVE_SYNCED_TABS.has(GUI.active_tab)) {
+        return;
+    }
+    reloadCurrentTab();
+}
 
 export function useY3ModeSwitch() {
     const connectionStore = useConnectionStore();
@@ -47,7 +60,7 @@ export function useY3ModeSwitch() {
             const modeLabel = i18n.getMessage(syncedTricopterMode ? "y3ModeTricopter" : "y3ModeAirplane");
             gui_log(`${modeLabel} (PID ${targetProfile + 1})`);
 
-            reloadCurrentTab();
+            reloadIfNeeded();
         } catch (error) {
             console.error("[Y3ModeSwitch] Failed to switch profile:", error);
         } finally {
@@ -65,7 +78,7 @@ export function useY3ModeSwitch() {
         } catch {
             // Best-effort mixer refresh before remounting the active tab
         }
-        reloadCurrentTab();
+        reloadIfNeeded();
     }
 
     function resetSyncedMode(tricopterMode) {
