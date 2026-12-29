@@ -347,14 +347,38 @@ function storeOriginalValues() {
 }
 
 // Profile Management
+async function persistActiveProfile() {
+    if (!isMounted.value || profileLocked.value) {
+        return;
+    }
+    savingProfileSelection.value = true;
+    try {
+        await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
+        savedPidProfile.value = FC.CONFIG.profile;
+        savedRateProfile.value = FC.CONFIG.rateProfile ?? 0;
+        gui_log(t("pidTuningProfileSelectionSaved"));
+    } catch (e) {
+        console.error("[PidTuning] Failed to save profile selection:", e);
+        gui_log(t("pidTuningProfileSelectionSaveError"));
+    } finally {
+        savingProfileSelection.value = false;
+    }
+}
+
 async function onProfileChange(profile) {
     FC.CONFIG.profile = profile;
-    await loadData(profile);
+    const loaded = await loadData(profile);
+    if (loaded) {
+        await persistActiveProfile();
+    }
 }
 
 async function onRateProfileChange(profile) {
     FC.CONFIG.rateProfile = profile;
-    await loadData(profile | 128);
+    const loaded = await loadData(profile | 128);
+    if (loaded) {
+        await persistActiveProfile();
+    }
 }
 
 async function copyProfile() {
@@ -544,18 +568,7 @@ async function saveProfileSelection() {
     if (!profileSelectionChanged.value || profileLocked.value) {
         return;
     }
-    savingProfileSelection.value = true;
-    try {
-        await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
-        savedPidProfile.value = FC.CONFIG.profile;
-        savedRateProfile.value = FC.CONFIG.rateProfile ?? 0;
-        gui_log(t("pidTuningProfileSelectionSaved"));
-    } catch (e) {
-        console.error("[PidTuning] Failed to save profile selection:", e);
-        gui_log(t("pidTuningProfileSelectionSaveError"));
-    } finally {
-        savingProfileSelection.value = false;
-    }
+    await persistActiveProfile();
 }
 
 async function refresh() {
