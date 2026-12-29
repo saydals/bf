@@ -29,7 +29,7 @@
                     <Sidebar />
                     <div class="clear-both"></div>
                 </div>
-                <div id="content" @scroll.passive="onContentScroll">
+                <div id="content" class="relative" @scroll.passive="onContentScroll">
                     <Y3ModeSwitchBar />
                     <keep-alive :include="keptAliveTabs">
                         <component
