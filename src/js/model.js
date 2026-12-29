@@ -159,9 +159,10 @@ const Model = function (wrapper, canvas) {
     this.modelWrapper = new THREE.Object3D();
 
     // Stationary camera
-    this.camera = new THREE.PerspectiveCamera(60, width / height, 1, 10000);
-    // move camera away from the model
-    this.camera.position.z = 125;
+    const aspect = height > 0 ? width / height : 1;
+    this.camera = new THREE.PerspectiveCamera(60, aspect, 1, 10000);
+    // Keep horizontal framing constant when container is narrower than tall (e.g. Sensors tab).
+    this.camera.position.z = this._getCameraDistance(aspect);
 
     // Setup lights
     const light = new THREE.AmbientLight(0x404040);
@@ -671,11 +672,24 @@ Model.prototype.performRender = function () {
     this.renderer.render(this.scene, this.camera);
 };
 
+Model.prototype._getCameraDistance = function (aspect) {
+    const baseDistance = 125;
+    if (!Number.isFinite(aspect) || aspect <= 0 || aspect >= 1) {
+        return baseDistance;
+    }
+    return baseDistance / aspect;
+};
+
 // handle canvas resize
 Model.prototype.resize = function () {
     const { width, height } = getContentBoxSize(this.wrapper);
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    const aspect = width / height;
     this.renderer.setSize(width, height);
-    this.camera.aspect = width / height;
+    this.camera.aspect = aspect;
+    this.camera.position.z = this._getCameraDistance(aspect);
     this.camera.updateProjectionMatrix();
 
     this.render();
