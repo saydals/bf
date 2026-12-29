@@ -61,19 +61,14 @@ import { connectDisconnect, disconnect } from "../../js/serial_backend";
 import { i18n } from "../../js/localization";
 import { set as setConfig } from "../../js/ConfigStorage";
 import { isExpertModeEnabled } from "../../js/utils/isExpertModeEnabled";
-import { isTauri } from "../../js/utils/checkCompatibility";
 import ConnectOptionsDialog from "./ConnectOptionsDialog.vue";
 
-function getSitlDeviceUrl() {
-    if (isTauri()) {
-        return "tcp://127.0.0.1:5761";
-    }
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    return `${protocol}//${window.location.host}/sitl-ws`;
-}
+const DEFAULT_VIRTUAL_MSP_VERSION = "1.46.0";
 
-function isSitlDevicePath(path) {
-    return typeof path === "string" && (path.endsWith("/sitl-ws") || path === "tcp://127.0.0.1:5761");
+function connectVirtualDevice() {
+    DeviceHandler.devicePicker.virtualMspVersion = DEFAULT_VIRTUAL_MSP_VERSION;
+    setConfig({ virtualMspVersion: DEFAULT_VIRTUAL_MSP_VERSION });
+    selectAndConnect("virtual");
 }
 
 function selectAndConnect(path) {
@@ -145,9 +140,6 @@ export default defineComponent({
             if (selectedDevice.value === "virtual") {
                 return i18n.getMessage("connectVirtual");
             }
-            if (isSitlDevicePath(selectedDevice.value)) {
-                return i18n.getMessage("portsSelectVirtualSitl");
-            }
             return selectedDisplayName.value ?? i18n.getMessage("connect");
         });
 
@@ -212,7 +204,7 @@ export default defineComponent({
                 {
                     label: i18n.getMessage("portsSelectVirtualSitl"),
                     icon: "i-lucide-plane",
-                    onSelect: () => selectAndConnect(getSitlDeviceUrl()),
+                    onSelect: () => connectVirtualDevice(),
                 },
             ];
             if (DeviceHandler.showSerialOption) {
