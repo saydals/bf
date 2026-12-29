@@ -315,6 +315,7 @@ import MSP from "@/js/msp";
 import MSPCodes from "@/js/msp/MSPCodes";
 import RateCurve from "@/js/RateCurve";
 import Model from "@/js/model";
+import { useAircraftModelSync } from "@/composables/useProfileChangePolling";
 import semver from "semver";
 import { API_VERSION_1_47 } from "@/js/data_storage";
 import betaflightLogo from "@/images/rate_logos/betaflight.svg";
@@ -351,6 +352,7 @@ const ratesPreviewContainer = ref(null);
 
 // 3D Model
 let model = null;
+const profilePolling = useAircraftModelSync("rates_profile_pull", (mixer, profile) => model?.setMixer(mixer, profile));
 let rcUpdateInterval = null; // For setInterval RC updates
 let initModelTimeoutId = null; // For setTimeout initModel retries
 let modelInitTimeout = null; // For setTimeout after model creation
@@ -1720,6 +1722,7 @@ onMounted(() => {
                 }
 
                 model = new Model(ratesPreviewContainer.value, ratesPreviewCanvas.value);
+                profilePolling.start();
 
                 // Model automatically loads based on FC.MIXER_CONFIG.mixer
                 // Give the model a moment to initialize its renderer
@@ -1837,6 +1840,7 @@ watch(ratesType, (newType, oldType) => {
 onUnmounted(() => {
     // Stop rendering immediately
     keepRendering = false;
+    profilePolling.stop();
 
     // Cancel animation frame
     if (animationFrameId) {
