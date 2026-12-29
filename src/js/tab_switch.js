@@ -82,3 +82,28 @@ export function switchTab(tabKey, options = {}) {
 
     return true;
 }
+
+/**
+ * Clean up and remount the currently active Vue tab so it re-reads FC state and redraws.
+ * @returns {boolean} True if reload was scheduled
+ */
+export function reloadCurrentTab() {
+    const tabKey = GUI.active_tab;
+    if (!tabKey || tabKey === "cli" || GUI.tab_switch_in_progress) {
+        return false;
+    }
+
+    GUI.tab_switch_in_progress = true;
+    GUI.tab_switch_cleanup(function () {
+        const contentReady = () => {
+            GUI.tab_switch_in_progress = false;
+        };
+
+        if (!mountVueTab(tabKey, contentReady)) {
+            console.log(`Tab not found: ${tabKey}`);
+            GUI.tab_switch_in_progress = false;
+        }
+    });
+
+    return true;
+}
