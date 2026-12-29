@@ -63,11 +63,12 @@ import { set as setConfig } from "../../js/ConfigStorage";
 import { isExpertModeEnabled } from "../../js/utils/isExpertModeEnabled";
 import ConnectOptionsDialog from "./ConnectOptionsDialog.vue";
 
-const DEFAULT_VIRTUAL_MSP_VERSION = "1.46.0";
+const Y3_VIRTUAL_MSP_VERSION = "1.46.0";
+const AUTOPILOT_VIRTUAL_MSP_VERSION = "1.50.0";
 
-function connectVirtualDevice() {
-    DeviceHandler.devicePicker.virtualMspVersion = DEFAULT_VIRTUAL_MSP_VERSION;
-    setConfig({ virtualMspVersion: DEFAULT_VIRTUAL_MSP_VERSION });
+function connectVirtualDevice(version = Y3_VIRTUAL_MSP_VERSION) {
+    DeviceHandler.devicePicker.virtualMspVersion = version;
+    setConfig({ virtualMspVersion: version });
     selectAndConnect("virtual");
 }
 
@@ -204,7 +205,12 @@ export default defineComponent({
                 {
                     label: i18n.getMessage("portsSelectVirtualSitl"),
                     icon: "i-lucide-plane",
-                    onSelect: () => connectVirtualDevice(),
+                    onSelect: () => connectVirtualDevice(Y3_VIRTUAL_MSP_VERSION),
+                },
+                {
+                    label: i18n.getMessage("portsSelectVirtualAutopilot"),
+                    icon: "i-lucide-compass",
+                    onSelect: () => connectVirtualDevice(AUTOPILOT_VIRTUAL_MSP_VERSION),
                 },
             ];
             if (DeviceHandler.showSerialOption) {

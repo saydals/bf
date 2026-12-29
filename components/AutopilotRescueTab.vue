@@ -19,8 +19,8 @@
                 </p>
             </UiBox>
 
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                <!-- GPS Rescue settings (gps_rescue_*), compact labels like the Y3 page -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 pb-16">
+                <!-- GPS Rescue settings (gps_rescue_*) -->
                 <UiBox
                     v-for="group in gpsGroups"
                     :key="group.title"
@@ -28,253 +28,102 @@
                     type="neutral"
                     :class="{ 'xl:col-span-2': group.title === 'y3Return', 'order-last': group.title === 'y3Gps' }"
                 >
-                    <div class="grid gap-y-2" :class="{ 'md:grid-cols-2 md:gap-x-8': group.title === 'y3Return' }">
-                        <SettingRow
+                    <div class="grid" :class="{ 'md:grid-cols-2 md:gap-x-8': group.title === 'y3Return' }">
+                        <div
                             v-for="field in group.fields"
                             :key="field.key"
-                            :label="`${$t(field.label)}${field.unit ? ` (${field.unit})` : ''}`"
-                            :help="field.help ? $t(field.help) : undefined"
+                            class="flex items-center justify-between gap-3 border-t border-default py-1.5"
                         >
-                            <USelect
-                                v-if="field.items"
-                                v-model="gpsParams[field.key]"
-                                :aria-label="$t(field.label)"
-                                :items="field.items"
-                                size="xs"
-                                class="min-w-28"
-                                :disabled="!loaded"
-                            />
-                            <UInputNumber
-                                v-else
-                                :model-value="gpsParams[field.key] / field.scale"
-                                :min="field.min / field.scale"
-                                :max="field.max / field.scale"
-                                :step="field.step"
-                                :format-options="{ maximumFractionDigits: field.digits }"
-                                size="xs"
-                                orientation="vertical"
-                                class="w-24"
-                                :disabled="!loaded"
-                                @update:model-value="setGpsParam(field, $event)"
-                            />
-                        </SettingRow>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="text-sm font-medium truncate">
+                                    {{ $t(field.label) }}
+                                    <span v-if="field.unit" class="text-xs font-normal text-muted">
+                                        ({{ field.unit }})
+                                    </span>
+                                </span>
+                                <UButton
+                                    icon="i-lucide-help-circle"
+                                    color="neutral"
+                                    variant="ghost"
+                                    size="xs"
+                                    class="shrink-0 rounded-full"
+                                    :aria-label="`${$t(field.label)} ?`"
+                                    @click="openHelp(field)"
+                                />
+                            </div>
+                            <div class="w-36 sm:w-40 shrink-0">
+                                <USelect
+                                    v-if="field.items"
+                                    v-model="gpsParams[field.key]"
+                                    :aria-label="$t(field.label)"
+                                    :items="field.items"
+                                    size="xs"
+                                    class="w-full"
+                                    :disabled="!loaded"
+                                />
+                                <UInputNumber
+                                    v-else
+                                    :model-value="gpsParams[field.key] / field.scale"
+                                    :aria-label="$t(field.label)"
+                                    :min="field.min / field.scale"
+                                    :max="field.max / field.scale"
+                                    :step="field.step"
+                                    :format-options="{ maximumFractionDigits: field.digits }"
+                                    size="xs"
+                                    orientation="vertical"
+                                    class="w-full"
+                                    :disabled="!loaded"
+                                    @update:model-value="setGpsParam(field, $event)"
+                                />
+                            </div>
+                        </div>
                     </div>
                 </UiBox>
 
-                <!-- ROLL axis -->
-                <UiBox :title="$t('rescueTuningRollSection')" type="neutral">
-                    <SettingRow :label="$t('rescueTuningBankGain')" :help="$t('rescueTuningBankGainHelp')">
-                        <UInputNumber
-                            v-model="params.bankGain"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningBankPitchGain')" :help="$t('rescueTuningBankPitchGainHelp')">
-                        <UInputNumber
-                            v-model="params.bankPitchGain"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningBankYawGain')" :help="$t('rescueTuningBankYawGainHelp')">
-                        <UInputNumber
-                            v-model="params.bankYawGain"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningShuttleCount')" :help="$t('rescueTuningShuttleCountHelp')">
-                        <UInputNumber
-                            v-model="params.shuttleCount"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="255"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow
-                        :label="$t('rescueTuningShuttleDistance')"
-                        :help="$t('rescueTuningShuttleDistanceHelp')"
+                <!-- ROLL / PITCH / YAW axes -->
+                <UiBox v-for="section in axisSections" :key="section.title" :title="$t(section.title)" type="neutral">
+                    <div
+                        v-for="field in section.fields"
+                        :key="field.key"
+                        class="flex items-center justify-between gap-3 border-t border-default py-1.5"
                     >
-                        <UInputNumber
-                            v-model="params.shuttleDistance"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="65535"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                </UiBox>
-
-                <!-- PITCH axis -->
-                <UiBox :title="$t('rescueTuningPitchSection')" type="neutral">
-                    <SettingRow :label="$t('rescueTuningAscendPitch')" :help="$t('rescueTuningAscendPitchHelp')">
-                        <UInputNumber
-                            v-model="params.ascendPitch"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                            :color="isDescentPitch(params.ascendPitch) ? 'error' : undefined"
-                            :ui="{ base: isDescentPitch(params.ascendPitch) ? 'bg-error/20' : '' }"
-                            :aria-invalid="isDescentPitch(params.ascendPitch)"
-                        />
-                        <span class="text-xs text-dimmed">{{ pitchDegHint(params.ascendPitch) }}</span>
-                        <span v-if="isDescentPitch(params.ascendPitch)" class="text-xs text-error">
-                            {{ $t("rescueTuningPitchDescentWarning") }}
-                        </span>
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningMidPitch')" :help="$t('rescueTuningMidPitchHelp')">
-                        <UInputNumber
-                            v-model="params.midPitch"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                            :color="isDescentPitch(params.midPitch) ? 'error' : undefined"
-                            :ui="{ base: isDescentPitch(params.midPitch) ? 'bg-error/20' : '' }"
-                            :aria-invalid="isDescentPitch(params.midPitch)"
-                        />
-                        <span class="text-xs text-dimmed">{{ pitchDegHint(params.midPitch) }}</span>
-                        <span v-if="isDescentPitch(params.midPitch)" class="text-xs text-error">
-                            {{ $t("rescueTuningPitchDescentWarning") }}
-                        </span>
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningLandingPitch')" :help="$t('rescueTuningLandingPitchHelp')">
-                        <UInputNumber
-                            v-model="params.landingPitch"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                            :color="isDescentPitch(params.landingPitch) ? 'error' : undefined"
-                            :ui="{ base: isDescentPitch(params.landingPitch) ? 'bg-error/20' : '' }"
-                            :aria-invalid="isDescentPitch(params.landingPitch)"
-                        />
-                        <span class="text-xs text-dimmed">{{ pitchDegHint(params.landingPitch) }}</span>
-                        <span v-if="isDescentPitch(params.landingPitch)" class="text-xs text-error">
-                            {{ $t("rescueTuningPitchDescentWarning") }}
-                        </span>
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningAltHoldGain')" :help="$t('rescueTuningAltHoldGainHelp')">
-                        <UInputNumber
-                            v-model="params.altHoldGain"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningLandingSpeed')" :help="$t('rescueTuningLandingSpeedHelp')">
-                        <UInputNumber
-                            v-model="params.landingSpeed"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="255"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                </UiBox>
-
-                <!-- YAW axis -->
-                <UiBox :title="$t('rescueTuningYawSection')" type="neutral">
-                    <SettingRow :label="$t('rescueTuningSbankGain')" :help="$t('rescueTuningSbankGainHelp')">
-                        <UInputNumber
-                            v-model="params.sbankGain"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningSbankPitchGain')" :help="$t('rescueTuningSbankPitchGainHelp')">
-                        <UInputNumber
-                            v-model="params.sbankPitchGain"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningDescentAlt')" :help="$t('rescueTuningDescentAltHelp')">
-                        <UInputNumber
-                            v-model="params.descentAlt"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningLandingAlt')" :help="$t('rescueTuningLandingAltHelp')">
-                        <UInputNumber
-                            v-model="params.landingAlt"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="255"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('rescueTuningHeadingYawGain')" :help="$t('rescueTuningHeadingYawGainHelp')">
-                        <UInputNumber
-                            v-model="params.headingYawGain"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="250"
-                            :step="1"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="text-sm font-medium truncate">{{ $t(field.label) }}</span>
+                            <UButton
+                                icon="i-lucide-help-circle"
+                                color="neutral"
+                                variant="ghost"
+                                size="xs"
+                                class="shrink-0 rounded-full"
+                                :aria-label="`${$t(field.label)} ?`"
+                                @click="openHelp(field)"
+                            />
+                        </div>
+                        <div class="w-36 sm:w-40 shrink-0">
+                            <UInputNumber
+                                v-model="params[field.key]"
+                                :aria-label="$t(field.label)"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-full"
+                                :min="field.min"
+                                :max="field.max"
+                                :step="1"
+                                :disabled="!loaded"
+                                :color="field.pitch && isDescentPitch(params[field.key]) ? 'error' : undefined"
+                                :ui="{
+                                    base: field.pitch && isDescentPitch(params[field.key]) ? 'bg-error/20' : '',
+                                }"
+                                :aria-invalid="field.pitch ? isDescentPitch(params[field.key]) : undefined"
+                            />
+                            <p v-if="field.pitch" class="text-xs text-muted mt-0.5">
+                                {{ pitchDegHint(params[field.key]) }}
+                                <span v-if="isDescentPitch(params[field.key])" class="text-error">
+                                    {{ $t("rescueTuningPitchDescentWarning") }}
+                                </span>
+                            </p>
+                        </div>
+                    </div>
                 </UiBox>
 
                 <!-- Autopilot (flight plan) stored on FC -->
@@ -323,6 +172,27 @@
             </div>
         </div>
 
+        <UModal v-model:open="helpModalOpen" :title="helpModalTitle" :ui="{ content: 'sm:max-w-2xl' }">
+            <template #body>
+                <div v-if="activeHelpField" class="flex flex-col gap-4 text-sm leading-relaxed">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                        <code v-if="activeHelpField.cli" class="rounded bg-elevated px-2 py-0.5">
+                            {{ activeHelpField.cli }}
+                        </code>
+                        <span class="rounded border border-default px-2 py-0.5">
+                            {{ formatFieldRange(activeHelpField) }}
+                        </span>
+                    </div>
+                    <p class="whitespace-pre-line">{{ activeHelpText }}</p>
+                </div>
+            </template>
+            <template #footer>
+                <div class="flex w-full justify-end">
+                    <UButton :label="$t('close')" color="neutral" variant="soft" @click="helpModalOpen = false" />
+                </div>
+            </template>
+        </UModal>
+
         <Dialog v-model="showDeleteDialog" :title="$t('rescueTuningAutopilotDeleteTitle')">
             <p>{{ $t("rescueTuningAutopilotDeleteConfirm") }}</p>
             <template #footer>
@@ -341,7 +211,6 @@
 import { ref, reactive, computed, onMounted, onUnmounted } from "vue";
 import BaseTab from "./BaseTab.vue";
 import UiBox from "../elements/UiBox.vue";
-import SettingRow from "../elements/SettingRow.vue";
 import Dialog from "../elements/Dialog.vue";
 import GUI from "@/js/gui";
 import MSP from "@/js/msp";
@@ -449,9 +318,11 @@ const toggleItems = [
     { label: "OFF", value: 0 },
     { label: "ON", value: 1 },
 ];
-const num = (key, label, min, max, unit = "", scale = 1) => ({
+const num = (key, label, cli, help, min, max, unit = "", scale = 1) => ({
     key,
     label,
+    cli,
+    help,
     min,
     max,
     unit,
@@ -463,9 +334,25 @@ const gpsGroups = computed(() => [
     {
         title: "y3Gps",
         fields: [
-            num("minSats", "y3_min_sats", 5, 50),
-            { key: "allowArmingWithoutFix", label: "y3_allow_arming_without_fix", items: toggleItems },
-            ...(gpsParams.useMag != null ? [{ key: "useMag", label: "y3_use_mag", items: toggleItems }] : []),
+            num("minSats", "y3_min_sats", "gps_rescue_min_sats", "y3_min_satsHelp", 5, 50),
+            {
+                key: "allowArmingWithoutFix",
+                label: "y3_allow_arming_without_fix",
+                cli: "gps_rescue_allow_arming_without_fix",
+                help: "y3_allow_arming_without_fix_fw",
+                items: toggleItems,
+            },
+            ...(gpsParams.useMag != null
+                ? [
+                    {
+                        key: "useMag",
+                        label: "y3_use_mag",
+                        cli: "gps_rescue_use_mag",
+                        help: "y3_use_magHelp",
+                        items: toggleItems,
+                    },
+                ]
+                : []),
         ],
     },
     {
@@ -474,22 +361,25 @@ const gpsGroups = computed(() => [
             {
                 key: "altitudeMode",
                 label: "y3_alt_mode",
+                cli: "gps_rescue_alt_mode",
+                help: "y3_alt_modeHelp",
                 items: [
                     { label: t("failsafeGpsRescueItemAltitudeModeMaxAlt"), value: 0 },
                     { label: t("failsafeGpsRescueItemAltitudeModeFixedAlt"), value: 1 },
                     { label: t("failsafeGpsRescueItemAltitudeModeCurrentAlt"), value: 2 },
                 ],
             },
-            num("initialClimbM", "y3_initial_climb", 0, 100, "m"),
-            num("returnAltitudeM", "y3_return_alt", 5, 1000, "m"),
-            num("groundSpeed", "y3_ground_speed", 0, 3000, "m/s", 100),
-            num("descentDistanceM", "y3_descent_dist", 10, 500, "m"),
-            num("angle", "y3_max_angle", 30, 60, "°"),
-            num("bankLimit", "y3_bank_limit", 30, 90, "°"),
-            num("descentBank", "y3_descent_bank", 15, 45, "°"),
+            num("initialClimbM", "y3_initial_climb", "gps_rescue_initial_climb", "y3_initial_climb_fw", 0, 100, "m"),
+            num("returnAltitudeM", "y3_return_alt", "gps_rescue_return_alt", "y3_return_altHelp", 5, 1000, "m"),
+            num("groundSpeed", "y3_ground_speed", "gps_rescue_ground_speed", "y3_ground_speed_fw", 0, 3000, "m/s", 100),
+            num("descentDistanceM", "y3_descent_dist", "gps_rescue_descent_dist", "y3_descent_dist_fw", 10, 500, "m"),
+            num("angle", "y3_max_angle", "gps_rescue_max_angle", "y3_max_angle_fw", 30, 60, "°"),
+            num("bankLimit", "y3_bank_limit", "gps_rescue_bank_limit", "y3_bank_limitHelp", 30, 90, "°"),
+            num("descentBank", "y3_descent_bank", "gps_rescue_descent_bank", "y3_descent_bankHelp", 15, 45, "°"),
             {
                 key: "useTakeoffPath",
                 label: "rescueTuningUseTakeoffPath",
+                cli: "gps_rescue_use_takeoff_path",
                 help: "rescueTuningUseTakeoffPathHelp",
                 items: toggleItems,
             },
@@ -498,15 +388,204 @@ const gpsGroups = computed(() => [
     {
         title: "y3Control",
         fields: [
-            num("throttleMin", "y3_throttle_min", 1000, 2000, "µs"),
-            num("throttleHover", "y3_throttle_hover", 1000, 2000, "µs"),
-            num("throttleMax", "y3_throttle_max", 1000, 2000, "µs"),
-            num("yawP", "y3_yaw_p", 0, 255),
-            num("pitchCutoff", "y3_pitch_cutoff", 10, 255, "Hz", 100),
-            num("disarmThreshold", "y3_disarm_threshold", 1, 250, "g", 10),
+            num("throttleMin", "y3_throttle_min", "gps_rescue_throttle_min", "y3_throttle_min_fw", 1000, 2000, "µs"),
+            num(
+                "throttleHover",
+                "y3_throttle_hover",
+                "gps_rescue_throttle_hover",
+                "y3_throttle_hover_fw",
+                1000,
+                2000,
+                "µs",
+            ),
+            num("throttleMax", "y3_throttle_max", "gps_rescue_throttle_max", "y3_throttle_max_fw", 1000, 2000, "µs"),
+            num("yawP", "y3_yaw_p", "gps_rescue_yaw_p", "y3_yaw_p_fw", 0, 255),
+            num("pitchCutoff", "y3_pitch_cutoff", "gps_rescue_pitch_cutoff", "y3_pitch_cutoff_fw", 10, 255, "Hz", 100),
+            num(
+                "disarmThreshold",
+                "y3_disarm_threshold",
+                "gps_rescue_disarm_threshold",
+                "y3_disarm_thresholdHelp",
+                1,
+                250,
+                "g",
+                10,
+            ),
         ],
     },
 ]);
+
+const axisSections = [
+    {
+        title: "rescueTuningRollSection",
+        fields: [
+            {
+                key: "bankGain",
+                label: "rescueTuningBankGain",
+                cli: "p_roll",
+                help: "rescueTuningBankGainHelp",
+                min: 0,
+                max: 250,
+            },
+            {
+                key: "bankPitchGain",
+                label: "rescueTuningBankPitchGain",
+                cli: "i_roll",
+                help: "rescueTuningBankPitchGainHelp",
+                min: 0,
+                max: 250,
+            },
+            {
+                key: "bankYawGain",
+                label: "rescueTuningBankYawGain",
+                cli: "d_roll",
+                help: "rescueTuningBankYawGainHelp",
+                min: 0,
+                max: 250,
+            },
+            {
+                key: "shuttleCount",
+                label: "rescueTuningShuttleCount",
+                cli: "d_min_roll",
+                help: "rescueTuningShuttleCountHelp",
+                min: 0,
+                max: 255,
+            },
+            {
+                key: "shuttleDistance",
+                label: "rescueTuningShuttleDistance",
+                cli: "f_roll",
+                help: "rescueTuningShuttleDistanceHelp",
+                min: 0,
+                max: 65535,
+            },
+        ],
+    },
+    {
+        title: "rescueTuningPitchSection",
+        fields: [
+            {
+                key: "ascendPitch",
+                label: "rescueTuningAscendPitch",
+                cli: "p_pitch",
+                help: "rescueTuningAscendPitchHelp",
+                min: 0,
+                max: 250,
+                pitch: true,
+            },
+            {
+                key: "midPitch",
+                label: "rescueTuningMidPitch",
+                cli: "i_pitch",
+                help: "rescueTuningMidPitchHelp",
+                min: 0,
+                max: 250,
+                pitch: true,
+            },
+            {
+                key: "landingPitch",
+                label: "rescueTuningLandingPitch",
+                cli: "d_pitch",
+                help: "rescueTuningLandingPitchHelp",
+                min: 0,
+                max: 250,
+                pitch: true,
+            },
+            {
+                key: "altHoldGain",
+                label: "rescueTuningAltHoldGain",
+                cli: "f_pitch",
+                help: "rescueTuningAltHoldGainHelp",
+                min: 0,
+                max: 250,
+            },
+            {
+                key: "landingSpeed",
+                label: "rescueTuningLandingSpeed",
+                cli: "d_min_pitch",
+                help: "rescueTuningLandingSpeedHelp",
+                min: 0,
+                max: 255,
+            },
+        ],
+    },
+    {
+        title: "rescueTuningYawSection",
+        fields: [
+            {
+                key: "sbankGain",
+                label: "rescueTuningSbankGain",
+                cli: "p_yaw",
+                help: "rescueTuningSbankGainHelp",
+                min: 0,
+                max: 250,
+            },
+            {
+                key: "sbankPitchGain",
+                label: "rescueTuningSbankPitchGain",
+                cli: "i_yaw",
+                help: "rescueTuningSbankPitchGainHelp",
+                min: 0,
+                max: 250,
+            },
+            {
+                key: "descentAlt",
+                label: "rescueTuningDescentAlt",
+                cli: "d_yaw",
+                help: "rescueTuningDescentAltHelp",
+                min: 0,
+                max: 250,
+            },
+            {
+                key: "landingAlt",
+                label: "rescueTuningLandingAlt",
+                cli: "d_min_yaw",
+                help: "rescueTuningLandingAltHelp",
+                min: 0,
+                max: 255,
+            },
+            {
+                key: "headingYawGain",
+                label: "rescueTuningHeadingYawGain",
+                cli: "f_yaw",
+                help: "rescueTuningHeadingYawGainHelp",
+                min: 0,
+                max: 250,
+            },
+        ],
+    },
+];
+
+const activeHelpField = ref(null);
+const helpModalOpen = computed({
+    get: () => activeHelpField.value !== null,
+    set: (open) => {
+        if (!open) {
+            activeHelpField.value = null;
+        }
+    },
+});
+const helpModalTitle = computed(() => {
+    if (!activeHelpField.value) {
+        return "";
+    }
+    const label = t(activeHelpField.value.label);
+    return activeHelpField.value.unit ? `${label} (${activeHelpField.value.unit})` : label;
+});
+const activeHelpText = computed(() => (activeHelpField.value?.help ? t(activeHelpField.value.help) : ""));
+
+function openHelp(field) {
+    activeHelpField.value = field;
+}
+
+function formatFieldRange(field) {
+    if (field.items) {
+        return field.items.map((item) => item.label).join(" / ");
+    }
+    const scale = field.scale ?? 1;
+    const unit = field.unit ? ` ${field.unit}` : "";
+    return `${field.min / scale} – ${field.max / scale}${unit}`;
+}
 
 function setGpsParam(field, value) {
     gpsParams[field.key] = value == null ? NaN : Math.round(value * field.scale);
