@@ -54,14 +54,17 @@ export function useProfileChangePolling(intervalName: string, refresh: Refresh, 
     return { start, stop, isActive: () => !!session };
 }
 
-export function useAircraftModelSync(intervalName: string, setMixer: (mixer: number) => void) {
+export function useAircraftModelSync(
+    intervalName: string,
+    setMixer: (mixer: number, profileIndex?: number) => void,
+) {
     const fcStore = useFlightControllerStore();
     return useProfileChangePolling(
         intervalName,
-        async ({ isActive }) => {
+        async ({ profileIndex, isActive }) => {
             const response = await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
             if (!isActive() || !response || response.crcError) return false;
-            setMixer(fcStore.mixerConfig.mixer);
+            setMixer(fcStore.mixerConfig.mixer, profileIndex);
             return true;
         },
         true,

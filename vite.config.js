@@ -59,6 +59,7 @@ function serveFileFromDirectory(directory) {
                 ".woff2",
                 ".ttf",
                 ".eot",
+                ".glb",
             ];
             const isBinary = binaryExtensions.some((ext) => filePath.toLowerCase().endsWith(ext));
 
@@ -84,6 +85,8 @@ function serveFileFromDirectory(directory) {
                 res.setHeader("Content-Type", "text/css");
             } else if (filePath.endsWith(".js")) {
                 res.setHeader("Content-Type", "application/javascript");
+            } else if (filePath.toLowerCase().endsWith(".glb")) {
+                res.setHeader("Content-Type", "model/gltf-binary");
             }
 
             res.end(fileContents);
@@ -158,7 +161,7 @@ export default defineConfig({
         VitePWA({
             registerType: "prompt",
             workbox: {
-                globPatterns: ["**/*.{js,css,html,ico,png,svg,json,mcm,gltf}"],
+                globPatterns: ["**/*.{js,css,html,ico,png,svg,json,mcm,gltf,glb}"],
                 // 5MB
                 maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
             },

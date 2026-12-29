@@ -569,7 +569,9 @@ const selectedRxMode = ref(0);
 
 // Model preview state
 let model = null;
-const profilePolling = useAircraftModelSync("receiver_profile_pull", (mixer) => model?.setMixer(mixer));
+const profilePolling = useAircraftModelSync("receiver_profile_pull", (mixer, profile) =>
+    model?.setMixer(mixer, profile),
+);
 let rateCurve = null;
 let currentRates = null;
 let clock = null;

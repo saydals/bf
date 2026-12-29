@@ -36,8 +36,31 @@ export const mixerList = [
     //{ name: "Car", pos: 27, model: "car", image: "car", motors: 1, servos: true }, //  reserved for upcoming feature work
 ];
 
+/** @param {object} [config] */
+export function isY3VtolFirmware(config = FC.CONFIG) {
+    return config?.apiVersion === "1.46.0" && config?.numProfiles === 6;
+}
+
+/** @param {number} [profileIndex] Zero-based PID profile index. */
+export function getY3VtolModeFromProfile(profileIndex = FC.CONFIG?.profile ?? 0) {
+    return profileIndex >= 3 ? "tricopter" : "airplane";
+}
+
+export const Y3_ANIM_SEGMENTS = {
+    tricopterLoop: { start: 0, end: 1, loop: true, targetMode: "tricopter" },
+    triToAirplane: { start: 0, end: 2, loop: false, targetMode: "airplane", next: "airplaneLoop" },
+    airplaneLoop: { start: 2, end: 3, loop: true, targetMode: "airplane" },
+    airplaneToTri: { start: 2, end: 4, loop: false, targetMode: "tricopter", next: "tricopterLoop" },
+};
+
+const Y3_MODEL_FILE = "y3vtol";
+
 /** @param {number} mixerMode One-based MSP mixer ID. */
 function getModelFile(mixerMode) {
+    if (isY3VtolFirmware()) {
+        return Y3_MODEL_FILE;
+    }
+
     let modelFile = mixerList[mixerMode - 1]?.model;
 
     // Temporary workaround for 'custom' model until akfreak's custom model is merged.
@@ -46,6 +69,11 @@ function getModelFile(mixerMode) {
     }
 
     return modelFile;
+}
+
+function getModelPath(modelFile) {
+    const ext = modelFile === Y3_MODEL_FILE ? "glb" : "gltf";
+    return `./resources/models/${modelFile}.${ext}`;
 }
 
 /** @param {THREE.Object3D} root */
@@ -97,6 +125,16 @@ const Model = function (wrapper, canvas) {
     this._modelFile = null;
     this._disposed = false;
     this._rotation = { x: 0, y: 0, z: 0 };
+    this._animMixer = null;
+    this._animAction = null;
+    this._animRoot = null;
+    this._animSegment = null;
+    this._animStart = 0;
+    this._animEnd = 0;
+    this._animTime = 0;
+    this._animMode = null;
+    this._animFrameId = null;
+    this._animLastTimestamp = null;
 
     if (this.useWebGLRenderer) {
         this.renderer = new THREE.WebGLRenderer({
@@ -138,17 +176,38 @@ const Model = function (wrapper, canvas) {
     this.setMixer(FC.MIXER_CONFIG.mixer);
 };
 
-/** @param {number} mixerMode One-based MSP mixer ID. */
-Model.prototype.setMixer = function (mixerMode) {
+/**
+ * @param {number} mixerMode One-based MSP mixer ID.
+ * @param {number} [profileIndex] Optional zero-based PID profile index (used by y3vtol).
+ */
+Model.prototype.setMixer = function (mixerMode, profileIndex) {
     const modelFile = getModelFile(mixerMode);
-    if (this._disposed || !modelFile || modelFile === this._modelFile) {
+    if (this._disposed || !modelFile) {
         return;
     }
 
+    const isY3 = modelFile === Y3_MODEL_FILE;
+    const targetY3Mode = isY3 ? getY3VtolModeFromProfile(profileIndex) : null;
+
+    if (modelFile === this._modelFile) {
+        if (isY3) {
+            this._setY3Mode(targetY3Mode, false);
+        }
+        return;
+    }
+
+    this._stopAnimationLoop();
+    this._disposeAnimation();
+
     this._modelFile = modelFile;
+    if (isY3) {
+        this._animMode = targetY3Mode;
+    } else {
+        this._animMode = null;
+    }
     const loadToken = ++this._loadToken;
 
-    this.loadGLTF(modelFile, (model) => {
+    this.loadGLTF(modelFile, (model, gltf) => {
         if (loadToken !== this._loadToken || this._disposed) {
             if (model) {
                 disposeObject(model);
@@ -179,18 +238,241 @@ Model.prototype.setMixer = function (mixerMode) {
         }
 
         this.modelWrapper.add(model);
+
+        if (isY3 && gltf?.animations?.length) {
+            this._initY3Animation(gltf, this._animMode ?? targetY3Mode);
+        }
+
         this.render();
     });
+};
+
+Model.prototype._initY3Animation = function (gltf, initialMode) {
+    this._disposeAnimation();
+    const clip = gltf.animations[0];
+    if (!clip) {
+        return;
+    }
+
+    this._animRoot = gltf.scene;
+    this._animMixer = new THREE.AnimationMixer(this._animRoot);
+    this._animAction = this._animMixer.clipAction(clip);
+    this._animAction.enabled = true;
+    this._animAction.paused = false;
+    this._animAction.setLoop(THREE.LoopRepeat, Infinity);
+    this._animAction.play();
+
+    this._setY3Mode(initialMode, true);
+};
+
+/**
+ * Transitions the y3vtol animation smoothly between airplane (2-3s) and tricopter (0-1s).
+ *
+ * Keyframe layout in y3vtol.glb (120 RPM = 2 rev/s, so all rotors are at identity at t=0,1,2,3,4):
+ * - 0..1s: tricopter hover (tilt 0°)
+ * - 1..2s: tricopter -> airplane (tilt 0° -> -90°)
+ * - 2..3s: airplane flight (tilt -90°)
+ * - 3..4s: airplane -> tricopter (tilt -90° -> 0°)
+ *
+ * @param {"airplane" | "tricopter"} targetMode
+ * @param {boolean} [immediate=false] When true (initial entry), jump straight to the target loop.
+ */
+Model.prototype._setY3Mode = function (targetMode, immediate = false) {
+    if (!targetMode) {
+        return;
+    }
+
+    const prevMode = this._animMode;
+    this._animMode = targetMode;
+
+    if (!this._animMixer || !this._animAction) {
+        return;
+    }
+
+    if (immediate || !this._animSegment) {
+        const loopKey = targetMode === "tricopter" ? "tricopterLoop" : "airplaneLoop";
+        const seg = Y3_ANIM_SEGMENTS[loopKey];
+        this._animSegment = loopKey;
+        this._animStart = seg.start;
+        this._animEnd = seg.end;
+        this._animTime = seg.start;
+        this._applyAnimationTime();
+        this._startAnimationLoop();
+        return;
+    }
+
+    if (targetMode === prevMode) {
+        return;
+    }
+
+    const curSeg = this._animSegment;
+    const t = this._animTime;
+
+    if (targetMode === "tricopter") {
+        if (curSeg === "airplaneLoop") {
+            // Continue smoothly from current frame in 2..3s through 3..4s into 0..1s.
+            this._animSegment = "airplaneToTri";
+            this._animStart = t;
+            this._animEnd = Y3_ANIM_SEGMENTS.airplaneToTri.end;
+        } else if (curSeg === "triToAirplane") {
+            if (t <= 1) {
+                // Tilt has not started yet; settle back into tricopter loop without jumping.
+                this._animSegment = "tricopterLoop";
+                this._animStart = Y3_ANIM_SEGMENTS.tricopterLoop.start;
+                this._animEnd = Y3_ANIM_SEGMENTS.tricopterLoop.end;
+            } else {
+                // Mirror midpoint across the tilt curve (1..2s <-> 3..4s) so tilt angle stays continuous.
+                this._animSegment = "airplaneToTri";
+                this._animTime = 5 - t;
+                this._animStart = this._animTime;
+                this._animEnd = Y3_ANIM_SEGMENTS.airplaneToTri.end;
+            }
+        } else {
+            const seg = Y3_ANIM_SEGMENTS.airplaneToTri;
+            this._animSegment = "airplaneToTri";
+            this._animStart = seg.start;
+            this._animEnd = seg.end;
+            this._animTime = seg.start;
+        }
+    } else {
+        // targetMode === "airplane"
+        if (curSeg === "tricopterLoop") {
+            // Continue smoothly from current frame in 0..1s through 1..2s into 2..3s.
+            this._animSegment = "triToAirplane";
+            this._animStart = t;
+            this._animEnd = Y3_ANIM_SEGMENTS.triToAirplane.end;
+        } else if (curSeg === "airplaneToTri") {
+            if (t <= 3) {
+                // Tilt has not started yet; settle back into airplane loop without jumping.
+                this._animSegment = "airplaneLoop";
+                this._animStart = Y3_ANIM_SEGMENTS.airplaneLoop.start;
+                this._animEnd = Y3_ANIM_SEGMENTS.airplaneLoop.end;
+            } else {
+                // Mirror midpoint across the tilt curve (3..4s <-> 1..2s) so tilt angle stays continuous.
+                this._animSegment = "triToAirplane";
+                this._animTime = 5 - t;
+                this._animStart = this._animTime;
+                this._animEnd = Y3_ANIM_SEGMENTS.triToAirplane.end;
+            }
+        } else {
+            const seg = Y3_ANIM_SEGMENTS.triToAirplane;
+            this._animSegment = "triToAirplane";
+            this._animStart = seg.start;
+            this._animEnd = seg.end;
+            this._animTime = seg.start;
+        }
+    }
+
+    this._applyAnimationTime();
+    this._startAnimationLoop();
+};
+
+Model.prototype._applyAnimationTime = function () {
+    if (!this._animMixer || !this._animAction) {
+        return;
+    }
+    this._animAction.time = this._animTime;
+    this._animMixer.update(0);
+};
+
+Model.prototype._advanceAnimation = function (deltaSeconds) {
+    if (!this._animMixer || !this._animAction || !this._animSegment) {
+        return;
+    }
+
+    const segDef = Y3_ANIM_SEGMENTS[this._animSegment];
+    if (!segDef) {
+        return;
+    }
+
+    const delta = Math.max(0, Math.min(deltaSeconds, 0.1));
+    let nextTime = this._animTime + delta;
+
+    if (nextTime >= this._animEnd) {
+        if (segDef.loop) {
+            const span = this._animEnd - this._animStart;
+            nextTime = span > 0 ? this._animStart + ((nextTime - this._animStart) % span) : this._animStart;
+        } else {
+            const overshoot = nextTime - this._animEnd;
+            const nextKey = segDef.next;
+            const nextSeg = Y3_ANIM_SEGMENTS[nextKey];
+            const nextSpan = nextSeg.end - nextSeg.start;
+            this._animSegment = nextKey;
+            this._animStart = nextSeg.start;
+            this._animEnd = nextSeg.end;
+            nextTime = nextSpan > 0 ? nextSeg.start + (overshoot % nextSpan) : nextSeg.start;
+        }
+    }
+
+    this._animTime = nextTime;
+    this._applyAnimationTime();
+};
+
+Model.prototype._startAnimationLoop = function () {
+    if (this._disposed || this._animFrameId !== null || typeof globalThis.requestAnimationFrame !== "function") {
+        return;
+    }
+
+    this._animLastTimestamp = null;
+    const tick = (timestamp) => {
+        if (this._disposed || !this._animMixer) {
+            this._animFrameId = null;
+            return;
+        }
+
+        const delta = this._animLastTimestamp === null ? 0 : (timestamp - this._animLastTimestamp) / 1000;
+        this._animLastTimestamp = timestamp;
+
+        if (delta > 0) {
+            this._advanceAnimation(delta);
+            this.render();
+        }
+
+        this._animFrameId = globalThis.requestAnimationFrame(tick);
+    };
+
+    this._animFrameId = globalThis.requestAnimationFrame(tick);
+};
+
+Model.prototype._stopAnimationLoop = function () {
+    if (this._animFrameId !== null && typeof globalThis.cancelAnimationFrame === "function") {
+        globalThis.cancelAnimationFrame(this._animFrameId);
+    }
+    this._animFrameId = null;
+    this._animLastTimestamp = null;
+};
+
+Model.prototype._disposeAnimation = function () {
+    if (this._animMixer) {
+        this._animMixer.stopAllAction();
+        if (this._animRoot) {
+            this._animMixer.uncacheRoot(this._animRoot);
+        }
+    }
+    this._animMixer = null;
+    this._animAction = null;
+    this._animRoot = null;
+    this._animSegment = null;
+    this._animStart = 0;
+    this._animEnd = 0;
+    this._animTime = 0;
 };
 
 Model.prototype.loadGLTF = function (model_file, callback) {
     const loader = new GLTFLoader();
     loader.load(
-        `./resources/models/${model_file}.gltf`,
+        getModelPath(model_file),
         (gltf) => {
-            const model = gltf.scene;
+            let model = gltf.scene;
+            if (model_file === Y3_MODEL_FILE) {
+                // y3vtol.glb has +X nose and +Z right wing; rotate so nose points -Z and right wing points +X.
+                const pivot = new THREE.Group();
+                gltf.scene.rotation.y = Math.PI / 2;
+                pivot.add(gltf.scene);
+                model = pivot;
+            }
             model.scale.set(15, 15, 15);
-            callback(model);
+            callback(model, gltf);
         },
         (progress) => {
             // Optional: Handle loading progress
@@ -385,6 +667,8 @@ Model.prototype.resize = function () {
 Model.prototype.dispose = function () {
     this._disposed = true;
     this._loadToken += 1;
+    this._stopAnimationLoop();
+    this._disposeAnimation();
 
     if (this.model) {
         this.modelWrapper.remove(this.model);

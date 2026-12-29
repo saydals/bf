@@ -469,7 +469,9 @@ const isExpert = ref(isExpertModeEnabled());
 const confirmResetOpen = ref(false);
 const buildInfoOpen = ref(false);
 
-const profilePolling = useAircraftModelSync("setup_profile_pull", (mixer) => modelInstance?.setMixer(mixer));
+const profilePolling = useAircraftModelSync("setup_profile_pull", (mixer, profile) =>
+    modelInstance?.setMixer(mixer, profile),
+);
 
 function resetZaxis() {
     yaw_fix.value = fcStore.sensorData.kinematics[2] * -1;

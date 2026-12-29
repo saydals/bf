@@ -833,6 +833,7 @@ import { buildCharacterizationModel } from "../../js/utils/magModelExport";
 import { get as getConfig, set as setConfig } from "../../js/ConfigStorage";
 import { useTimeout } from "../../composables/useTimeout";
 import { useInterval } from "../../composables/useInterval";
+import { useAircraftModelSync } from "../../composables/useProfileChangePolling";
 import Model from "../../js/model";
 import GUI from "../../js/gui";
 import { flightIndicator } from "../../../libraries/flightIndicators";
@@ -2070,6 +2071,9 @@ const instrumentAttitude = ref(null);
 const instrumentHeading = ref(null);
 const instrumentAltimeter = ref(null);
 let modelInstance = null;
+const profilePolling = useAircraftModelSync("sensors_profile_pull", (mixer, profile) =>
+    modelInstance?.setMixer(mixer, profile),
+);
 let boundModelResize = null;
 let attitudeIndicator = null;
 let headingIndicator = null;
@@ -2176,6 +2180,7 @@ function pollAttitude() {
 }
 
 function disposeModel() {
+    profilePolling.stop();
     if (modelInstance) {
         if (boundModelResize) {
             window.removeEventListener("resize", boundModelResize);
@@ -2375,6 +2380,7 @@ const loadConfig = async () => {
 
         // Initialize 3D model, instruments, and start attitude polling
         initModel();
+        profilePolling.start();
         initInstruments();
         addInterval("sensors_attitude", pollAttitude, ATTITUDE_POLL_MS, true);
 
