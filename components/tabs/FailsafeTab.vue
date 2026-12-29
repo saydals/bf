@@ -167,247 +167,6 @@
                                     />
                                 </SettingRow>
                             </div>
-
-                            <!-- GPS Rescue settings -->
-                            <div v-if="showGpsRescue" class="flex flex-col gap-2">
-                                <SettingRow :label="$t('failsafeGpsRescueItemAltitudeMode')">
-                                    <USelect
-                                        v-model="gpsRescue.altitudeMode"
-                                        :items="altitudeModeItems"
-                                        :disabled="isGpsSettingsDisabled"
-                                        class="min-w-32"
-                                        size="xs"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    v-if="gpsRescue.altitudeMode === 1"
-                                    :label="$t('failsafeGpsRescueItemReturnAltitude')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.returnAltitudeM"
-                                        :min="20"
-                                        :max="100"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueInitialClimb')"
-                                    :help="$t('failsafeGpsRescueInitialClimbHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.initialClimbM"
-                                        :min="0"
-                                        :max="100"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow :label="$t('failsafeGpsRescueItemAscendRate')">
-                                    <UInputNumber
-                                        v-model="gpsRescueAscendRate"
-                                        :min="1"
-                                        :max="25"
-                                        :step="0.1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow :label="$t('failsafeGpsRescueItemGroundSpeed')">
-                                    <UInputNumber
-                                        v-model="gpsRescueGroundSpeed"
-                                        :min="3"
-                                        :max="30"
-                                        :step="0.1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemAngle')"
-                                    :help="$t('failsafeGpsRescueAngleHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.angle"
-                                        :min="0"
-                                        :max="200"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow :label="$t('failsafeGpsRescueItemDescentDistance')">
-                                    <UInputNumber
-                                        v-model="gpsRescue.descentDistanceM"
-                                        :min="30"
-                                        :max="500"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemDescendRate')"
-                                    :help="$t('failsafeGpsRescueDescendRateHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescueDescendRate"
-                                        :min="1"
-                                        :max="5"
-                                        :step="0.1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow :label="$t('failsafeGpsRescueItemThrottleMin')">
-                                    <UInputNumber
-                                        v-model="gpsRescue.throttleMin"
-                                        :min="1000"
-                                        :max="2000"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-20"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemThrottleMax')"
-                                    :help="$t('failsafeGpsRescueThrottleMaxHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.throttleMax"
-                                        :min="1000"
-                                        :max="2000"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-20"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemThrottleHover')"
-                                    :help="$t('failsafeGpsRescueThrottleHoverHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.throttleHover"
-                                        :min="1000"
-                                        :max="2000"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-20"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemMinDth')"
-                                    :help="$t('failsafeGpsRescueItemMinDthHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.minStartDistM"
-                                        :min="50"
-                                        :max="1000"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-20"
-                                    />
-                                </SettingRow>
-                                <SettingRow :label="$t('failsafeGpsRescueItemMinSats')">
-                                    <UInputNumber
-                                        v-model="gpsRescue.minSats"
-                                        :min="5"
-                                        :max="50"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemDescentBank')"
-                                    :help="$t('failsafeGpsRescueDescentBankHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.descentBank"
-                                        :min="15"
-                                        :max="45"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemBankLimit')"
-                                    :help="$t('failsafeGpsRescueBankLimitHelp')"
-                                >
-                                    <UInputNumber
-                                        v-model="gpsRescue.bankLimit"
-                                        :min="30"
-                                        :max="90"
-                                        :step="1"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="xs"
-                                        orientation="vertical"
-                                        :format-options="{ useGrouping: false }"
-                                        class="w-16"
-                                    />
-                                </SettingRow>
-                                <SettingRow
-                                    :label="$t('failsafeGpsRescueItemAllowArmingWithoutFix')"
-                                    :help="$t('failsafeGpsRescueArmWithoutFixHelp')"
-                                >
-                                    <USwitch
-                                        v-model="gpsRescueAllowArmingWithoutFix"
-                                        :disabled="isGpsSettingsDisabled"
-                                        size="sm"
-                                    />
-                                </SettingRow>
-                                <SettingRow :label="$t('failsafeGpsRescueItemSanityChecks')">
-                                    <USelect
-                                        v-model="gpsRescue.sanityChecks"
-                                        :items="sanityCheckItems"
-                                        :disabled="isGpsSettingsDisabled"
-                                        class="min-w-28"
-                                        size="xs"
-                                    />
-                                </SettingRow>
-                            </div>
                         </div>
                     </UiBox>
                 </div>
@@ -434,8 +193,6 @@ import MSP from "@/js/msp";
 import MSPCodes from "@/js/msp/MSPCodes";
 import { mspHelper } from "@/js/msp/MSPHelper";
 import adjustBoxNameIfPeripheralWithModeID from "@/js/peripherals";
-import semver from "semver";
-import { API_VERSION_1_41 } from "@/js/data_storage";
 import GUI from "@/js/gui";
 
 // Procedure illustration images (same pattern as GpsTab's loadingBarsUrl)
@@ -459,11 +216,6 @@ const loadConfig = async () => {
     try {
         await MSP.promise(MSPCodes.MSP_RX_CONFIG);
         await MSP.promise(MSPCodes.MSP_FAILSAFE_CONFIG);
-
-        if (semver.gte(fcStore.config.apiVersion, API_VERSION_1_41)) {
-            await MSP.promise(MSPCodes.MSP_GPS_RESCUE);
-        }
-
         await MSP.promise(MSPCodes.MSP_RXFAIL_CONFIG);
         await MSP.promise(MSPCodes.MSP_FEATURE_CONFIG);
         await MSP.promise(MSPCodes.MSP_BOXNAMES);
@@ -481,7 +233,6 @@ const loadConfig = async () => {
 const rxConfig = computed(() => fcStore.rxConfig);
 const rxFailConfig = computed(() => fcStore.rxFailConfig);
 const failsafeConfig = computed(() => fcStore.failsafeConfig);
-const gpsRescue = computed(() => fcStore.gpsRescue);
 const gpsConfig = computed(() => fcStore.gpsConfig);
 const rc = computed(() => fcStore.rc);
 const auxConfig = computed(() => fcStore.auxConfig);
@@ -499,7 +250,6 @@ const initializeDefaults = () => {
     configDefaults.value = {
         rxConfig: JSON.stringify({ rx_min_usec: rxConfig.value.rx_min_usec, rx_max_usec: rxConfig.value.rx_max_usec }),
         failsafeConfig: JSON.stringify(failsafeConfig.value),
-        gpsRescue: gpsRescue.value ? JSON.stringify(gpsRescue.value) : null,
         rxFailConfig: JSON.stringify(rxFailConfig.value),
     };
     configChanges.value = {};
@@ -520,10 +270,6 @@ watch(
 watch(
     () => JSON.stringify(failsafeConfig.value),
     (val) => trackChange("failsafeConfig", val),
-);
-watch(
-    () => (gpsRescue.value ? JSON.stringify(gpsRescue.value) : null),
-    (val) => trackChange("gpsRescue", val),
 );
 watch(
     () => JSON.stringify(rxFailConfig.value),
@@ -563,18 +309,6 @@ const channelModeItems = (index) => [
     { label: t("failsafeChannelFallbackSettingsValueHold"), value: 1 },
     { label: t("failsafeChannelFallbackSettingsValueSet"), value: 2 },
 ];
-
-const altitudeModeItems = computed(() => [
-    { label: t("failsafeGpsRescueItemAltitudeModeMaxAlt"), value: 0 },
-    { label: t("failsafeGpsRescueItemAltitudeModeFixedAlt"), value: 1 },
-    { label: t("failsafeGpsRescueItemAltitudeModeCurrentAlt"), value: 2 },
-]);
-
-const sanityCheckItems = computed(() => [
-    { label: t("failsafeGpsRescueItemSanityChecksOff"), value: 0 },
-    { label: t("failsafeGpsRescueItemSanityChecksOn"), value: 1 },
-    { label: t("failsafeGpsRescueItemSanityChecksFSOnly"), value: 2 },
-]);
 
 // --- Channel fallback list ---
 
@@ -629,28 +363,7 @@ const activeChannels = computed(() => {
     return channels;
 });
 
-// --- GPS Rescue helpers ---
-
-const hasGpsRescueAsMode = computed(() => {
-    for (let modeIndex = 0; modeIndex < auxConfig.value.length; modeIndex++) {
-        if (auxConfig.value[modeIndex] === "GPS RESCUE") {
-            const modeId = auxConfigIds.value[modeIndex];
-            const hasRange = modeRanges.value.some((mr) => mr.id === modeId && mr.range.start < mr.range.end);
-            if (hasRange) return true;
-        }
-    }
-    return false;
-});
-
-const showGpsRescue = computed(() => {
-    return gpsRescue.value && (failsafeConfig.value.failsafe_procedure === 2 || hasGpsRescueAsMode.value);
-});
-
-const isGpsSettingsDisabled = computed(() => {
-    return failsafeConfig.value.failsafe_procedure !== 2 && !hasGpsRescueAsMode.value;
-});
-
-// --- Value conversions (stored as x10 or x100) ---
+// --- Value conversions (stored as x10) ---
 
 const failsafeDelay = computed({
     get: () => failsafeConfig.value.failsafe_delay / 10,
@@ -665,26 +378,6 @@ const failsafeThrottleLowDelay = computed({
 const failsafeOffDelay = computed({
     get: () => failsafeConfig.value.failsafe_off_delay / 10,
     set: (val) => (failsafeConfig.value.failsafe_off_delay = Math.round(Number(val) * 10)),
-});
-
-const gpsRescueGroundSpeed = computed({
-    get: () => gpsRescue.value.groundSpeed / 100,
-    set: (val) => (gpsRescue.value.groundSpeed = Math.round(Number(val) * 100)),
-});
-
-const gpsRescueAscendRate = computed({
-    get: () => gpsRescue.value.ascendRate / 100,
-    set: (val) => (gpsRescue.value.ascendRate = Math.round(Number(val) * 100)),
-});
-
-const gpsRescueDescendRate = computed({
-    get: () => gpsRescue.value.descendRate / 100,
-    set: (val) => (gpsRescue.value.descendRate = Math.round(Number(val) * 100)),
-});
-
-const gpsRescueAllowArmingWithoutFix = computed({
-    get: () => gpsRescue.value.allowArmingWithoutFix > 0,
-    set: (val) => (gpsRescue.value.allowArmingWithoutFix = val ? 1 : 0),
 });
 
 // --- Save ---
@@ -702,10 +395,6 @@ const saveConfig = async () => {
         });
 
         await MSP.promise(MSPCodes.MSP_SET_FEATURE_CONFIG, mspHelper.crunch(MSPCodes.MSP_SET_FEATURE_CONFIG));
-
-        if (semver.gte(fcStore.config.apiVersion, API_VERSION_1_41)) {
-            await MSP.promise(MSPCodes.MSP_SET_GPS_RESCUE, mspHelper.crunch(MSPCodes.MSP_SET_GPS_RESCUE));
-        }
 
         initializeDefaults();
 
