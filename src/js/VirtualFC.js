@@ -122,6 +122,7 @@ const VirtualFC = {
         virtualFC.CONFIG.flightControllerVersion = "2025.12.0";
         virtualFC.CONFIG.flightControllerIdentifier = "BTFL";
         virtualFC.CONFIG.apiVersion = CONFIGURATOR.virtualApiVersion;
+        virtualFC.CONFIG.numProfiles = 6;
 
         virtualFC.CONFIG.cpuTemp = 48;
 
@@ -162,7 +163,7 @@ const VirtualFC = {
         virtualFC.BEEPER_CONFIG.dshotBeaconConditions = new Beepers(FC.CONFIG, ["RX_LOST", "RX_SET"]);
         virtualFC.BEEPER_CONFIG.dshotBeaconTone = 1;
 
-        virtualFC.MIXER_CONFIG.mixer = 14;
+        virtualFC.MIXER_CONFIG.mixer = 1;
 
         virtualFC.MOTOR_DATA = Array.from({ length: 8 });
         virtualFC.MOTOR_3D_CONFIG = {
@@ -174,7 +175,7 @@ const VirtualFC = {
             minthrottle: 1070,
             maxthrottle: 2000,
             mincommand: 1000,
-            motor_count: 4,
+            motor_count: 3,
             motor_poles: 14,
             use_dshot_telemetry: true,
             use_esc_sensor: false,
