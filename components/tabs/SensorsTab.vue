@@ -2075,6 +2075,7 @@ const profilePolling = useAircraftModelSync("sensors_profile_pull", (mixer, prof
     modelInstance?.setMixer(mixer, profile),
 );
 let boundModelResize = null;
+let modelResizeObserver = null;
 let attitudeIndicator = null;
 let headingIndicator = null;
 let altimeterIndicator = null;
@@ -2113,6 +2114,12 @@ function initModel() {
     modelInstance = new Model(modelWrapper.value, modelCanvas.value);
     boundModelResize = modelInstance.resize.bind(modelInstance);
     window.addEventListener("resize", boundModelResize);
+    if (typeof ResizeObserver === "function") {
+        modelResizeObserver = new ResizeObserver(() => {
+            modelInstance?.resize();
+        });
+        modelResizeObserver.observe(modelWrapper.value);
+    }
 }
 
 function initInstruments() {
@@ -2181,6 +2188,10 @@ function pollAttitude() {
 
 function disposeModel() {
     profilePolling.stop();
+    if (modelResizeObserver) {
+        modelResizeObserver.disconnect();
+        modelResizeObserver = null;
+    }
     if (modelInstance) {
         if (boundModelResize) {
             window.removeEventListener("resize", boundModelResize);
@@ -2506,6 +2517,7 @@ onMounted(() => {
         display: flex;
         flex-direction: column;
         gap: 1rem;
+        min-width: 0;
     }
 
     .sensor-model-box :deep(> div:last-child) {
@@ -2516,6 +2528,7 @@ onMounted(() => {
     .model-preview {
         position: relative;
         height: 100%;
+        min-width: 0;
     }
 
     .model-canvas-wrapper {
@@ -2525,6 +2538,7 @@ onMounted(() => {
         min-height: 32rem;
         max-height: 500px;
         border-radius: 0.5rem;
+        overflow: hidden;
 
         canvas {
             width: 100% !important;
