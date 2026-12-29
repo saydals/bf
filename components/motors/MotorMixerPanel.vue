@@ -182,8 +182,8 @@ const props = defineProps({
 const MAX_DISPLAY_MOTORS = 4;
 
 // 1-based MSP mixer IDs with fixed multirotor motor rules that must stay locked.
+// MIXER_TRI (1) and MIXER_CUSTOM_TRI (25) remain editable for Y3 tiltrotor tuning.
 const FIXED_MULTIROTOR_MIXERS = new Set([
-    1, // MIXER_TRI (3 motors)
     2, // MIXER_QUADP
     3, // MIXER_QUADX
     4, // MIXER_BICOPTER
@@ -199,7 +199,6 @@ const FIXED_MULTIROTOR_MIXERS = new Set([
     20, // MIXER_DUALCOPTER
     21, // MIXER_SINGLECOPTER
     22, // MIXER_ATAIL4
-    25, // MIXER_CUSTOM_TRI (3 motors)
     26, // MIXER_QUADX_1234
     27, // MIXER_OCTOX8P
 ]);
@@ -226,12 +225,7 @@ const currentMixerMeta = computed(() => {
 
 const currentMixerName = computed(() => currentMixerMeta.value?.name ?? `Unknown (${props.mixerMode})`);
 
-const isFixedMultirotor = computed(() => {
-    if (cliMixerState.isY3Vtol && (props.mixerMode === 1 || props.mixerMode === 25)) {
-        return false;
-    }
-    return FIXED_MULTIROTOR_MIXERS.has(props.mixerMode);
-});
+const isFixedMultirotor = computed(() => FIXED_MULTIROTOR_MIXERS.has(props.mixerMode));
 
 const lockedMotorCount = computed(() => {
     if (!isFixedMultirotor.value) {

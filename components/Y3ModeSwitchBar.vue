@@ -37,7 +37,35 @@
 </template>
 
 <script setup>
+import { watch } from "vue";
 import { useY3ModeSwitch } from "@/composables/useY3ModeSwitch";
 
-const { isY3Vtol, isAirplane, isTricopter, switching, selectAirplaneMode, selectTricopterMode } = useY3ModeSwitch();
+const {
+    isY3Vtol,
+    isAirplane,
+    isTricopter,
+    switching,
+    selectAirplaneMode,
+    selectTricopterMode,
+    syncExternalProfileSwitch,
+    resetSyncedMode,
+} = useY3ModeSwitch();
+
+watch(
+    [isY3Vtol, isTricopter],
+    ([y3, tricopter], [prevY3, prevTricopter]) => {
+        if (!y3) {
+            resetSyncedMode(null);
+            return;
+        }
+        if (!prevY3) {
+            resetSyncedMode(tricopter);
+            return;
+        }
+        if (tricopter !== prevTricopter) {
+            syncExternalProfileSwitch(tricopter);
+        }
+    },
+    { immediate: true },
+);
 </script>
