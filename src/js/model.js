@@ -165,15 +165,17 @@ const Model = function (wrapper, canvas) {
     // Keep horizontal framing constant when container is narrower than tall (e.g. Sensors tab).
     this.camera.position.z = this._getCameraDistance(aspect);
 
-    // Setup lights
-    const light = new THREE.AmbientLight(0x404040);
-    const light2 = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 1.5);
-    light2.position.set(0, 1, 0);
-    const fillLight = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 0.7);
-    fillLight.position.set(-1, -0.5, 1);
+    // Setup lights (bright studio lighting for Three.js PBR GLB models)
+    const light = new THREE.AmbientLight(0xffffff, 1.1);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.0);
+    const light2 = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 2.0);
+    light2.position.set(1, 2, 1.5);
+    const fillLight = new THREE.DirectionalLight(new THREE.Color(1, 1, 1), 1.2);
+    fillLight.position.set(-1.5, 0.5, 1);
 
     // Add objects to scene
     this.scene.add(light);
+    this.scene.add(hemiLight);
     this.scene.add(light2);
     this.scene.add(fillLight);
     this.scene.add(this.camera);

@@ -160,14 +160,6 @@
                                     <div class="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">
                                         CRSF Telemetry
                                     </div>
-                                    <SettingRow label="Mode">
-                                        <USelect
-                                            v-model="crsfTelemetry.mode"
-                                            :items="crsfTelemetryModeItems"
-                                            @update:model-value="() => (needReboot = true)"
-                                            class="min-w-28 w-fit"
-                                        />
-                                    </SettingRow>
                                     <SettingRow label="Packet Rate [Hz]">
                                         <USelect
                                             v-model="crsfTelemetry.linkRate"
@@ -664,18 +656,13 @@ const rcDeadbandConfig = computed(() => fcStore.rcDeadbandConfig);
 // RX link, so the banner/tint warn that channel values are failsafe output.
 const failsafeActive = computed(() => fcStore.failsafeActive);
 
-// CRSF Telemetry settings (Y3 VTOL MSP2 extension)
+// CRSF Telemetry settings (Y3 VTOL MSP2 extension; always Legacy mode)
 const crsfTelemetrySupported = ref(false);
 const crsfTelemetry = ref({
     mode: 1,
     linkRate: 250,
     linkRatio: 8,
 });
-
-const crsfTelemetryModeItems = [
-    { label: "Native", value: 0 },
-    { label: "Legacy (Devo8S)", value: 1 },
-];
 
 const crsfTelemetryRateItems = [
     { label: "50 Hz", value: 50 },
@@ -725,7 +712,6 @@ function takeSnapshot() {
         setpointManualMode: setpointManualMode.value,
         throttleManualMode: throttleManualMode.value,
         feedforwardManualMode: feedforwardManualMode.value,
-        crsfTelemetryMode: crsfTelemetrySupported.value ? crsfTelemetry.value.mode : null,
         crsfTelemetryLinkRate: crsfTelemetrySupported.value ? crsfTelemetry.value.linkRate : null,
         crsfTelemetryLinkRatio: crsfTelemetrySupported.value ? crsfTelemetry.value.linkRatio : null,
     });
@@ -1178,7 +1164,10 @@ async function saveConfig(withReboot = false) {
         if (crsfTelemetrySupported.value) {
             await MSP.promise(
                 MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY,
-                mspHelper.crunch(MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY, crsfTelemetry.value),
+                mspHelper.crunch(MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY, {
+                    ...crsfTelemetry.value,
+                    mode: 1,
+                }),
             );
         }
 
