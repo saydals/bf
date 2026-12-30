@@ -5,7 +5,7 @@
             <WikiButton docUrl="setup" />
             <!-- Top: 3D Model full-width -->
             <div class="setup-top">
-                <div id="interactive_block">
+                <div id="interactive_block" :class="{ 'virtual-preview': isVirtual }">
                     <div id="canvas_wrapper" class="background_paper" ref="canvasWrapper">
                         <canvas id="canvas" ref="canvasEl"></canvas>
                         <div class="attitude_info">
@@ -17,6 +17,26 @@
                                 <dt>{{ $t("initialSetupRoll") }}</dt>
                                 <dd class="roll">{{ state.attitude.roll }}</dd>
                             </dl>
+                        </div>
+                        <div v-if="isVirtual" class="attitude-sliders">
+                            <div
+                                v-for="(axis, index) in axes"
+                                :key="axis.label"
+                                class="flex flex-col items-center gap-2"
+                            >
+                                <span>{{ $t(axis.label) }}</span>
+                                <USlider
+                                    v-model="preview[index]"
+                                    orientation="vertical"
+                                    :aria-label="$t(axis.label)"
+                                    :min="-axis.limit"
+                                    :max="axis.limit"
+                                    :step="1"
+                                    class="flex-1"
+                                    @dblclick="preview[index] = 0"
+                                />
+                                <span class="tabular-nums">{{ preview[index] }}°</span>
+                            </div>
                         </div>
                         <div class="instruments-right">
                             <span id="attitude"></span>
@@ -302,6 +322,7 @@ import { isExpertModeEnabled } from "../../js/utils/isExpertModeEnabled";
 import { EventBus } from "@/components/eventBus";
 import GUI from "../../js/gui";
 import { useInterval } from "../../composables/useInterval";
+import { useSetupAttitude } from "../../composables/useSetupAttitude";
 import { useAircraftModelSync } from "../../composables/useProfileChangePolling";
 import { have_sensor } from "../../js/sensor_helpers";
 import { mspHelper } from "../../js/msp/MSPHelper";
@@ -354,6 +375,13 @@ const state = reactive({
 });
 
 const fcStore = useFlightControllerStore();
+const { isVirtual, preview, attitude: displayedAngles } = useSetupAttitude();
+/** @type {{label: string, limit: number}[]} Axis limits in degrees. */
+const axes = [
+    { label: "autotuneAxisRoll", limit: 180 },
+    { label: "autotuneAxisPitch", limit: 90 },
+    { label: "autotuneAxisYaw", limit: 180 },
+];
 
 const disarmFlagElements = [
     "NO_GYRO",
@@ -474,6 +502,10 @@ const profilePolling = useAircraftModelSync("setup_profile_pull", (mixer, profil
 );
 
 function resetZaxis() {
+    if (isVirtual.value) {
+        preview.value[2] = 0;
+        return;
+    }
     yaw_fix.value = fcStore.sensorData.kinematics[2] * -1;
     console.log(`YAW reset to 0 deg, fix: ${yaw_fix.value} deg`);
 }
@@ -691,13 +723,13 @@ function process_html() {
                     return Number.parseFloat(fixed) >= 0 ? ` ${fixed}` : fixed;
                 };
                 state.attitude.roll = t("initialSetupAttitude", {
-                    1: formatAttitude(fcStore.sensorData.kinematics[0]),
+                    1: formatAttitude(displayedAngles.value[0]),
                 });
                 state.attitude.pitch = t("initialSetupAttitude", {
-                    1: formatAttitude(fcStore.sensorData.kinematics[1]),
+                    1: formatAttitude(displayedAngles.value[1]),
                 });
                 state.attitude.heading = t("initialSetupAttitude", {
-                    1: formatAttitude(fcStore.sensorData.kinematics[2]),
+                    1: formatAttitude(displayedAngles.value[2]),
                 });
 
                 renderModel();
@@ -730,9 +762,9 @@ function initializeInstruments() {
 
     // expose update function similar to legacy behavior
     globalThis.updateInstruments = function () {
-        attitude.setRoll(fcStore.sensorData.kinematics[0]);
-        attitude.setPitch(fcStore.sensorData.kinematics[1]);
-        heading.setHeading(fcStore.sensorData.kinematics[2]);
+        attitude.setRoll(displayedAngles.value[0]);
+        attitude.setPitch(displayedAngles.value[1]);
+        heading.setHeading(displayedAngles.value[2]);
     };
 }
 
@@ -753,10 +785,9 @@ function renderModel() {
     if (!modelInstance) {
         return;
     }
-    const x = fcStore.sensorData.kinematics[1] * -1 * 0.017453292519943295;
-    const y = (fcStore.sensorData.kinematics[2] * -1 - yaw_fix.value) * 0.017453292519943295;
-    const z = fcStore.sensorData.kinematics[0] * -1 * 0.017453292519943295;
-    modelInstance.rotateTo(x, y, z);
+    const [roll, pitch, yaw] = displayedAngles.value;
+    const radians = Math.PI / 180;
+    modelInstance.rotateTo(-pitch * radians, -(yaw + yaw_fix.value) * radians, -roll * radians);
 }
 
 function cleanup(callback) {
@@ -879,6 +910,36 @@ function openBuildOptionsDialog() {
     }
     dd {
         white-space: pre;
+    }
+}
+.virtual-preview #canvas_wrapper {
+    min-height: 320px;
+}
+.attitude-sliders {
+    position: absolute;
+    right: 1rem;
+    bottom: calc(90px + 1.5rem);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: calc(180px + 0.5rem);
+    height: clamp(155px, 50%, 230px);
+    padding: 0.5rem;
+    border: 1px solid var(--surface-400);
+    border-radius: 0.75rem;
+    background: var(--surface-100);
+    color: var(--surface-950);
+    font-size: 0.75rem;
+    user-select: none;
+}
+@media (max-width: 760px) {
+    .virtual-preview {
+        padding-bottom: 175px;
+        .attitude-sliders {
+            bottom: -165px;
+            right: 50%;
+            transform: translateX(50%);
+            height: 155px;
+        }
     }
 }
 .instruments-right {
