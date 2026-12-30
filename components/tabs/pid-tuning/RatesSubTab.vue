@@ -294,8 +294,11 @@
 
             <!-- Rates 3D Preview -->
             <UiBox :title="$t('pidTuningRatesModelPreview')" type="neutral">
-                <div class="bg-white dark:bg-neutral-900 border border-default p-1 w-full" ref="ratesPreviewContainer">
-                    <canvas ref="ratesPreviewCanvas" class="block"></canvas>
+                <div
+                    class="bg-white dark:bg-neutral-900 border border-default p-1 w-full max-w-[362px] aspect-square mx-auto"
+                    ref="ratesPreviewContainer"
+                >
+                    <canvas ref="ratesPreviewCanvas" class="w-full h-full block"></canvas>
                 </div>
             </UiBox>
         </div>
@@ -352,6 +355,7 @@ const ratesPreviewContainer = ref(null);
 
 // 3D Model
 let model = null;
+let modelResizeObserver = null;
 const profilePolling = useAircraftModelSync("rates_profile_pull", (mixer, profile) => model?.setMixer(mixer, profile));
 let rcUpdateInterval = null; // For setInterval RC updates
 let initModelTimeoutId = null; // For setTimeout initModel retries
@@ -1723,6 +1727,12 @@ onMounted(() => {
 
                 model = new Model(ratesPreviewContainer.value, ratesPreviewCanvas.value);
                 profilePolling.start();
+                if (typeof ResizeObserver === "function") {
+                    modelResizeObserver = new ResizeObserver(() => {
+                        model?.resize();
+                    });
+                    modelResizeObserver.observe(ratesPreviewContainer.value);
+                }
 
                 // Model automatically loads based on FC.MIXER_CONFIG.mixer
                 // Give the model a moment to initialize its renderer
@@ -1861,6 +1871,10 @@ onUnmounted(() => {
     }
 
     // Dispose 3D model
+    if (modelResizeObserver) {
+        modelResizeObserver.disconnect();
+        modelResizeObserver = null;
+    }
     if (model) {
         window.removeEventListener("resize", handleModelResize);
         model.dispose();
