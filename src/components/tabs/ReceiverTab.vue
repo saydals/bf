@@ -154,6 +154,38 @@
                                     @update:model-value="(checked) => toggleTelemetry(checked)"
                                 />
                             </SettingRow>
+
+                            <template v-if="crsfTelemetrySupported && isTelemetryEnabled">
+                                <div class="mt-2 pt-2 border-t border-neutral-200 dark:border-neutral-700">
+                                    <div class="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">
+                                        CRSF Telemetry
+                                    </div>
+                                    <SettingRow label="Mode">
+                                        <USelect
+                                            v-model="crsfTelemetry.mode"
+                                            :items="crsfTelemetryModeItems"
+                                            @update:model-value="() => (needReboot = true)"
+                                            class="min-w-28 w-fit"
+                                        />
+                                    </SettingRow>
+                                    <SettingRow label="Packet Rate [Hz]">
+                                        <USelect
+                                            v-model="crsfTelemetry.linkRate"
+                                            :items="crsfTelemetryRateItems"
+                                            @update:model-value="() => (needReboot = true)"
+                                            class="min-w-24 w-fit"
+                                        />
+                                    </SettingRow>
+                                    <SettingRow label="Packet Ratio">
+                                        <USelect
+                                            v-model="crsfTelemetry.linkRatio"
+                                            :items="crsfTelemetryRatioItems"
+                                            @update:model-value="() => (needReboot = true)"
+                                            class="min-w-24 w-fit"
+                                        />
+                                    </SettingRow>
+                                </div>
+                            </template>
                         </UiBox>
 
                         <!-- RSSI -->
@@ -632,6 +664,39 @@ const rcDeadbandConfig = computed(() => fcStore.rcDeadbandConfig);
 // RX link, so the banner/tint warn that channel values are failsafe output.
 const failsafeActive = computed(() => fcStore.failsafeActive);
 
+// CRSF Telemetry settings (Y3 VTOL MSP2 extension)
+const crsfTelemetrySupported = ref(false);
+const crsfTelemetry = ref({
+    mode: 1,
+    linkRate: 250,
+    linkRatio: 8,
+});
+
+const crsfTelemetryModeItems = [
+    { label: "Native", value: 0 },
+    { label: "Legacy (Devo8S)", value: 1 },
+];
+
+const crsfTelemetryRateItems = [
+    { label: "50 Hz", value: 50 },
+    { label: "100 Hz", value: 100 },
+    { label: "150 Hz", value: 150 },
+    { label: "250 Hz", value: 250 },
+    { label: "333 Hz", value: 333 },
+    { label: "500 Hz", value: 500 },
+    { label: "1000 Hz", value: 1000 },
+];
+
+const crsfTelemetryRatioItems = [
+    { label: "1:2", value: 2 },
+    { label: "1:4", value: 4 },
+    { label: "1:8", value: 8 },
+    { label: "1:16", value: 16 },
+    { label: "1:32", value: 32 },
+    { label: "1:64", value: 64 },
+    { label: "1:128", value: 128 },
+];
+
 // Dirty state tracking
 const savedSnapshot = ref("");
 
@@ -660,6 +725,9 @@ function takeSnapshot() {
         setpointManualMode: setpointManualMode.value,
         throttleManualMode: throttleManualMode.value,
         feedforwardManualMode: feedforwardManualMode.value,
+        crsfTelemetryMode: crsfTelemetrySupported.value ? crsfTelemetry.value.mode : null,
+        crsfTelemetryLinkRate: crsfTelemetrySupported.value ? crsfTelemetry.value.linkRate : null,
+        crsfTelemetryLinkRatio: crsfTelemetrySupported.value ? crsfTelemetry.value.linkRatio : null,
     });
 }
 
@@ -1010,6 +1078,19 @@ async function loadConfig() {
         await MSP.promise(MSPCodes.MSP_RX_CONFIG);
         await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
 
+        // Load CRSF telemetry settings if supported by firmware
+        try {
+            const crsfRes = await MSP.promise(MSPCodes.MSP2_Y3_CRSF_TELEMETRY);
+            if (crsfRes && !crsfRes.unsupported && !crsfRes.crcError && crsfRes.crsfTelemetry) {
+                crsfTelemetry.value = { ...crsfRes.crsfTelemetry };
+                crsfTelemetrySupported.value = true;
+            } else {
+                crsfTelemetrySupported.value = false;
+            }
+        } catch {
+            crsfTelemetrySupported.value = false;
+        }
+
         // Update local state from FC
         updateChannelMapFromRcMap();
 
@@ -1094,6 +1175,12 @@ async function saveConfig(withReboot = false) {
         await MSP.promise(MSPCodes.MSP_SET_RSSI_CONFIG, mspHelper.crunch(MSPCodes.MSP_SET_RSSI_CONFIG));
         await MSP.promise(MSPCodes.MSP_SET_RC_DEADBAND, mspHelper.crunch(MSPCodes.MSP_SET_RC_DEADBAND));
         await MSP.promise(MSPCodes.MSP_SET_RX_CONFIG, mspHelper.crunch(MSPCodes.MSP_SET_RX_CONFIG));
+        if (crsfTelemetrySupported.value) {
+            await MSP.promise(
+                MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY,
+                mspHelper.crunch(MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY, crsfTelemetry.value),
+            );
+        }
 
         if (withReboot) {
             await MSP.promise(MSPCodes.MSP_SET_FEATURE_CONFIG, mspHelper.crunch(MSPCodes.MSP_SET_FEATURE_CONFIG));

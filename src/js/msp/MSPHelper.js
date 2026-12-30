@@ -221,6 +221,7 @@ MspHelper.prototype.process_data = function (dataHandler) {
     const crcError = dataHandler.crcError;
     /** @type {import("../y3Rescue").RescueSettings | undefined} */
     let rescue;
+    let crsfTelemetry;
     let buff = [];
     let char = "";
     let flags = 0;
@@ -584,6 +585,15 @@ MspHelper.prototype.process_data = function (dataHandler) {
                     rescue = decodeRescue(data);
                     break;
                 case MSPCodes.MSP2_SET_Y3_RESCUE:
+                    break;
+                case MSPCodes.MSP2_Y3_CRSF_TELEMETRY:
+                    crsfTelemetry = {
+                        mode: data.readU8(),
+                        linkRate: data.readU16(),
+                        linkRatio: data.readU16(),
+                    };
+                    break;
+                case MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY:
                     break;
                 case MSPCodes.MSP_GPS_RESCUE:
                     FC.GPS_RESCUE.angle = data.readU16();
@@ -1889,6 +1899,7 @@ MspHelper.prototype.process_data = function (dataHandler) {
                         crcError,
                         ...(dataHandler.unsupported ? { unsupported: true } : {}),
                         ...(rescue ? { rescue } : {}),
+                        ...(crsfTelemetry ? { crsfTelemetry } : {}),
                     });
                 } catch (e) {
                     console.error(`callback for code ${code} threw:`, e);
@@ -1910,6 +1921,13 @@ MspHelper.prototype.crunch = function (code, modifierCode = undefined) {
     switch (code) {
         case MSPCodes.MSP2_SET_Y3_RESCUE:
             return encodeRescue(modifierCode);
+        case MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY:
+            if (modifierCode) {
+                buffer.push8(modifierCode.mode);
+                buffer.push16(modifierCode.linkRate);
+                buffer.push16(modifierCode.linkRatio);
+            }
+            break;
         case MSPCodes.MSP_SET_FEATURE_CONFIG:
             const featureMask = FC.FEATURE_CONFIG.features.getMask();
             buffer.push32(featureMask);

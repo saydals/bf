@@ -497,6 +497,24 @@ const VirtualFC = {
                     }
                 }
                 return {};
+            case MSPCodes.MSP2_Y3_CRSF_TELEMETRY:
+                if (!this._y3CrsfTelemetry) {
+                    this._y3CrsfTelemetry = { mode: 1, linkRate: 250, linkRatio: 8 };
+                }
+                return { crsfTelemetry: { ...this._y3CrsfTelemetry } };
+            case MSPCodes.MSP2_SET_Y3_CRSF_TELEMETRY:
+                if (Array.isArray(data) || ArrayBuffer.isView(data)) {
+                    const bytes = new Uint8Array(data);
+                    if (bytes.length >= 5) {
+                        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+                        this._y3CrsfTelemetry = {
+                            mode: view.getUint8(0),
+                            linkRate: view.getUint16(1, true),
+                            linkRatio: view.getUint16(3, true),
+                        };
+                    }
+                }
+                return {};
             default:
                 break;
         }
