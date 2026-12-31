@@ -11,7 +11,7 @@
                 <!-- Left Column: Model Preview + Channel Bars -->
                 <div class="col-span-2">
                     <UiBox :title="$t('receiverModelPreview')" :padding="false" class="bg-muted">
-                        <div class="background_paper h-48 w-full" ref="modelPreviewContainer">
+                        <div class="background_paper h-[20.4rem] w-full" ref="modelPreviewContainer">
                             <canvas ref="modelCanvas"></canvas>
                         </div>
                     </UiBox>
@@ -1200,7 +1200,7 @@ async function saveConfig(withReboot = false) {
 // Model preview
 function initModelPreview() {
     if (!modelPreviewContainer.value || !modelCanvas.value) return;
-    model = new Model(modelPreviewContainer.value, modelCanvas.value);
+    model = new Model(modelPreviewContainer.value, modelCanvas.value, { scale: 1.7 });
     rateCurve = new RateCurve(false);
     currentRates = rateCurve.getCurrentRates();
     window.addEventListener("resize", handleModelResize);
