@@ -3342,6 +3342,9 @@
     "servosLiveMode": {
         "message": "Enable Live mode"
     },
+    "servosFixedTest": {
+        "message": "Fixed test"
+    },
     "servosButtonSave": {
         "message": "Save"
     },
