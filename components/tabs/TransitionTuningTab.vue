@@ -22,7 +22,7 @@
                             orientation="vertical"
                             class="w-24"
                             :min="0"
-                            :max="2000"
+                            :max="limits.mc2fwDelay.max"
                             :step="10"
                             :disabled="!loaded"
                         />
@@ -34,7 +34,7 @@
                             orientation="vertical"
                             class="w-24"
                             :min="0"
-                            :max="3000"
+                            :max="limits.mc2fwTilt.max"
                             :step="10"
                             :disabled="!loaded"
                         />
@@ -49,7 +49,23 @@
                             orientation="vertical"
                             class="w-24"
                             :min="0"
-                            :max="5000"
+                            :max="limits.mc2fwMotorDelay.max"
+                            :step="50"
+                            :disabled="!loaded"
+                        />
+                    </SettingRow>
+                    <SettingRow
+                        v-if="supportedKeys.has('mc2fwMotorFade')"
+                        :label="$t('transitionTuningMc2fwMotorFade')"
+                        :help="$t('transitionTuningMc2fwMotorFadeHelp')"
+                    >
+                        <UInputNumber
+                            v-model="params.mc2fwMotorFade"
+                            size="xs"
+                            orientation="vertical"
+                            class="w-24"
+                            :min="limits.mc2fwMotorFade.min"
+                            :max="limits.mc2fwMotorFade.max"
                             :step="50"
                             :disabled="!loaded"
                         />
@@ -65,7 +81,7 @@
                             orientation="vertical"
                             class="w-24"
                             :min="0"
-                            :max="2000"
+                            :max="limits.fw2mcDelay.max"
                             :step="10"
                             :disabled="!loaded"
                         />
@@ -77,11 +93,38 @@
                             orientation="vertical"
                             class="w-24"
                             :min="0"
-                            :max="3000"
+                            :max="limits.fw2mcTilt.max"
                             :step="10"
                             :disabled="!loaded"
                         />
                     </SettingRow>
+                </UiBox>
+
+                <!-- M3 tail motor (tricopter hover) -->
+                <UiBox :title="$t('transitionTuningTailSection')" type="neutral">
+                    <UiBox type="warning" class="mb-2">
+                        <p class="text-sm whitespace-pre-line">{{ $t("transitionTuningTailWarning") }}</p>
+                    </UiBox>
+                    <p v-if="!tailSupported" class="text-sm text-dimmed">
+                        {{ $t("transitionTuningOptionUnsupported") }}
+                    </p>
+                    <template v-else>
+                        <SettingRow v-for="row in tailRows" :key="row.key" :label="$t(row.label)" :help="$t(row.help)">
+                            <UInputNumber
+                                v-model="params[row.key]"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits[row.key].min"
+                                :max="limits[row.key].max"
+                                :step="row.step"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                        <p v-if="tailRangeInvalid" class="text-sm text-error">
+                            {{ $t("transitionTuningTailRangeInvalid") }}
+                        </p>
+                    </template>
                 </UiBox>
             </div>
 
@@ -92,7 +135,7 @@
                     variant="soft"
                     @click="refresh"
                 />
-                <UButton :label="$t('save')" :disabled="!dirty || saving" @click="save" />
+                <UButton :label="$t('save')" :disabled="!dirty || saving || tailRangeInvalid" @click="save" />
             </div>
         </div>
     </BaseTab>
@@ -122,14 +165,39 @@ const loaded = ref(false);
 const saving = ref(false);
 const loadError = ref("");
 const params = reactive({ ...TRANSITION_DEFAULTS });
+const supportedKeys = ref(new Set());
 const baseline = ref("");
 let mounted = true;
 
-function snapshotParams() {
-    baseline.value = JSON.stringify({ ...params });
+const limits = Object.fromEntries(TRANSITION_SETTINGS.map(({ key, min, max }) => [key, { min, max }]));
+const tailRows = [
+    { key: "tailFf", label: "transitionTuningTailFf", help: "transitionTuningTailFfHelp", step: 1 },
+    { key: "tailIdle", label: "transitionTuningTailIdle", help: "transitionTuningTailIdleHelp", step: 1 },
+    { key: "tailMax", label: "transitionTuningTailMax", help: "transitionTuningTailMaxHelp", step: 1 },
+    { key: "levelPitch", label: "transitionTuningTailPitch", help: "transitionTuningTailPitchHelp", step: 1 },
+];
+
+const tailSupported = computed(() =>
+    TRANSITION_SETTINGS.filter((s) => s.group === "tail").every((s) => supportedKeys.value.has(s.key)),
+);
+const tailRangeInvalid = computed(
+    () => supportedKeys.value.has("tailIdle") && supportedKeys.value.has("tailMax") && params.tailIdle > params.tailMax,
+);
+
+/** Only settings the connected firmware exposes take part in dirty/save. */
+function supportedSnapshot() {
+    const out = {};
+    for (const key of supportedKeys.value) {
+        out[key] = params[key];
+    }
+    return JSON.stringify(out);
 }
 
-const dirty = computed(() => loaded.value && baseline.value !== "" && baseline.value !== JSON.stringify({ ...params }));
+function snapshotParams() {
+    baseline.value = supportedSnapshot();
+}
+
+const dirty = computed(() => loaded.value && baseline.value !== "" && baseline.value !== supportedSnapshot());
 
 async function loadData() {
     loading.value = true;
@@ -137,12 +205,15 @@ async function loadData() {
     loaded.value = false;
     try {
         const replies = {};
-        for (const { name } of TRANSITION_SETTINGS) {
+        for (const { name, optional } of TRANSITION_SETTINGS) {
             const lines = await sendCli(`get ${name}`, { timeoutMs: CLI_TIMEOUT_MS });
             if (!mounted) {
                 return;
             }
             if (hasCliError(lines)) {
+                if (optional) {
+                    continue; // unsupported on this firmware: record as missing
+                }
                 throw new Error(`CLI reported an error reading ${name}`);
             }
             replies[name] = lines;
@@ -155,7 +226,8 @@ async function loadData() {
             return;
         }
 
-        Object.assign(params, parsed);
+        Object.assign(params, TRANSITION_DEFAULTS, parsed.params);
+        supportedKeys.value = parsed.supported;
         loaded.value = true;
         snapshotParams();
     } catch (error) {
@@ -187,7 +259,7 @@ async function save() {
     }
     saving.value = true;
     try {
-        for (const command of buildTransitionSetCommands(params)) {
+        for (const command of buildTransitionSetCommands(params, supportedKeys.value)) {
             const lines = await sendCli(command, { timeoutMs: CLI_TIMEOUT_MS });
             if (hasCliError(lines)) {
                 throw new Error(`CLI reported an error running "${command}"`);
