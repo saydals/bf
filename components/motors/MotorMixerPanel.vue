@@ -84,7 +84,7 @@
                                     </span>
                                 </span>
                                 <span v-else-if="isY3VtolTailMotor(idx)" class="text-[11px] text-orange-500">
-                                    독립 제어 (Transition 탭)
+                                    독립 제어 (Y3VTOL 탭)
                                     <span v-if="cliMixerState.resourcesLoaded" class="text-muted">
                                         ({{ resourceLabel(idx) }})
                                     </span>
@@ -161,7 +161,7 @@
 
             <div v-if="isY3VtolTriMode" class="text-[11px] text-orange-500">
                 Y3 VTOL 트리콥터: Motor 3 (CLI 2)는 <code>mmix</code>와 무관하게 펌웨어에서 독립 제어됩니다. 설정은
-                <strong>Transition</strong> 탭(<code>vtol_tail_*</code>)에서 조정하세요.
+                <strong>Y3VTOL</strong> 탭(<code>vtol_tail_*</code>)에서 조정하세요.
             </div>
 
             <div class="text-[11px] text-muted">
