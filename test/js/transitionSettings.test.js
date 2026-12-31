@@ -9,31 +9,61 @@ import {
     hasCliError,
 } from "../../src/js/transitionSettings.js";
 
-describe("transition settings (PG_VTOL_CONFIG CLI entries)", () => {
-    it("matches the firmware setting names and ranges", () => {
-        expect(TRANSITION_SETTINGS).toEqual([
-            { key: "mc2fwDelay", name: "vtol_mc2fw_delay_ms", min: 0, max: 2000 },
-            { key: "fw2mcDelay", name: "vtol_fw2mc_delay_ms", min: 0, max: 2000 },
-            { key: "mc2fwTilt", name: "vtol_mc2fw_tilt_ms", min: 0, max: 3000 },
-            { key: "fw2mcTilt", name: "vtol_fw2mc_tilt_ms", min: 0, max: 3000 },
-            { key: "mc2fwMotorDelay", name: "vtol_mc2fw_motor_delay_ms", min: 0, max: 5000 },
+describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)", () => {
+    const required = [
+        "vtol_mc2fw_delay_ms",
+        "vtol_fw2mc_delay_ms",
+        "vtol_mc2fw_tilt_ms",
+        "vtol_fw2mc_tilt_ms",
+        "vtol_mc2fw_motor_delay_ms",
+    ];
+    const reply = (name, value) => [`${name} = ${value} 0 9999`];
+    const requiredReplies = () => Object.fromEntries(required.map((name, i) => [name, reply(name, i * 100)]));
+
+    it("matches the firmware setting names, ranges and defaults", () => {
+        expect(
+            TRANSITION_SETTINGS.map(({ key, name, min, max, group, optional, defaultValue }) => [
+                key,
+                name,
+                min,
+                max,
+                group,
+                optional,
+                defaultValue,
+            ]),
+        ).toEqual([
+            ["mc2fwDelay", "vtol_mc2fw_delay_ms", 0, 2000, "transition", false, 0],
+            ["fw2mcDelay", "vtol_fw2mc_delay_ms", 0, 2000, "transition", false, 0],
+            ["mc2fwTilt", "vtol_mc2fw_tilt_ms", 0, 3000, "transition", false, 0],
+            ["fw2mcTilt", "vtol_fw2mc_tilt_ms", 0, 3000, "transition", false, 0],
+            ["mc2fwMotorDelay", "vtol_mc2fw_motor_delay_ms", 0, 5000, "transition", false, 0],
+            ["mc2fwMotorFade", "vtol_mc2fw_motor_fade_ms", 0, 3000, "transition", true, 0],
+            ["tailFf", "vtol_tail_ff", 0, 100, "tail", true, 20],
+            ["tailIdle", "vtol_tail_idle", 0, 100, "tail", true, 6],
+            ["tailMax", "vtol_tail_max", 0, 100, "tail", true, 100],
+            ["levelPitch", "vtol_level_pitch", -200, 200, "tail", true, 0],
         ]);
-        expect(TRANSITION_DEFAULTS).toEqual({
+        expect(TRANSITION_DEFAULTS).toMatchObject({
             mc2fwDelay: 0,
-            fw2mcDelay: 0,
-            mc2fwTilt: 0,
-            fw2mcTilt: 0,
-            mc2fwMotorDelay: 0,
+            mc2fwMotorFade: 0,
+            tailFf: 20,
+            tailIdle: 6,
+            tailMax: 100,
+            levelPitch: 0,
         });
+    });
+
+    it("keeps every default inside min..max", () => {
+        for (const { min, max, defaultValue } of TRANSITION_SETTINGS) {
+            expect(defaultValue).toBeGreaterThanOrEqual(min);
+            expect(defaultValue).toBeLessThanOrEqual(max);
+        }
     });
 
     it("parses values from `get` CLI replies", () => {
         expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 250 0 2000"], "vtol_mc2fw_delay_ms")).toBe(250);
         expect(parseTransitionValue(["  vtol_fw2mc_tilt_ms = 3000 0 3000"], "vtol_fw2mc_tilt_ms")).toBe(3000);
-        expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 0 0 2000"], "vtol_mc2fw_delay_ms")).toBe(0);
-        expect(parseTransitionValue(["vtol_mc2fw_motor_delay_ms = 1500 0 5000"], "vtol_mc2fw_motor_delay_ms")).toBe(
-            1500,
-        );
+        expect(parseTransitionValue(["vtol_level_pitch = -35 -200 200"], "vtol_level_pitch")).toBe(-35);
     });
 
     it("returns null for missing settings (unsupported firmware)", () => {
@@ -44,33 +74,63 @@ describe("transition settings (PG_VTOL_CONFIG CLI entries)", () => {
         expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 5 0 2000"], "vtol_mc2fw_delay")).toBeNull();
     });
 
-    it("parses all five params or none", () => {
+    it("parses all settings when the firmware exposes them", () => {
         const replies = {
-            vtol_mc2fw_delay_ms: ["vtol_mc2fw_delay_ms = 100 0 2000"],
-            vtol_fw2mc_delay_ms: ["vtol_fw2mc_delay_ms = 200 0 2000"],
-            vtol_mc2fw_tilt_ms: ["vtol_mc2fw_tilt_ms = 500 0 3000"],
-            vtol_fw2mc_tilt_ms: ["vtol_fw2mc_tilt_ms = 0 0 3000"],
-            vtol_mc2fw_motor_delay_ms: ["vtol_mc2fw_motor_delay_ms = 1500 0 5000"],
+            ...requiredReplies(),
+            vtol_mc2fw_motor_fade_ms: reply("vtol_mc2fw_motor_fade_ms", 800),
+            vtol_tail_ff: reply("vtol_tail_ff", 25),
+            vtol_tail_idle: reply("vtol_tail_idle", 5),
+            vtol_tail_max: reply("vtol_tail_max", 90),
+            vtol_level_pitch: reply("vtol_level_pitch", -10),
         };
-        expect(parseTransitionParams(replies)).toEqual({
+        const parsed = parseTransitionParams(replies);
+        expect(parsed.params).toMatchObject({
+            mc2fwMotorFade: 800,
+            tailFf: 25,
+            tailIdle: 5,
+            tailMax: 90,
+            levelPitch: -10,
+        });
+        expect(parsed.supported.size).toBe(TRANSITION_SETTINGS.length);
+    });
+
+    it("parses with only the required settings when optional ones are missing", () => {
+        const parsed = parseTransitionParams({ ...requiredReplies(), vtol_tail_ff: ["###ERROR IN get: INVALID NAME"] });
+        expect([...parsed.supported].sort()).toEqual([
+            "fw2mcDelay",
+            "fw2mcTilt",
+            "mc2fwDelay",
+            "mc2fwMotorDelay",
+            "mc2fwTilt",
+        ]);
+        expect(parsed.params).toEqual({
+            mc2fwDelay: 0,
+            fw2mcDelay: 100,
+            mc2fwTilt: 200,
+            fw2mcTilt: 300,
+            mc2fwMotorDelay: 400,
+        });
+    });
+
+    it("returns null when a required setting is missing", () => {
+        expect(parseTransitionParams({ ...requiredReplies(), vtol_fw2mc_tilt_ms: ["###ERROR"] })).toBeNull();
+    });
+
+    it("builds CLI set commands in setting order, skipping unsupported keys", () => {
+        const params = {
             mc2fwDelay: 100,
             fw2mcDelay: 200,
             mc2fwTilt: 500,
             fw2mcTilt: 0,
             mc2fwMotorDelay: 1500,
-        });
-        expect(parseTransitionParams({ ...replies, vtol_fw2mc_tilt_ms: ["###ERROR"] })).toBeNull();
-    });
-
-    it("builds CLI set commands in setting order", () => {
+            mc2fwMotorFade: 800,
+            tailFf: 20,
+        };
         expect(
-            buildTransitionSetCommands({
-                mc2fwDelay: 100,
-                fw2mcDelay: 200,
-                mc2fwTilt: 500,
-                fw2mcTilt: 0,
-                mc2fwMotorDelay: 1500,
-            }),
+            buildTransitionSetCommands(
+                params,
+                new Set(["mc2fwDelay", "fw2mcDelay", "mc2fwTilt", "fw2mcTilt", "mc2fwMotorDelay"]),
+            ),
         ).toEqual([
             "set vtol_mc2fw_delay_ms = 100",
             "set vtol_fw2mc_delay_ms = 200",
@@ -78,6 +138,8 @@ describe("transition settings (PG_VTOL_CONFIG CLI entries)", () => {
             "set vtol_fw2mc_tilt_ms = 0",
             "set vtol_mc2fw_motor_delay_ms = 1500",
         ]);
+        const all = buildTransitionSetCommands(params, new Set(["mc2fwMotorFade", "tailFf"]));
+        expect(all).toEqual(["set vtol_mc2fw_motor_fade_ms = 800", "set vtol_tail_ff = 20"]);
     });
 
     it("detects CLI error lines", () => {

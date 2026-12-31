@@ -357,7 +357,18 @@ const VirtualFC = {
                 };
             });
             this._y3RescueSettings = createDefaultY3RescueSettings();
-            this._virtualCliValues = {};
+            this._virtualCliValues = {
+                vtol_mc2fw_delay_ms: "0",
+                vtol_fw2mc_delay_ms: "0",
+                vtol_mc2fw_tilt_ms: "0",
+                vtol_fw2mc_tilt_ms: "0",
+                vtol_mc2fw_motor_delay_ms: "0",
+                vtol_mc2fw_motor_fade_ms: "0",
+                vtol_tail_ff: "20",
+                vtol_tail_idle: "6",
+                vtol_tail_max: "100",
+                vtol_level_pitch: "0",
+            };
         }
     },
 
