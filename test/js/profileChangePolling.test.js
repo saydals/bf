@@ -72,7 +72,14 @@ describe("useProfileChangePolling", () => {
             poll();
         }
         expect(request).toHaveBeenCalledWith(MSPCodes.MSP_MIXER_CONFIG);
-        expect(setMixer.mock.calls).toEqual([[14], [1], [14]]);
+        expect(setMixer.mock.calls).toEqual([
+            [14, 0],
+            [14, 0],
+            [1, 3],
+            [1, 3],
+            [14, 0],
+            [14, 0],
+        ]);
         scope.stop();
         fcStore.config.profile = 3;
         await lastStatusCallback({ crcError: false });

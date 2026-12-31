@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const source = readFileSync("src/components/tabs/AutopilotRescueTab.vue", "utf8");
-const groups = source.slice(source.indexOf("const gpsGroups ="), source.indexOf("function setGpsParam"));
+const groups = source.slice(source.indexOf("const gpsGroups ="), source.indexOf("const axisSections ="));
 const cli = source.slice(source.indexOf("const CLI_GPS_FIELDS ="), source.indexOf("const MSP_GPS_KEYS ="));
 
 describe("autopilot Rescue controls", () => {
     it("exposes only GPS settings consumed by autopilot flight control and arming", () => {
-        const keys = [...groups.matchAll(/(?:num\("|key: ")(\w+)"/g)].map((match) => match[1]);
+        const keys = [...groups.matchAll(/(?:num\(\s*"|key:\s*")(\w+)"/g)].map((match) => match[1]);
         expect(keys.sort()).toEqual(
             [
                 "minSats",
@@ -42,7 +42,7 @@ describe("autopilot Rescue controls", () => {
     });
 
     it("keeps the Profile 3 landing altitude and the compact two-column layout", () => {
-        expect(source).toContain('v-model="params.landingAlt"');
+        expect(source).toContain('key: "landingAlt"');
         expect(source).toContain("grid-cols-1 xl:grid-cols-2");
     });
 });

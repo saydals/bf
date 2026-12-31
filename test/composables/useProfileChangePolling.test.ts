@@ -10,11 +10,14 @@ import { useAircraftModelSync } from "@/composables/useProfileChangePolling";
 
 describe("useAircraftModelSync", () => {
     const originalVirtualMode = CONFIGURATOR.virtualMode;
-    const originalProfile = FC.CONFIG.profile;
-    const originalMixer = FC.MIXER_CONFIG.mixer;
+    let originalProfile: number;
+    let originalMixer: number;
 
     beforeEach(() => {
         setActivePinia(createPinia());
+        FC.resetState();
+        originalProfile = FC.CONFIG.profile;
+        originalMixer = FC.MIXER_CONFIG.mixer;
         CONFIGURATOR.virtualMode = false;
         FC.CONFIG.profile = 0;
         FC.MIXER_CONFIG.mixer = 14;

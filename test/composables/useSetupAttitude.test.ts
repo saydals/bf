@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from "pinia";
 import { effectScope, nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import FC from "@/js/fc";
 import { useSetupAttitude } from "@/composables/useSetupAttitude";
 import { useConnectionStore } from "@/stores/connection";
 import { useFlightControllerStore } from "@/stores/fc";
@@ -9,6 +10,7 @@ describe("Setup attitude preview", () => {
     let scope: ReturnType<typeof effectScope>;
     beforeEach(() => {
         setActivePinia(createPinia());
+        FC.resetState();
         scope = effectScope();
     });
 
