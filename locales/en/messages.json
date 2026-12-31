@@ -10580,5 +10580,8 @@
     },
     "pidTuningProfileSelectionSaveError": {
         "message": "Failed to save profile selection"
+    },
+    "pidTuningSaveError": {
+        "message": "Failed to save PID/Rate tuning"
     }
 }

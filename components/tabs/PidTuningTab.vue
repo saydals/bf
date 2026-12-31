@@ -553,8 +553,10 @@ async function save() {
         storeOriginalValues();
         savedPidProfile.value = FC.CONFIG.profile;
         savedRateProfile.value = FC.CONFIG.rateProfile ?? 0;
+        gui_log(t("pidTuningEepromSaved"));
     } catch (e) {
         console.error("[PidTuning] Save failed:", e);
+        gui_log(t("pidTuningSaveError"));
     } finally {
         saving.value = false;
     }

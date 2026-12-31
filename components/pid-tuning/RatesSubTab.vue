@@ -393,6 +393,7 @@ const ratesType = computed({
                 confirm: () => {
                     dialog.close();
                     FC.RC_TUNING.rates_type = value;
+                    setDefaultsForRatesType(value);
                     emit("change");
                 },
                 cancel: () => {
@@ -1839,13 +1840,6 @@ const setDefaultsForRatesType = (type) => {
             break;
     }
 };
-
-// Watch for rates type changes and set default values (only on an actual user change, not on initial mount)
-watch(ratesType, (newType, oldType) => {
-    if (oldType !== undefined && newType !== oldType) {
-        setDefaultsForRatesType(newType);
-    }
-});
 
 onUnmounted(() => {
     // Stop rendering immediately
