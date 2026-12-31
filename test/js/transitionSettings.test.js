@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import enMessages from "../../locales/en/messages.json";
+import koMessages from "../../locales/ko/messages.json";
 import { sidebarItems } from "../../src/components/sidebar/sidebar_items.js";
 import {
     TRANSITION_SETTINGS,
@@ -148,7 +150,7 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)
         expect(hasCliError(undefined)).toBe(false);
     });
 
-    it("places the Transition tab immediately below Rescue Tuning with a Lucide plane icon", () => {
+    it("places the Y3VTOL tab immediately below Rescue Tuning with a Lucide plane icon", () => {
         const keys = sidebarItems.map((item) => item.key);
         expect(keys.indexOf("transition_tuning")).toBe(keys.indexOf("rescue_tuning") + 1);
         expect(sidebarItems.find((item) => item.key === "transition_tuning")).toMatchObject({
@@ -156,5 +158,19 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)
             i18n: "tabTransitionTuning",
             icon: "i-lucide-plane-takeoff",
         });
+    });
+
+    it("labels the tab Y3VTOL in English and Korean, with every page string translated to Korean", () => {
+        // Tab name is a proper name: identical in both locales.
+        expect(enMessages.tabTransitionTuning.message).toBe("Y3VTOL");
+        expect(koMessages.tabTransitionTuning.message).toBe("Y3VTOL");
+        // Korean system locale must not fall back to English for any page string.
+        const pageKeys = Object.keys(enMessages).filter(
+            (key) => key === "tabTransitionTuning" || key.startsWith("transitionTuning"),
+        );
+        expect(pageKeys.length).toBeGreaterThan(0);
+        for (const key of pageKeys) {
+            expect(koMessages[key]?.message, key).toBeTruthy();
+        }
     });
 });

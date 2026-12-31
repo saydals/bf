@@ -10023,7 +10023,7 @@
     "message": "비행기 모드에서는 사용하는 것이 좋습니다."
   },
   "tabTransitionTuning": {
-    "message": "전환"
+    "message": "Y3VTOL"
   },
   "transitionTuningLoading": {
     "message": "VTOL 전환 설정 로딩 중…"
@@ -10044,7 +10044,7 @@
     "message": "틸트 서보 전환 타이밍 (Y3 VTOL)"
   },
   "transitionTuningNotice": {
-    "message": "이 설정은 기체 타입 자체가 바뀔 때만 적용됩니다: 트라이콥터 (PID 프로파일 4-6) ↔ 비행기 (PID 프로파일 1-3). 같은 기체 타입 안에서 프로파일을 바꾸는 경우에는 적용되지 않습니다.\n\n타입이 바뀌면 틸트 서보(서보 1-2)는 먼저 아래의 지연 시간 동안 이전 위치를 유지한 뒤, 틸트 이동 시간에 걸쳐 새 위치로 선형 이동합니다. 모터/믹서 전환 자체는 지연되지 않습니다 — 틸트 서보의 목표 위치만 유지하고 보간할 뿐입니다.\n\n값은 CLI를 통해 펌웨어에서 읽고 펌웨어에 씁니다. 저장하면 EEPROM에 기록되고 비행 컨트롤러가 재부팅됩니다."
+    "message": "이 설정은 기체 타입 자체가 바뀔 때만 적용됩니다: 트라이콥터 (PID 프로파일 4-6) ↔ 비행기 (PID 프로파일 1-3). 같은 기체 타입 안에서 프로파일을 바꾸는 경우에는 적용되지 않습니다.\n\n타입이 바뀌면 틸트 서보(서보 1-2)는 먼저 아래의 지연 시간 동안 이전 위치를 유지한 뒤, 틸트 이동 시간에 걸쳐 새 위치로 선형 이동합니다. 모터/믹서 전환 자체는 지연되지 않습니다 — 틸트 서보의 목표 위치만 유지하고 보간할 뿐입니다.\n\nM3 hold 시간이 끝난 뒤에는 M3가 갑자기 멈추지 않고 fade-out 시간 동안 부드럽게 감속합니다.\n\n값은 CLI를 통해 펌웨어에서 읽고 펌웨어에 씁니다. 저장하면 EEPROM에 기록되고 비행 컨트롤러가 재부팅됩니다."
   },
   "transitionTuningMc2fwSection": {
     "message": "트라이콥터 → 비행기 (MC → FW)"
@@ -10066,6 +10066,48 @@
   },
   "transitionTuningMc2fwMotorDelayHelp": {
     "message": "트라이콥터에서 비행기로 전환한 뒤, 후방 M3 테일 모터가 완전히 멈추기까지 피치 안정화를 계속 제공하는 시간입니다(0–5000 ms).\n\nCLI 설정: vtol_mc2fw_motor_delay_ms. 0이면 비행기 모드에 진입하는 즉시 M3가 멈춥니다. 전진 속도가 충분히 생겨 엘리베이터로 제어할 수 있을 때까지의 전환 구간을 메우도록 설정하세요."
+  },
+  "transitionTuningMc2fwMotorFade": {
+    "message": "M3 테일 모터 fade-out (ms)"
+  },
+  "transitionTuningMc2fwMotorFadeHelp": {
+    "message": "위의 M3 hold 시간이 끝난 뒤, M3 output이 끊기듯 멈추지 않고 smoothstep으로 부드럽게 0까지 줄어드는 시간입니다(0–3000 ms).\n\nCLI 설정: vtol_mc2fw_motor_fade_ms. 0이면 hold 시간이 끝나는 즉시 M3가 멈춥니다(이전 동작). 비행 전에 props를 제거하고 bench에서 확인하세요."
+  },
+  "transitionTuningTailSection": {
+    "message": "M3 테일 모터 (tricopter hover)"
+  },
+  "transitionTuningTailWarning": {
+    "message": "이 값들을 바꾸기 전에 props를 제거하고 bench에서 확인하세요. tricopter hover 안정성에 직접 영향을 줍니다.\n\nTricopter 모드에서 M3는 일반적인 motor mixer(mmix)가 아니라 독립적으로 제어됩니다: tail feed-forward(vtol_tail_ff) × throttle + Pitch PID, 그리고 idle~max 사이로 clamp 됩니다."
+  },
+  "transitionTuningOptionUnsupported": {
+    "message": "이 펌웨어에서는 M3 테일 모터 설정(vtol_tail_ff, vtol_tail_idle, vtol_tail_max, vtol_level_pitch)을 사용할 수 없습니다."
+  },
+  "transitionTuningTailRangeInvalid": {
+    "message": "M3 idle이 M3 max보다 클 수 없습니다. 값을 수정해야 저장이 가능합니다."
+  },
+  "transitionTuningTailFf": {
+    "message": "M3 throttle feed-forward (%)"
+  },
+  "transitionTuningTailFfHelp": {
+    "message": "Tricopter 모드에서 throttle 중 M3로 직접 공급되는 비율입니다(0–100 %, K_ff).\n\nCLI 설정: vtol_tail_ff. Steady hover에서 평균 Pitch I-term이 0 근처가 되도록 조정하세요."
+  },
+  "transitionTuningTailIdle": {
+    "message": "M3 hover idle (%)"
+  },
+  "transitionTuningTailIdleHelp": {
+    "message": "Tricopter 모드로 hover하는 동안 M3 output의 최소값입니다(0–100 %).\n\nCLI 설정: vtol_tail_idle. M3 max를 초과할 수 없습니다."
+  },
+  "transitionTuningTailMax": {
+    "message": "M3 max output (%)"
+  },
+  "transitionTuningTailMaxHelp": {
+    "message": "Tricopter 모드에서 M3 output의 상한입니다(0–100 %).\n\nCLI 설정: vtol_tail_max."
+  },
+  "transitionTuningTailPitch": {
+    "message": "Level pitch offset (0.1°)"
+  },
+  "transitionTuningTailPitchHelp": {
+    "message": "Angle/Horizon 모드에서 tricopter 기체의 목표 pitch offset입니다. Raw 정수를 0.1° 단위로 입력합니다(−200~200, 즉 ±20°).\n\nCLI 설정: vtol_level_pitch. 0 = 기체 수평(level)."
   },
   "transitionTuningFw2mcSection": {
     "message": "비행기 → 트라이콥터 (FW → MC)"
