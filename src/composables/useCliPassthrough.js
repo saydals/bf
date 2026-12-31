@@ -66,8 +66,8 @@ export function getBuiltinMotorMixerRules(mixerMode, isY3Vtol) {
         case 1: // MIXER_TRI
             if (isY3Vtol) {
                 return [
-                    { index: 0, throttle: 1, roll: -1, pitch: -0.667, yaw: 0 },
-                    { index: 1, throttle: 1, roll: 1, pitch: -0.667, yaw: 0 },
+                    { index: 0, throttle: 1, roll: -1, pitch: 0, yaw: 0 },
+                    { index: 1, throttle: 1, roll: 1, pitch: 0, yaw: 0 },
                     { index: 2, throttle: 1, roll: 0, pitch: 1.333, yaw: 0 },
                 ];
             }
