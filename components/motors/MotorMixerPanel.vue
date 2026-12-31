@@ -83,6 +83,12 @@
                                         ({{ resourceLabel(idx) }})
                                     </span>
                                 </span>
+                                <span v-else-if="isY3VtolTailMotor(idx)" class="text-[11px] text-orange-500">
+                                    독립 제어 (Transition 탭)
+                                    <span v-if="cliMixerState.resourcesLoaded" class="text-muted">
+                                        ({{ resourceLabel(idx) }})
+                                    </span>
+                                </span>
                                 <span v-else-if="row.throttle === 0" class="text-[11px] text-muted">
                                     none (미할당)
                                     <span v-if="cliMixerState.resourcesLoaded">({{ resourceLabel(idx) }})</span>
@@ -151,6 +157,11 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <div v-if="isY3VtolTriMode" class="text-[11px] text-orange-500">
+                Y3 VTOL 트리콥터: Motor 3 (CLI 2)는 <code>mmix</code>와 무관하게 펌웨어에서 독립 제어됩니다. 설정은
+                <strong>Transition</strong> 탭(<code>vtol_tail_*</code>)에서 조정하세요.
             </div>
 
             <div class="text-[11px] text-muted">
@@ -243,9 +254,14 @@ const resourceLabel = (index0Based) => {
     return cliMixerState.motorResources[index0Based + 1] ?? "NONE";
 };
 
+const isY3VtolTriMode = computed(() => cliMixerState.isY3Vtol && (props.mixerMode === 1 || props.mixerMode === 25));
+
+const isY3VtolTailMotor = (index0Based) => isY3VtolTriMode.value && index0Based === 2;
+
 const isMotorLocked = (index0Based) => index0Based < lockedMotorCount.value;
 
-const isRowDisabled = (index0Based) => !hasPin(index0Based) || isMotorLocked(index0Based);
+const isRowDisabled = (index0Based) =>
+    !hasPin(index0Based) || isMotorLocked(index0Based) || isY3VtolTailMotor(index0Based);
 
 const hasChanges = computed(() => JSON.stringify(rows) !== originalSnapshot.value);
 
