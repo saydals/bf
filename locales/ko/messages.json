@@ -3226,6 +3226,9 @@
   "servosLiveMode": {
     "message": "실시간 모드 사용"
   },
+  "servosFixedTest": {
+    "message": "고정 테스트"
+  },
   "servosButtonSave": {
     "message": "저장"
   },

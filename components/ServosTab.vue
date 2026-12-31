@@ -133,6 +133,24 @@
                                     />
                                 </div>
 
+                                <div class="shrink-0">
+                                    <div class="text-[10px] font-bold text-muted mb-0.5">
+                                        {{ $t("servosFixedTest") }}
+                                    </div>
+                                    <div class="flex gap-1">
+                                        <UButton
+                                            v-for="position in SERVO_FIXED_POSITIONS"
+                                            :key="position.key"
+                                            size="xs"
+                                            :label="$t(position.labelKey)"
+                                            :color="fixedServoTests[index] === position.key ? 'primary' : 'neutral'"
+                                            :variant="fixedServoTests[index] === position.key ? 'solid' : 'soft'"
+                                            :disabled="isServoDisabled(index)"
+                                            @click="toggleFixedServoTest(index, position.key)"
+                                        />
+                                    </div>
+                                </div>
+
                                 <div class="ml-auto">
                                     <UButton
                                         v-if="servoState(index) === 'addable'"
@@ -321,6 +339,7 @@ import { gui_log } from "@/js/gui_log";
 import { i18n } from "@/js/localization";
 import { useInterval } from "@/composables/useInterval";
 import { useTimeout } from "@/composables/useTimeout";
+import { SERVO_FIXED_POSITIONS, applyFixedServoTestToggle, resolveServoLiveConfig } from "@/js/servoFixedTest";
 import { useCliPassthrough, getBuiltinServoMixerRules } from "@/composables/useCliPassthrough";
 import { useProfileChangePolling } from "@/composables/useProfileChangePolling";
 
@@ -354,6 +373,9 @@ const { cliMixerState, readMixerAndResources, isServoResourceAvailable } = useCl
 const isSupported = ref(false);
 const liveMode = ref(false);
 const servoConfigs = reactive([]);
+// Per-servo fixed-output test: null, or "min" | "middle" | "max" while pinned.
+const fixedServoTests = reactive(Array.from({ length: MAX_SUPPORTED_SERVOS }, () => null));
+const anyServoFixed = computed(() => fixedServoTests.some(Boolean));
 const servoRules = reactive([]);
 const servoData = reactive([]);
 const originalConfigs = ref("");
@@ -475,15 +497,37 @@ function getBarOpacity(value) {
     return alpha.toFixed(2);
 }
 
+function sendLiveServoConfigurations() {
+    addTimeout("servos_update", () => updateServos(false), 10);
+}
+
+/**
+ * Toggle a servo's fixed-output test position and apply it live:
+ * pressing the active button releases it, pressing another replaces it.
+ */
+function toggleFixedServoTest(index, position) {
+    const next = applyFixedServoTestToggle(fixedServoTests, index, position);
+    next.forEach((value, i) => {
+        fixedServoTests[i] = value;
+    });
+    sendLiveServoConfigurations();
+}
+
 function onServoChange() {
-    if (liveMode.value) {
-        addTimeout("servos_update", () => updateServos(false), 10);
+    if (liveMode.value || anyServoFixed.value) {
+        sendLiveServoConfigurations();
     }
 }
 
 function updateServos(saveToEeprom) {
     const SERVO_MIN = 500;
     const SERVO_MAX = 2500;
+
+    // A save must never persist a fixed test (min = middle = max): release
+    // every test first so the written values are the real servo settings.
+    if (saveToEeprom) {
+        fixedServoTests.fill(null);
+    }
 
     for (let i = 0; i < servoConfigs.length; i++) {
         const src = servoConfigs[i];
@@ -493,9 +537,12 @@ function updateServos(saveToEeprom) {
         const middle = Math.min(Math.max(src.middle ?? SERVO_MIN, SERVO_MIN), SERVO_MAX);
         const max = Math.min(Math.max(src.max ?? SERVO_MAX, SERVO_MIN), SERVO_MAX);
 
-        cfg.min = min;
-        cfg.middle = middle;
-        cfg.max = max;
+        // Live only (src keeps the real values for the inputs/release):
+        // a fixed test collapses min/middle/max to the pinned value.
+        const live = resolveServoLiveConfig({ min, middle, max }, fixedServoTests[i]);
+        cfg.min = live.min;
+        cfg.middle = live.middle;
+        cfg.max = live.max;
         cfg.rate = src.rate;
         cfg.indexOfChannelToForward = src.indexOfChannelToForward ?? 255;
 
@@ -578,6 +625,11 @@ async function loadServoData() {
 }
 
 function syncServoStateFromFc() {
+    // While a fixed test is active the FC holds min = middle = max = pinned
+    // value, so preserve those servos' UI configs across the re-sync;
+    // otherwise releasing the test would restore the pinned value.
+    const preservedFixedConfigs = servoConfigs.map((cfg, i) => (fixedServoTests[i] ? { ...cfg } : null));
+
     activatedServos.clear();
     servoConfigs.length = 0;
     for (let i = 0; i < MAX_SUPPORTED_SERVOS; i++) {
@@ -591,6 +643,12 @@ function syncServoStateFromFc() {
             });
         }
     }
+
+    preservedFixedConfigs.forEach((cfg, i) => {
+        if (cfg && servoConfigs[i]) {
+            Object.assign(servoConfigs[i], cfg);
+        }
+    });
 
     servoRules.length = 0;
     const customRules = [];
@@ -630,6 +688,12 @@ function syncServoStateFromFc() {
 
     originalConfigs.value = JSON.stringify(servoConfigs);
     originalRules.value = serializeRules(servoRules);
+
+    // The re-sync overwrote the FC-side pinned values with the synced ones:
+    // re-apply any still-active fixed tests.
+    if (anyServoFixed.value) {
+        sendLiveServoConfigurations();
+    }
 }
 
 // Re-sync built-in servo defaults once y3vtol detection finishes if user has not edited rules yet.
@@ -705,6 +769,11 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    // Leaving the tab must not leave a servo pinned on the FC.
+    if (anyServoFixed.value) {
+        fixedServoTests.fill(null);
+        updateServos(false);
+    }
     profilePolling.stop();
 });
 </script>
