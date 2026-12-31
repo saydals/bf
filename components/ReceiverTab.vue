@@ -1200,7 +1200,7 @@ async function saveConfig(withReboot = false) {
 // Model preview
 function initModelPreview() {
     if (!modelPreviewContainer.value || !modelCanvas.value) return;
-    model = new Model(modelPreviewContainer.value, modelCanvas.value, { scale: 1.7 });
+    model = new Model(modelPreviewContainer.value, modelCanvas.value, { scale: 1.19 });
     rateCurve = new RateCurve(false);
     currentRates = rateCurve.getCurrentRates();
     window.addEventListener("resize", handleModelResize);
