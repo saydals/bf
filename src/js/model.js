@@ -115,9 +115,10 @@ function getContentBoxSize(element) {
 }
 
 // 3D model
-const Model = function (wrapper, canvas) {
+const Model = function (wrapper, canvas, options = {}) {
     // Configure model detail level (1-10, where 1 is lowest detail and 10 is highest)
     this.detailTolerance = 10; // Default value, can be modified
+    this._modelScale = MODEL_SCALE * (options.scale ?? 1);
 
     this.useWebGLRenderer = this.canUseWebGLRenderer();
 
@@ -494,7 +495,8 @@ Model.prototype.loadGLTF = function (model_file, callback) {
                 pivot.add(gltf.scene);
                 model = pivot;
             }
-            model.scale.set(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
+            const scale = this._modelScale ?? MODEL_SCALE;
+            model.scale.set(scale, scale, scale);
             callback(model, gltf);
         },
         (progress) => {
@@ -527,7 +529,8 @@ Model.prototype.optimizeGeometry = function (geometry) {
 
 Model.prototype.createModel = function (geometry, materials) {
     const model = new THREE.Mesh(geometry, materials);
-    model.scale.set(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
+    const scale = this._modelScale ?? MODEL_SCALE;
+    model.scale.set(scale, scale, scale);
     return model;
 };
 
