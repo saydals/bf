@@ -46,8 +46,11 @@
                                         <span class="text-[10px] font-normal text-muted">(CLI {{ index }})</span>
                                     </div>
                                     <div class="text-[10px] text-muted">
-                                        <span v-if="isServoDisabled(index)"
-                                            >FC 핀 없음 ({{ servoPinLabel(index) }})</span
+                                        <span v-if="servoState(index) === 'none'"
+                                            >하드웨어 없음 ({{ servoPinLabel(index) }})</span
+                                        >
+                                        <span v-else-if="servoState(index) === 'addable'"
+                                            >미사용 · 핀: {{ servoPinLabel(index) }}</span
                                         >
                                         <span v-else-if="cliMixerState.resourcesLoaded"
                                             >핀: {{ servoPinLabel(index) }}</span
@@ -132,11 +135,21 @@
 
                                 <div class="ml-auto">
                                     <UButton
+                                        v-if="servoState(index) === 'addable'"
+                                        size="xs"
+                                        variant="soft"
+                                        color="primary"
+                                        icon="i-lucide-plus"
+                                        label="서보 추가"
+                                        @click="activateServo(index)"
+                                    />
+                                    <UButton
+                                        v-else-if="servoState(index) === 'used'"
                                         size="xs"
                                         variant="soft"
                                         icon="i-lucide-plus"
                                         label="규칙 추가"
-                                        :disabled="isServoDisabled(index) || totalRuleCount >= MAX_SERVO_RULES"
+                                        :disabled="totalRuleCount >= MAX_SERVO_RULES"
                                         @click="addRule(index)"
                                     />
                                 </div>
@@ -390,8 +403,30 @@ const configHasChanged = computed(
     () => originalConfigs.value !== JSON.stringify(servoConfigs) || originalRules.value !== serializeRules(servoRules),
 );
 
+// Servos the user explicitly enabled via "서보 추가" (no smix rule yet).
+const activatedServos = reactive(new Set());
+
+/**
+ * "used": has smix rules (or user activated it) / "addable": pin assigned but no rules / "none": no hardware.
+ */
+function servoState(index0Based) {
+    if (getRulesForServo(index0Based).length > 0) {
+        return "used";
+    }
+    if (!isServoResourceAvailable(index0Based + 1)) {
+        return "none";
+    }
+    return activatedServos.has(index0Based) ? "used" : "addable";
+}
+
 function isServoDisabled(index0Based) {
-    return !isServoResourceAvailable(index0Based + 1);
+    return servoState(index0Based) !== "used";
+}
+
+function activateServo(index0Based) {
+    if (servoState(index0Based) === "addable") {
+        activatedServos.add(index0Based);
+    }
 }
 
 function servoPinLabel(index0Based) {
@@ -543,6 +578,7 @@ async function loadServoData() {
 }
 
 function syncServoStateFromFc() {
+    activatedServos.clear();
     servoConfigs.length = 0;
     for (let i = 0; i < MAX_SUPPORTED_SERVOS; i++) {
         if (FC.SERVO_CONFIG[i]) {
