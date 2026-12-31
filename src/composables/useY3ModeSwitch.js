@@ -16,6 +16,27 @@ export const Y3_TRICOPTER_PROFILE_INDEX = 3; // PID Profile 4
 // smooth y3vtol.glb transition animations on the 3D model viewers.
 const LIVE_SYNCED_TABS = new Set(["setup", "sensors", "receiver", "pid_tuning", "motors", "servos"]);
 
+// GUI.tab_switch_cleanup() -> MSP.callbacks_cleanup() silently drops pending MSP callbacks, so an
+// awaited MSP.promise() can stay pending forever (e.g. user changes tab mid-switch, or the FC is
+// busy in CLI mode). Without a guard `switching` would stay true and disable the toggle buttons.
+const MSP_STEP_TIMEOUT_MS = 3000;
+
+function mspStep(code, data) {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`MSP step ${code} timed out`)), MSP_STEP_TIMEOUT_MS);
+        MSP.promise(code, data).then(
+            (value) => {
+                clearTimeout(timer);
+                resolve(value);
+            },
+            (error) => {
+                clearTimeout(timer);
+                reject(error);
+            },
+        );
+    });
+}
+
 // Track the last aircraft mode we reloaded for so we don't double-reload
 // when switchToProfile() and the reactive watcher both observe the same transition.
 let syncedTricopterMode = null;
@@ -49,11 +70,11 @@ export function useY3ModeSwitch() {
         }
         switching.value = true;
         try {
-            await MSP.promise(MSPCodes.MSP_SELECT_SETTING, [targetProfile]);
+            await mspStep(MSPCodes.MSP_SELECT_SETTING, [targetProfile]);
             fcStore.config.profile = targetProfile;
-            await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
-            await MSP.promise(MSPCodes.MSP_MOTOR_CONFIG);
-            await MSP.promise(MSPCodes.MSP_EEPROM_WRITE);
+            await mspStep(MSPCodes.MSP_MIXER_CONFIG);
+            await mspStep(MSPCodes.MSP_MOTOR_CONFIG);
+            await mspStep(MSPCodes.MSP_EEPROM_WRITE);
 
             syncedTricopterMode = targetProfile >= Y3_TRICOPTER_PROFILE_INDEX;
 
@@ -74,7 +95,7 @@ export function useY3ModeSwitch() {
         }
         syncedTricopterMode = tricopterMode;
         try {
-            await MSP.promise(MSPCodes.MSP_MIXER_CONFIG);
+            await mspStep(MSPCodes.MSP_MIXER_CONFIG);
         } catch {
             // Best-effort mixer refresh before remounting the active tab
         }
