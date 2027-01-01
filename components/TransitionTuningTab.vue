@@ -126,6 +126,46 @@
                         </p>
                     </template>
                 </UiBox>
+
+                <!-- Servos (shared PWM rate / low-pass) -->
+                <UiBox :title="$t('transitionTuningServoSection')" type="neutral">
+                    <p v-if="!servoSupported" class="text-sm text-dimmed">
+                        {{ $t("transitionTuningServoUnsupported") }}
+                    </p>
+                    <template v-else>
+                        <SettingRow
+                            :label="$t('transitionTuningServoPwmRate')"
+                            :help="$t('transitionTuningServoPwmRateHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.servoPwmRate"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.servoPwmRate.min"
+                                :max="limits.servoPwmRate.max"
+                                :step="10"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                        <SettingRow
+                            v-if="supportedKeys.has('servoLowpassHz')"
+                            :label="$t('transitionTuningServoLowpassHz')"
+                            :help="$t('transitionTuningServoLowpassHzHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.servoLowpassHz"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.servoLowpassHz.min"
+                                :max="limits.servoLowpassHz.max"
+                                :step="10"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                    </template>
+                </UiBox>
             </div>
 
             <div class="content_toolbar toolbar_fixed_bottom flex items-center gap-2">
@@ -180,6 +220,9 @@ const tailRows = [
 const tailSupported = computed(() =>
     TRANSITION_SETTINGS.filter((s) => s.group === "tail").every((s) => supportedKeys.value.has(s.key)),
 );
+// The servo box is keyed on the PWM rate; the low-pass row additionally
+// checks its own key so partial firmware support degrades gracefully.
+const servoSupported = computed(() => supportedKeys.value.has("servoPwmRate"));
 const tailRangeInvalid = computed(
     () => supportedKeys.value.has("tailIdle") && supportedKeys.value.has("tailMax") && params.tailIdle > params.tailMax,
 );

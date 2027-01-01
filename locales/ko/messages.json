@@ -10127,6 +10127,24 @@
   "transitionTuningFw2mcTiltHelp": {
     "message": "유지 중이던 비행기 모드 위치에서 목표 트라이콥터 모드 위치까지 틸트 서보가 이동하는 데 걸리는 시간입니다(0–3000 ms). 이동은 선형이며 서보 PWM이 이 시간 동안 일정하게 보간됩니다.\n\nCLI 설정: vtol_fw2mc_tilt_ms. 0이면 보간 없이 목표 위치로 즉시 이동합니다. 값을 키우면 더 부드럽고 느리게 움직이며, 전체 전환 시간은 유지 시간 + 이 시간입니다."
   },
+  "transitionTuningServoSection": {
+    "message": "서보"
+  },
+  "transitionTuningServoUnsupported": {
+    "message": "이 펌웨어에서는 서보 설정(servo_pwm_rate, servo_lowpass_hz)을 사용할 수 없습니다."
+  },
+  "transitionTuningServoPwmRate": {
+    "message": "서보 PWM 레이트 (Hz)"
+  },
+  "transitionTuningServoPwmRateHelp": {
+    "message": "틸트 서보를 포함한 모든 서보 출력이 공유하는 출력 프레임 레이트입니다(50–498 Hz). 기본값 50 Hz는 아날로그 서보에 적합합니다. 연결된 모든 서보가 더 높은 레이트를 지원하는 디지털 서보일 때만 값을 높이세요(예: 160 Hz). 저가 아날로그 서보(SG90 등)는 50 Hz를 초과하면 과열·소손될 수 있습니다. Tricopter 모드에서 틸트 서보 응답성은 높은 레이트일수록 좋아집니다.\n\nCLI 설정: servo_pwm_rate. 저장 후(FC 재부팅) 적용됩니다."
+  },
+  "transitionTuningServoLowpassHz": {
+    "message": "서보 저역통과 필터 (Hz)"
+  },
+  "transitionTuningServoLowpassHzHelp": {
+    "message": "서보 출력에 적용되는 저역통과 필터 차단 주파수입니다(0–400 Hz). 0 = 필터 끄기(기본값). 값을 낮추면 서보 출력이 부드러워지지만 지연이 늘어납니다. Props를 제거하고 bench에서 확인하세요.\n\nCLI 설정: servo_lowpass_hz."
+  },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"
   },

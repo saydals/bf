@@ -10260,6 +10260,24 @@
     "transitionTuningFw2mcTiltHelp": {
         "message": "How long (in milliseconds, 0–3000) the tilt servos take to travel from the held airplane-mode position to the target tricopter-mode position. The move is linear: the servo PWM is interpolated evenly over this time.\n\nCLI setting: vtol_fw2mc_tilt_ms. 0 = jump straight to the target position with no interpolation. Larger values move more smoothly and slowly; the total transition takes hold time + this time."
     },
+    "transitionTuningServoSection": {
+        "message": "Servos"
+    },
+    "transitionTuningServoUnsupported": {
+        "message": "This firmware does not expose the servo settings (servo_pwm_rate, servo_lowpass_hz)."
+    },
+    "transitionTuningServoPwmRate": {
+        "message": "Servo PWM rate (Hz)"
+    },
+    "transitionTuningServoPwmRateHelp": {
+        "message": "Output frame rate (50–498 Hz) shared by every servo output, including the tilt servos. Default 50 Hz suits analog servos. Raise it (e.g. 160 Hz) only when every connected servo is a digital servo rated for the higher rate — cheap analog servos (e.g. SG90) can overheat or burn out above 50 Hz. Tilt-servo responsiveness in tricopter mode improves with a higher rate.\n\nCLI setting: servo_pwm_rate. Takes effect after saving (the FC reboots)."
+    },
+    "transitionTuningServoLowpassHz": {
+        "message": "Servo low-pass filter (Hz)"
+    },
+    "transitionTuningServoLowpassHzHelp": {
+        "message": "Low-pass filter cut-off frequency (0–400 Hz) applied to the servo outputs. 0 = filter disabled (default). Lower values smooth the servo output more but add lag; verify on the bench with props removed.\n\nCLI setting: servo_lowpass_hz."
+    },
     "y3DescentAltHelp": {
         "message": "Target height in metres during shuttle or direct descent. Point A is recorded when the plane reaches the descent distance."
     },
