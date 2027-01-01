@@ -11,7 +11,7 @@ import {
     hasCliError,
 } from "../../src/js/transitionSettings.js";
 
-describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)", () => {
+describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_CONFIG CLI entries)", () => {
     const required = [
         "vtol_mc2fw_delay_ms",
         "vtol_fw2mc_delay_ms",
@@ -44,6 +44,8 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)
             ["tailIdle", "vtol_tail_idle", 0, 100, "tail", true, 6],
             ["tailMax", "vtol_tail_max", 0, 100, "tail", true, 100],
             ["levelPitch", "vtol_level_pitch", -200, 200, "tail", true, 0],
+            ["servoPwmRate", "servo_pwm_rate", 50, 498, "servo", true, 50],
+            ["servoLowpassHz", "servo_lowpass_hz", 0, 400, "servo", true, 0],
         ]);
         expect(TRANSITION_DEFAULTS).toMatchObject({
             mc2fwDelay: 0,
@@ -52,6 +54,8 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)
             tailIdle: 6,
             tailMax: 100,
             levelPitch: 0,
+            servoPwmRate: 50,
+            servoLowpassHz: 0,
         });
     });
 
@@ -84,6 +88,8 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)
             vtol_tail_idle: reply("vtol_tail_idle", 5),
             vtol_tail_max: reply("vtol_tail_max", 90),
             vtol_level_pitch: reply("vtol_level_pitch", -10),
+            servo_pwm_rate: reply("servo_pwm_rate", 160),
+            servo_lowpass_hz: reply("servo_lowpass_hz", 20),
         };
         const parsed = parseTransitionParams(replies);
         expect(parsed.params).toMatchObject({
@@ -92,6 +98,8 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG CLI entries)
             tailIdle: 5,
             tailMax: 90,
             levelPitch: -10,
+            servoPwmRate: 160,
+            servoLowpassHz: 20,
         });
         expect(parsed.supported.size).toBe(TRANSITION_SETTINGS.length);
     });

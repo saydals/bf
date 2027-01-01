@@ -368,6 +368,8 @@ const VirtualFC = {
                 vtol_tail_idle: "6",
                 vtol_tail_max: "100",
                 vtol_level_pitch: "0",
+                servo_pwm_rate: "50",
+                servo_lowpass_hz: "0",
             };
         }
     },

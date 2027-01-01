@@ -1,8 +1,10 @@
-// Y3 VTOL transition / M3 tail-motor settings exposed by the firmware CLI
-// (`settings.c`, PG_VTOL_CONFIG + PG_VTOL_TAIL_CONFIG). The transition values
-// control the tilt-servo delay/linear move when the active aircraft type
-// changes between tricopter (MC) and airplane (FW); the tail values control
-// the M3 rear motor (fade-out after MC->FW and independent hover control).
+// Y3 VTOL transition / M3 tail-motor / servo settings exposed by the
+// firmware CLI (`settings.c`, PG_VTOL_CONFIG + PG_VTOL_TAIL_CONFIG +
+// PG_SERVO_CONFIG). The transition values control the tilt-servo
+// delay/linear move when the active aircraft type changes between
+// tricopter (MC) and airplane (FW); the tail values control the M3 rear
+// motor (fade-out after MC->FW and independent hover control); the servo
+// values control the shared servo output rate / low-pass filter.
 // They are MASTER_VALUEs, shared by every PID profile, and have no MSP
 // transport yet, so the Transition tab reads/writes them over the CLI session.
 //
@@ -15,7 +17,7 @@
  * @property {string} name firmware CLI name
  * @property {number} min
  * @property {number} max
- * @property {"transition"|"tail"} group
+ * @property {"transition"|"tail"|"servo"} group
  * @property {boolean} optional true when older firmware may not expose it
  * @property {number} defaultValue
  */
@@ -85,6 +87,26 @@ export const TRANSITION_SETTINGS = [
         min: -200,
         max: 200,
         group: "tail",
+        optional: true,
+        defaultValue: 0,
+    },
+    // PG_SERVO_CONFIG: one rate shared by every servo output (firmware
+    // servos.c default 50 Hz, settings.c range 50-498).
+    {
+        key: "servoPwmRate",
+        name: "servo_pwm_rate",
+        min: 50,
+        max: 498,
+        group: "servo",
+        optional: true,
+        defaultValue: 50,
+    },
+    {
+        key: "servoLowpassHz",
+        name: "servo_lowpass_hz",
+        min: 0,
+        max: 400,
+        group: "servo",
         optional: true,
         defaultValue: 0,
     },
