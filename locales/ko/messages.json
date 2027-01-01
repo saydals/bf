@@ -10131,7 +10131,7 @@
     "message": "서보"
   },
   "transitionTuningServoUnsupported": {
-    "message": "이 펌웨어에서는 서보 설정(servo_pwm_rate)을 사용할 수 없습니다."
+    "message": "이 펌웨어에서는 서보 설정(servo_pwm_rate, servo_lowpass_hz)을 사용할 수 없습니다."
   },
   "transitionTuningServoPwmRate": {
     "message": "서보 PWM 레이트 (Hz)"
@@ -10139,41 +10139,11 @@
   "transitionTuningServoPwmRateHelp": {
     "message": "틸트 서보를 포함한 모든 서보 출력이 공유하는 출력 프레임 레이트입니다(50–498 Hz). 기본값 50 Hz는 아날로그 서보에 적합합니다. 연결된 모든 서보가 더 높은 레이트를 지원하는 디지털 서보일 때만 값을 높이세요(예: 160 Hz). 저가 아날로그 서보(SG90 등)는 50 Hz를 초과하면 과열·소손될 수 있습니다. Tricopter 모드에서 틸트 서보 응답성은 높은 레이트일수록 좋아집니다.\n\nCLI 설정: servo_pwm_rate. 저장 후(FC 재부팅) 적용됩니다."
   },
-  "transitionTuningYawFilterSection": {
-    "message": "Yaw PID 필터 (활성 프로파일)"
+  "transitionTuningServoLowpassHz": {
+    "message": "서보 저역통과 필터 (Hz)"
   },
-  "transitionTuningYawFilterProfileNote": {
-    "message": "이 항목들은 PID 프로파일별 설정으로 현재 활성 PID 프로파일에만 적용됩니다(비행기 프로파일 1–3과 트라이콥터 프로파일 4–6은 각각 다른 값을 저장합니다). 기체 타입/프로파일을 바꾼 뒤에는 편집하거나 저장하기 전에 Refresh를 눌러 새 프로파일 값을 다시 읽으세요. 이전 프로파일의 값을 새 프로파일에 덮어쓰지 않기 위해서입니다."
-  },
-  "transitionTuningYawFilterUnsupported": {
-    "message": "이 펌웨어에서는 Yaw PID 필터 설정(yaw_gyro_cutoff, yaw_error_cutoff, yaw_iterm_relax_cutoff, yaw_iterm_relax_level)을 사용할 수 없습니다."
-  },
-  "transitionTuningYawGyroCutoff": {
-    "message": "Yaw gyro cutoff (Hz)"
-  },
-  "transitionTuningYawGyroCutoffHelp": {
-    "message": "Rotorflight 방식의 Yaw gyro 신호 PT1 저역통과 필터로, PID 루프마다 error와 D-term 계산 전에 한 번 적용됩니다(0 = 끄기; 기본값 100 Hz). 최종 서보 펄스를 필터링하는 servo_lowpass_hz와 달리 PID 내부에서 측정된 Yaw rate를 다듬으므로, 믹싱 후 지연 없이 안정화 Yaw 기여도만 부드럽게 합니다. 노이즈 수준에 따라 대략 20–150 Hz 구간이 유효합니다.\n\nCLI 설정: yaw_gyro_cutoff (활성 PID 프로파일). 저장 후(FC 재부팅) 적용됩니다."
-  },
-  "transitionTuningYawErrorCutoff": {
-    "message": "Yaw error cutoff (Hz)"
-  },
-  "transitionTuningYawErrorCutoffHelp": {
-    "message": "Yaw P-term용 PT1 저역통과 차단 주파수입니다. 기본값은 100 Hz로 기존 yaw_lowpass_hz와 같습니다(yaw_lowpass_hz 자체는 PID Tuning 필터 탭에서 설정 가능). 0이 아닌 값을 넣으면 이 PID 프로파일에서만 yaw_lowpass_hz를 덮어쓰고, 0이면 yaw_lowpass_hz로 대체됩니다.\n\nCLI 설정: yaw_error_cutoff (활성 PID 프로파일)."
-  },
-  "transitionTuningYawItermRelaxCutoff": {
-    "message": "Yaw Iterm relax cutoff (Hz)"
-  },
-  "transitionTuningYawItermRelaxCutoffHelp": {
-    "message": "Yaw Iterm relax가 사용하는 setpoint 저역통과의 차단 주파수입니다(스틱 급조작 시 평균 응답을 예측해 I 적분을 줄입니다). 0이면 공용 iterm_relax_cutoff 설정으로 대체됩니다.\n\nCLI 설정: yaw_iterm_relax_cutoff (활성 PID 프로파일)."
-  },
-  "transitionTuningYawItermRelaxLevel": {
-    "message": "Yaw Iterm relax level"
-  },
-  "transitionTuningYawItermRelaxLevelHelp": {
-    "message": "Yaw Iterm relax 임계값입니다. Setpoint 고주파 성분을 이 레벨과 비교해 I 적분을 레벨에서 0까지 선형으로 줄입니다. 기본값은 40이며, 0이면 기본 임계값으로 대체됩니다.\n\nCLI 설정: yaw_iterm_relax_level (활성 PID 프로파일)."
-  },
-  "transitionTuningYawDefaults": {
-    "message": "Yaw 필터 기본값으로 되돌리기"
+  "transitionTuningServoLowpassHzHelp": {
+    "message": "서보 출력에 적용되는 저역통과 필터 차단 주파수입니다(0–400 Hz). 0 = 필터 끄기(기본값). 값을 낮추면 서보 출력이 부드러워지지만 지연이 늘어납니다. Props를 제거하고 bench에서 확인하세요.\n\nCLI 설정: servo_lowpass_hz."
   },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"

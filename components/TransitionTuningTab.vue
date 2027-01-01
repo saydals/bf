@@ -127,7 +127,7 @@
                     </template>
                 </UiBox>
 
-                <!-- Servos (shared PWM rate) -->
+                <!-- Servos (shared PWM rate / low-pass) -->
                 <UiBox :title="$t('transitionTuningServoSection')" type="neutral">
                     <p v-if="!servoSupported" class="text-sm text-dimmed">
                         {{ $t("transitionTuningServoUnsupported") }}
@@ -148,91 +148,22 @@
                                 :disabled="!loaded"
                             />
                         </SettingRow>
-                    </template>
-                </UiBox>
-
-                <!-- Yaw PID cutoffs (active PID profile only) -->
-                <UiBox :title="$t('transitionTuningYawFilterSection')" type="neutral">
-                    <UiBox type="warning" class="mb-2">
-                        <p class="text-sm whitespace-pre-line">{{ $t("transitionTuningYawFilterProfileNote") }}</p>
-                    </UiBox>
-                    <p v-if="!yawFilterSupported" class="text-sm text-dimmed">
-                        {{ $t("transitionTuningYawFilterUnsupported") }}
-                    </p>
-                    <template v-else>
                         <SettingRow
-                            v-if="supportedKeys.has('yawGyroCutoff')"
-                            :label="$t('transitionTuningYawGyroCutoff')"
-                            :help="$t('transitionTuningYawGyroCutoffHelp')"
+                            v-if="supportedKeys.has('servoLowpassHz')"
+                            :label="$t('transitionTuningServoLowpassHz')"
+                            :help="$t('transitionTuningServoLowpassHzHelp')"
                         >
                             <UInputNumber
-                                v-model="params.yawGyroCutoff"
+                                v-model="params.servoLowpassHz"
                                 size="xs"
                                 orientation="vertical"
                                 class="w-24"
-                                :min="limits.yawGyroCutoff.min"
-                                :max="limits.yawGyroCutoff.max"
-                                :step="5"
+                                :min="limits.servoLowpassHz.min"
+                                :max="limits.servoLowpassHz.max"
+                                :step="10"
                                 :disabled="!loaded"
                             />
                         </SettingRow>
-                        <SettingRow
-                            v-if="supportedKeys.has('yawErrorCutoff')"
-                            :label="$t('transitionTuningYawErrorCutoff')"
-                            :help="$t('transitionTuningYawErrorCutoffHelp')"
-                        >
-                            <UInputNumber
-                                v-model="params.yawErrorCutoff"
-                                size="xs"
-                                orientation="vertical"
-                                class="w-24"
-                                :min="limits.yawErrorCutoff.min"
-                                :max="limits.yawErrorCutoff.max"
-                                :step="5"
-                                :disabled="!loaded"
-                            />
-                        </SettingRow>
-                        <SettingRow
-                            v-if="supportedKeys.has('yawItermRelaxCutoff')"
-                            :label="$t('transitionTuningYawItermRelaxCutoff')"
-                            :help="$t('transitionTuningYawItermRelaxCutoffHelp')"
-                        >
-                            <UInputNumber
-                                v-model="params.yawItermRelaxCutoff"
-                                size="xs"
-                                orientation="vertical"
-                                class="w-24"
-                                :min="limits.yawItermRelaxCutoff.min"
-                                :max="limits.yawItermRelaxCutoff.max"
-                                :step="1"
-                                :disabled="!loaded"
-                            />
-                        </SettingRow>
-                        <SettingRow
-                            v-if="supportedKeys.has('yawItermRelaxLevel')"
-                            :label="$t('transitionTuningYawItermRelaxLevel')"
-                            :help="$t('transitionTuningYawItermRelaxLevelHelp')"
-                        >
-                            <UInputNumber
-                                v-model="params.yawItermRelaxLevel"
-                                size="xs"
-                                orientation="vertical"
-                                class="w-24"
-                                :min="limits.yawItermRelaxLevel.min"
-                                :max="limits.yawItermRelaxLevel.max"
-                                :step="1"
-                                :disabled="!loaded"
-                            />
-                        </SettingRow>
-                        <UButton
-                            size="xs"
-                            variant="soft"
-                            class="mt-2"
-                            :disabled="!loaded || saving"
-                            @click="resetYawFilterDefaults"
-                        >
-                            {{ $t("transitionTuningYawDefaults") }}
-                        </UButton>
                     </template>
                 </UiBox>
             </div>
@@ -289,22 +220,9 @@ const tailRows = [
 const tailSupported = computed(() =>
     TRANSITION_SETTINGS.filter((s) => s.group === "tail").every((s) => supportedKeys.value.has(s.key)),
 );
-const servoSupported = computed(() => supportedKeys.value.has("servoPwmRate"));
-// The yaw filter box is keyed on the gyro cutoff; each row additionally
+// The servo box is keyed on the PWM rate; the low-pass row additionally
 // checks its own key so partial firmware support degrades gracefully.
-const yawFilterSupported = computed(() => supportedKeys.value.has("yawGyroCutoff"));
-
-const YAW_FILTER_KEYS = ["yawGyroCutoff", "yawErrorCutoff", "yawItermRelaxCutoff", "yawItermRelaxLevel"];
-
-/** Restore the yaw filter fields to the firmware defaults (marks the tab dirty until saved). */
-function resetYawFilterDefaults() {
-    if (!loaded.value || saving.value) {
-        return;
-    }
-    for (const key of YAW_FILTER_KEYS) {
-        params[key] = TRANSITION_DEFAULTS[key];
-    }
-}
+const servoSupported = computed(() => supportedKeys.value.has("servoPwmRate"));
 const tailRangeInvalid = computed(
     () => supportedKeys.value.has("tailIdle") && supportedKeys.value.has("tailMax") && params.tailIdle > params.tailMax,
 );
