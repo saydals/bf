@@ -224,6 +224,15 @@
                                 :disabled="!loaded"
                             />
                         </SettingRow>
+                        <UButton
+                            size="xs"
+                            variant="soft"
+                            class="mt-2"
+                            :disabled="!loaded || saving"
+                            @click="resetYawFilterDefaults"
+                        >
+                            {{ $t("transitionTuningYawDefaults") }}
+                        </UButton>
                     </template>
                 </UiBox>
             </div>
@@ -284,6 +293,18 @@ const servoSupported = computed(() => supportedKeys.value.has("servoPwmRate"));
 // The yaw filter box is keyed on the gyro cutoff; each row additionally
 // checks its own key so partial firmware support degrades gracefully.
 const yawFilterSupported = computed(() => supportedKeys.value.has("yawGyroCutoff"));
+
+const YAW_FILTER_KEYS = ["yawGyroCutoff", "yawErrorCutoff", "yawItermRelaxCutoff", "yawItermRelaxLevel"];
+
+/** Restore the yaw filter fields to the firmware defaults (marks the tab dirty until saved). */
+function resetYawFilterDefaults() {
+    if (!loaded.value || saving.value) {
+        return;
+    }
+    for (const key of YAW_FILTER_KEYS) {
+        params[key] = TRANSITION_DEFAULTS[key];
+    }
+}
 const tailRangeInvalid = computed(
     () => supportedKeys.value.has("tailIdle") && supportedKeys.value.has("tailMax") && params.tailIdle > params.tailMax,
 );

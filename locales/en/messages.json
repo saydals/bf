@@ -10285,13 +10285,13 @@
         "message": "Yaw gyro cutoff (Hz)"
     },
     "transitionTuningYawGyroCutoffHelp": {
-        "message": "Rotorflight-style PT1 low-pass on the yaw gyro signal, applied once per PID loop before the error and D-term paths (0 = off, default). Unlike servo_lowpass_hz (which filters the final servo pulse), this filters the measured yaw rate inside the PID, so it smooths the stabilised yaw contribution without adding post-mixer lag to direct RC servo inputs. Effective range is roughly 20–150 Hz depending on noise.\n\nCLI setting: yaw_gyro_cutoff (active PID profile). Takes effect after saving (the FC reboots)."
+        "message": "Rotorflight-style PT1 low-pass on the yaw gyro signal, applied once per PID loop before the error and D-term paths (0 = off; default 100 Hz). Unlike servo_lowpass_hz (which filters the final servo pulse), this filters the measured yaw rate inside the PID, so it smooths the stabilised yaw contribution without adding post-mixer lag to direct RC servo inputs. Effective range is roughly 20–150 Hz depending on noise.\n\nCLI setting: yaw_gyro_cutoff (active PID profile). Takes effect after saving (the FC reboots)."
     },
     "transitionTuningYawErrorCutoff": {
         "message": "Yaw error cutoff (Hz)"
     },
     "transitionTuningYawErrorCutoffHelp": {
-        "message": "PT1 low-pass cutoff for the yaw P-term. 0 = fall back to the legacy yaw_lowpass_hz setting (default 100 Hz, itself settable in the PID Tuning filter tab). Set a non-zero value here to override yaw_lowpass_hz for this PID profile only.\n\nCLI setting: yaw_error_cutoff (active PID profile)."
+        "message": "PT1 low-pass cutoff for the yaw P-term. Default 100 Hz (same as the legacy yaw_lowpass_hz, itself settable in the PID Tuning filter tab). A non-zero value here overrides yaw_lowpass_hz for this PID profile only; 0 = fall back to yaw_lowpass_hz.\n\nCLI setting: yaw_error_cutoff (active PID profile)."
     },
     "transitionTuningYawItermRelaxCutoff": {
         "message": "Yaw Iterm relax cutoff (Hz)"
@@ -10303,7 +10303,10 @@
         "message": "Yaw Iterm relax level"
     },
     "transitionTuningYawItermRelaxLevelHelp": {
-        "message": "Threshold for yaw Iterm relax: the high-frequency setpoint component is compared against this level, and I accumulation is scaled down linearly to zero at the level. 0 = fall back to the default threshold (40).\n\nCLI setting: yaw_iterm_relax_level (active PID profile)."
+        "message": "Threshold for yaw Iterm relax: the high-frequency setpoint component is compared against this level, and I accumulation is scaled down linearly to zero at the level. Default 40; 0 = fall back to the default threshold.\n\nCLI setting: yaw_iterm_relax_level (active PID profile)."
+    },
+    "transitionTuningYawDefaults": {
+        "message": "Reset yaw filters to defaults"
     },
     "y3DescentAltHelp": {
         "message": "Target height in metres during shuttle or direct descent. Point A is recorded when the plane reaches the descent distance."

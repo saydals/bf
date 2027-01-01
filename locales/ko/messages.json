@@ -10152,13 +10152,13 @@
     "message": "Yaw gyro cutoff (Hz)"
   },
   "transitionTuningYawGyroCutoffHelp": {
-    "message": "Rotorflight 방식의 Yaw gyro 신호 PT1 저역통과 필터로, PID 루프마다 error와 D-term 계산 전에 한 번 적용됩니다(0 = 끄기, 기본값). 최종 서보 펄스를 필터링하는 servo_lowpass_hz와 달리 PID 내부에서 측정된 Yaw rate를 다듬으므로, 믹싱 후 지연 없이 안정화 Yaw 기여도만 부드럽게 합니다. 노이즈 수준에 따라 대략 20–150 Hz 구간이 유효합니다.\n\nCLI 설정: yaw_gyro_cutoff (활성 PID 프로파일). 저장 후(FC 재부팅) 적용됩니다."
+    "message": "Rotorflight 방식의 Yaw gyro 신호 PT1 저역통과 필터로, PID 루프마다 error와 D-term 계산 전에 한 번 적용됩니다(0 = 끄기; 기본값 100 Hz). 최종 서보 펄스를 필터링하는 servo_lowpass_hz와 달리 PID 내부에서 측정된 Yaw rate를 다듬으므로, 믹싱 후 지연 없이 안정화 Yaw 기여도만 부드럽게 합니다. 노이즈 수준에 따라 대략 20–150 Hz 구간이 유효합니다.\n\nCLI 설정: yaw_gyro_cutoff (활성 PID 프로파일). 저장 후(FC 재부팅) 적용됩니다."
   },
   "transitionTuningYawErrorCutoff": {
     "message": "Yaw error cutoff (Hz)"
   },
   "transitionTuningYawErrorCutoffHelp": {
-    "message": "Yaw P-term용 PT1 저역통과 차단 주파수입니다. 0이면 기존 yaw_lowpass_hz 설정으로 대체됩니다(기본값 100 Hz이며 PID Tuning 필터 탭에서 설정 가능). 0이 아닌 값을 넣으면 이 PID 프로파일에서만 yaw_lowpass_hz를 덮어씁니다.\n\nCLI 설정: yaw_error_cutoff (활성 PID 프로파일)."
+    "message": "Yaw P-term용 PT1 저역통과 차단 주파수입니다. 기본값은 100 Hz로 기존 yaw_lowpass_hz와 같습니다(yaw_lowpass_hz 자체는 PID Tuning 필터 탭에서 설정 가능). 0이 아닌 값을 넣으면 이 PID 프로파일에서만 yaw_lowpass_hz를 덮어쓰고, 0이면 yaw_lowpass_hz로 대체됩니다.\n\nCLI 설정: yaw_error_cutoff (활성 PID 프로파일)."
   },
   "transitionTuningYawItermRelaxCutoff": {
     "message": "Yaw Iterm relax cutoff (Hz)"
@@ -10170,7 +10170,10 @@
     "message": "Yaw Iterm relax level"
   },
   "transitionTuningYawItermRelaxLevelHelp": {
-    "message": "Yaw Iterm relax 임계값입니다. Setpoint 고주파 성분을 이 레벨과 비교해 I 적분을 레벨에서 0까지 선형으로 줄입니다. 0이면 기본 임계값(40)으로 대체됩니다.\n\nCLI 설정: yaw_iterm_relax_level (활성 PID 프로파일)."
+    "message": "Yaw Iterm relax 임계값입니다. Setpoint 고주파 성분을 이 레벨과 비교해 I 적분을 레벨에서 0까지 선형으로 줄입니다. 기본값은 40이며, 0이면 기본 임계값으로 대체됩니다.\n\nCLI 설정: yaw_iterm_relax_level (활성 PID 프로파일)."
+  },
+  "transitionTuningYawDefaults": {
+    "message": "Yaw 필터 기본값으로 되돌리기"
   },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"
