@@ -148,6 +148,10 @@
                                 :disabled="!loaded"
                             />
                         </SettingRow>
+                        <!-- UI-only range: firmware accepts 0-400 Hz, but the effective
+                             band is 3-30 Hz and needs 1 Hz steps to tune finely. Values
+                             outside this range loaded from the FC are preserved until
+                             this field is edited (editing clamps to 3-30). -->
                         <SettingRow
                             v-if="supportedKeys.has('servoLowpassHz')"
                             :label="$t('transitionTuningServoLowpassHz')"
@@ -158,9 +162,9 @@
                                 size="xs"
                                 orientation="vertical"
                                 class="w-24"
-                                :min="limits.servoLowpassHz.min"
-                                :max="limits.servoLowpassHz.max"
-                                :step="10"
+                                :min="3"
+                                :max="30"
+                                :step="1"
                                 :disabled="!loaded"
                             />
                         </SettingRow>

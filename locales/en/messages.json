@@ -10276,7 +10276,7 @@
         "message": "Servo low-pass filter (Hz)"
     },
     "transitionTuningServoLowpassHzHelp": {
-        "message": "Low-pass filter cut-off frequency (0–400 Hz) applied to the servo outputs. 0 = filter disabled (default). Lower values smooth the servo output more but add lag; verify on the bench with props removed.\n\nCLI setting: servo_lowpass_hz."
+        "message": "Low-pass filter cut-off frequency applied to the servo outputs. This configurator limits entry to 3–30 Hz in 1 Hz steps (the effective band); the firmware accepts 0–400 Hz, where 0 disables the filter — set 0 via CLI if needed. Lower values smooth the servo output more but add lag; verify on the bench with props removed.\n\nCLI setting: servo_lowpass_hz."
     },
     "y3DescentAltHelp": {
         "message": "Target height in metres during shuttle or direct descent. Point A is recorded when the plane reaches the descent distance."
