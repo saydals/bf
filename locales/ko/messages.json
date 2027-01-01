@@ -10143,7 +10143,7 @@
     "message": "서보 저역통과 필터 (Hz)"
   },
   "transitionTuningServoLowpassHzHelp": {
-    "message": "서보 출력에 적용되는 저역통과 필터 차단 주파수입니다. 이 컨피규레이터에서는 입력 범위와 단위를 3–30 Hz(1 Hz 단위)로 제한합니다(실질 유효 구간). 펌웨어 자체는 0–400 Hz를 허용하며 0이면 필터가 꺼집니다 — 0으로 설정하려면 CLI를 사용하세요. 값을 낮추면 서보 출력이 부드러워지지만 지연이 늘어납니다. Props를 제거하고 bench에서 확인하세요.\n\nCLI 설정: servo_lowpass_hz."
+    "message": "서보 출력에 적용되는 저역통과 필터 차단 주파수입니다. 이 컨피규레이터에서는 입력 범위와 단위를 0–30 Hz(1 Hz 단위)로 제한합니다(실질 유효 구간). 펌웨어 자체는 최대 400 Hz까지 허용합니다. 0이면 필터가 꺼집니다(펌웨어 기본값). 값을 낮추면 서보 출력이 부드러워지지만 지연이 늘어납니다. Props를 제거하고 bench에서 확인하세요.\n\nCLI 설정: servo_lowpass_hz."
   },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"
