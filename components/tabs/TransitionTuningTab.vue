@@ -127,7 +127,7 @@
                     </template>
                 </UiBox>
 
-                <!-- Servos (shared PWM rate / low-pass) -->
+                <!-- Servos (shared PWM rate) -->
                 <UiBox :title="$t('transitionTuningServoSection')" type="neutral">
                     <p v-if="!servoSupported" class="text-sm text-dimmed">
                         {{ $t("transitionTuningServoUnsupported") }}
@@ -148,23 +148,78 @@
                                 :disabled="!loaded"
                             />
                         </SettingRow>
-                        <!-- UI-only range: firmware accepts 0-400 Hz, but the effective
-                             band is 0-30 Hz and needs 1 Hz steps to tune finely (0 =
-                             filter off, the firmware default). Values above 30 Hz
-                             loaded from the FC are preserved until this field is
-                             edited (editing clamps to 0-30). -->
+                    </template>
+                </UiBox>
+
+                <!-- Yaw PID cutoffs (active PID profile only) -->
+                <UiBox :title="$t('transitionTuningYawFilterSection')" type="neutral">
+                    <UiBox type="warning" class="mb-2">
+                        <p class="text-sm whitespace-pre-line">{{ $t("transitionTuningYawFilterProfileNote") }}</p>
+                    </UiBox>
+                    <p v-if="!yawFilterSupported" class="text-sm text-dimmed">
+                        {{ $t("transitionTuningYawFilterUnsupported") }}
+                    </p>
+                    <template v-else>
                         <SettingRow
-                            v-if="supportedKeys.has('servoLowpassHz')"
-                            :label="$t('transitionTuningServoLowpassHz')"
-                            :help="$t('transitionTuningServoLowpassHzHelp')"
+                            v-if="supportedKeys.has('yawGyroCutoff')"
+                            :label="$t('transitionTuningYawGyroCutoff')"
+                            :help="$t('transitionTuningYawGyroCutoffHelp')"
                         >
                             <UInputNumber
-                                v-model="params.servoLowpassHz"
+                                v-model="params.yawGyroCutoff"
                                 size="xs"
                                 orientation="vertical"
                                 class="w-24"
-                                :min="0"
-                                :max="30"
+                                :min="limits.yawGyroCutoff.min"
+                                :max="limits.yawGyroCutoff.max"
+                                :step="5"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                        <SettingRow
+                            v-if="supportedKeys.has('yawErrorCutoff')"
+                            :label="$t('transitionTuningYawErrorCutoff')"
+                            :help="$t('transitionTuningYawErrorCutoffHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.yawErrorCutoff"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.yawErrorCutoff.min"
+                                :max="limits.yawErrorCutoff.max"
+                                :step="5"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                        <SettingRow
+                            v-if="supportedKeys.has('yawItermRelaxCutoff')"
+                            :label="$t('transitionTuningYawItermRelaxCutoff')"
+                            :help="$t('transitionTuningYawItermRelaxCutoffHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.yawItermRelaxCutoff"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.yawItermRelaxCutoff.min"
+                                :max="limits.yawItermRelaxCutoff.max"
+                                :step="1"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                        <SettingRow
+                            v-if="supportedKeys.has('yawItermRelaxLevel')"
+                            :label="$t('transitionTuningYawItermRelaxLevel')"
+                            :help="$t('transitionTuningYawItermRelaxLevelHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.yawItermRelaxLevel"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.yawItermRelaxLevel.min"
+                                :max="limits.yawItermRelaxLevel.max"
                                 :step="1"
                                 :disabled="!loaded"
                             />
@@ -225,9 +280,10 @@ const tailRows = [
 const tailSupported = computed(() =>
     TRANSITION_SETTINGS.filter((s) => s.group === "tail").every((s) => supportedKeys.value.has(s.key)),
 );
-// The servo box is keyed on the PWM rate; the low-pass row additionally
-// checks its own key so partial firmware support degrades gracefully.
 const servoSupported = computed(() => supportedKeys.value.has("servoPwmRate"));
+// The yaw filter box is keyed on the gyro cutoff; each row additionally
+// checks its own key so partial firmware support degrades gracefully.
+const yawFilterSupported = computed(() => supportedKeys.value.has("yawGyroCutoff"));
 const tailRangeInvalid = computed(
     () => supportedKeys.value.has("tailIdle") && supportedKeys.value.has("tailMax") && params.tailIdle > params.tailMax,
 );
