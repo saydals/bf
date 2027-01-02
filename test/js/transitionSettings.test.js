@@ -11,7 +11,7 @@ import {
     hasCliError,
 } from "../../src/js/transitionSettings.js";
 
-describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_CONFIG CLI entries)", () => {
+describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_VTOL_TRANS_CONFIG / misc CLI entries)", () => {
     const required = [
         "vtol_mc2fw_delay_ms",
         "vtol_fw2mc_delay_ms",
@@ -20,11 +20,12 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
         "vtol_mc2fw_motor_delay_ms",
     ];
     const reply = (name, value) => [`${name} = ${value} 0 9999`];
+    const lookupReply = (name, value) => [`${name} = ${value}`, "Allowed values: OFF, ON"];
     const requiredReplies = () => Object.fromEntries(required.map((name, i) => [name, reply(name, i * 100)]));
 
-    it("matches the firmware setting names, ranges and defaults", () => {
+    it("matches the firmware setting names, ranges, groups and defaults", () => {
         expect(
-            TRANSITION_SETTINGS.map(({ key, name, min, max, group, optional, defaultValue }) => [
+            TRANSITION_SETTINGS.map(({ key, name, min, max, group, optional, defaultValue, format }) => [
                 key,
                 name,
                 min,
@@ -32,30 +33,54 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
                 group,
                 optional,
                 defaultValue,
+                format ?? "int",
             ]),
         ).toEqual([
-            ["mc2fwDelay", "vtol_mc2fw_delay_ms", 0, 2000, "transition", false, 0],
-            ["fw2mcDelay", "vtol_fw2mc_delay_ms", 0, 2000, "transition", false, 0],
-            ["mc2fwTilt", "vtol_mc2fw_tilt_ms", 0, 3000, "transition", false, 0],
-            ["fw2mcTilt", "vtol_fw2mc_tilt_ms", 0, 3000, "transition", false, 0],
-            ["mc2fwMotorDelay", "vtol_mc2fw_motor_delay_ms", 0, 5000, "transition", false, 0],
-            ["mc2fwMotorFade", "vtol_mc2fw_motor_fade_ms", 0, 3000, "transition", true, 0],
-            ["tailFf", "vtol_tail_ff", 0, 100, "tail", true, 20],
-            ["tailIdle", "vtol_tail_idle", 0, 100, "tail", true, 6],
-            ["tailMax", "vtol_tail_max", 0, 100, "tail", true, 100],
-            ["levelPitch", "vtol_level_pitch", -200, 200, "tail", true, 0],
-            ["servoPwmRate", "servo_pwm_rate", 50, 498, "servo", true, 50],
-            ["servoLowpassHz", "servo_lowpass_hz", 0, 400, "servo", true, 0],
+            ["mc2fwDelay", "vtol_mc2fw_delay_ms", 0, 2000, "transition", false, 0, "int"],
+            ["fw2mcDelay", "vtol_fw2mc_delay_ms", 0, 2000, "transition", false, 0, "int"],
+            ["mc2fwTilt", "vtol_mc2fw_tilt_ms", 0, 3000, "transition", false, 0, "int"],
+            ["fw2mcTilt", "vtol_fw2mc_tilt_ms", 0, 3000, "transition", false, 0, "int"],
+            ["mc2fwMotorDelay", "vtol_mc2fw_motor_delay_ms", 0, 5000, "transition", false, 0, "int"],
+            ["mc2fwMotorFade", "vtol_mc2fw_motor_fade_ms", 0, 3000, "transition", true, 0, "int"],
+            ["mc2fwRollGain", "vtol_mc2fw_roll_gain", 0, 200, "transition", true, 100, "int"],
+            ["mc2fwYawMotorGain", "vtol_mc2fw_yaw_motor_gain", 0, 200, "transition", true, 100, "int"],
+            ["mc2fwYawServoGain", "vtol_mc2fw_yaw_servo_gain", 0, 200, "transition", true, 100, "int"],
+            ["mc2fwPitchGain", "vtol_mc2fw_pitch_gain", 0, 200, "transition", true, 100, "int"],
+            ["mc2fwLiftComp", "vtol_mc2fw_lift_comp", 0, 100, "transition", true, 0, "int"],
+            ["fw2mcRollGain", "vtol_fw2mc_roll_gain", 0, 200, "transition", true, 100, "int"],
+            ["fw2mcYawMotorGain", "vtol_fw2mc_yaw_motor_gain", 0, 200, "transition", true, 100, "int"],
+            ["fw2mcYawServoGain", "vtol_fw2mc_yaw_servo_gain", 0, 200, "transition", true, 100, "int"],
+            ["fw2mcMinThrottle", "vtol_fw2mc_min_throttle", 1000, 2000, "transition", true, 1000, "int"],
+            ["transItermCarry", "vtol_trans_iterm_carry", 0, 100, "transition", true, 100, "int"],
+            ["transForceAngle", "vtol_trans_force_angle", 0, 1, "transition", true, 1, "off_on"],
+            ["tailFf", "vtol_tail_ff", 0, 100, "tail", true, 20, "int"],
+            ["tailIdle", "vtol_tail_idle", 0, 100, "tail", true, 6, "int"],
+            ["tailMax", "vtol_tail_max", 0, 100, "tail", true, 100, "int"],
+            ["levelPitch", "vtol_level_pitch", -200, 200, "tail", true, 0, "int"],
+            ["servoPwmRate", "servo_pwm_rate", 50, 498, "misc", true, 50, "int"],
+            ["flyawayDisarm", "runaway_takeoff_prevention", 0, 1, "misc", true, 1, "off_on"],
         ]);
+        expect(TRANSITION_SETTINGS.some((s) => s.name === "servo_lowpass_hz")).toBe(false);
         expect(TRANSITION_DEFAULTS).toMatchObject({
             mc2fwDelay: 0,
             mc2fwMotorFade: 0,
+            mc2fwRollGain: 100,
+            mc2fwYawMotorGain: 100,
+            mc2fwYawServoGain: 100,
+            mc2fwPitchGain: 100,
+            mc2fwLiftComp: 0,
+            fw2mcRollGain: 100,
+            fw2mcYawMotorGain: 100,
+            fw2mcYawServoGain: 100,
+            fw2mcMinThrottle: 1000,
+            transItermCarry: 100,
+            transForceAngle: 1,
             tailFf: 20,
             tailIdle: 6,
             tailMax: 100,
             levelPitch: 0,
             servoPwmRate: 50,
-            servoLowpassHz: 0,
+            flyawayDisarm: 1,
         });
     });
 
@@ -66,16 +91,25 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
         }
     });
 
-    it("parses values from `get` CLI replies", () => {
+    it("parses numeric and OFF/ON lookup values from `get` CLI replies", () => {
         expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 250 0 2000"], "vtol_mc2fw_delay_ms")).toBe(250);
         expect(parseTransitionValue(["  vtol_fw2mc_tilt_ms = 3000 0 3000"], "vtol_fw2mc_tilt_ms")).toBe(3000);
         expect(parseTransitionValue(["vtol_level_pitch = -35 -200 200"], "vtol_level_pitch")).toBe(-35);
+        expect(parseTransitionValue(["runaway_takeoff_prevention = ON"], "runaway_takeoff_prevention", "off_on")).toBe(
+            1,
+        );
+        expect(parseTransitionValue(["runaway_takeoff_prevention = OFF"], "runaway_takeoff_prevention", "off_on")).toBe(
+            0,
+        );
     });
 
     it("returns null for missing settings (unsupported firmware)", () => {
         expect(parseTransitionValue(["###ERROR : Invalid name"], "vtol_mc2fw_delay_ms")).toBeNull();
         expect(parseTransitionValue([], "vtol_mc2fw_delay_ms")).toBeNull();
         expect(parseTransitionValue(undefined, "vtol_mc2fw_delay_ms")).toBeNull();
+        expect(
+            parseTransitionValue(["runaway_takeoff_prevention = INVALID"], "runaway_takeoff_prevention", "off_on"),
+        ).toBeNull();
         // A longer setting name must not match a shorter prefix query.
         expect(parseTransitionValue(["vtol_mc2fw_delay_ms = 5 0 2000"], "vtol_mc2fw_delay")).toBeNull();
     });
@@ -84,22 +118,44 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
         const replies = {
             ...requiredReplies(),
             vtol_mc2fw_motor_fade_ms: reply("vtol_mc2fw_motor_fade_ms", 800),
+            vtol_mc2fw_roll_gain: reply("vtol_mc2fw_roll_gain", 120),
+            vtol_mc2fw_yaw_motor_gain: reply("vtol_mc2fw_yaw_motor_gain", 110),
+            vtol_mc2fw_yaw_servo_gain: reply("vtol_mc2fw_yaw_servo_gain", 130),
+            vtol_mc2fw_pitch_gain: reply("vtol_mc2fw_pitch_gain", 90),
+            vtol_mc2fw_lift_comp: reply("vtol_mc2fw_lift_comp", 40),
+            vtol_fw2mc_roll_gain: reply("vtol_fw2mc_roll_gain", 80),
+            vtol_fw2mc_yaw_motor_gain: reply("vtol_fw2mc_yaw_motor_gain", 105),
+            vtol_fw2mc_yaw_servo_gain: reply("vtol_fw2mc_yaw_servo_gain", 115),
+            vtol_fw2mc_min_throttle: reply("vtol_fw2mc_min_throttle", 1320),
+            vtol_trans_iterm_carry: reply("vtol_trans_iterm_carry", 85),
+            vtol_trans_force_angle: lookupReply("vtol_trans_force_angle", "ON"),
             vtol_tail_ff: reply("vtol_tail_ff", 25),
             vtol_tail_idle: reply("vtol_tail_idle", 5),
             vtol_tail_max: reply("vtol_tail_max", 90),
             vtol_level_pitch: reply("vtol_level_pitch", -10),
             servo_pwm_rate: reply("servo_pwm_rate", 160),
-            servo_lowpass_hz: reply("servo_lowpass_hz", 20),
+            runaway_takeoff_prevention: lookupReply("runaway_takeoff_prevention", "OFF"),
         };
         const parsed = parseTransitionParams(replies);
         expect(parsed.params).toMatchObject({
             mc2fwMotorFade: 800,
+            mc2fwRollGain: 120,
+            mc2fwYawMotorGain: 110,
+            mc2fwYawServoGain: 130,
+            mc2fwPitchGain: 90,
+            mc2fwLiftComp: 40,
+            fw2mcRollGain: 80,
+            fw2mcYawMotorGain: 105,
+            fw2mcYawServoGain: 115,
+            fw2mcMinThrottle: 1320,
+            transItermCarry: 85,
+            transForceAngle: 1,
             tailFf: 25,
             tailIdle: 5,
             tailMax: 90,
             levelPitch: -10,
             servoPwmRate: 160,
-            servoLowpassHz: 20,
+            flyawayDisarm: 0,
         });
         expect(parsed.supported.size).toBe(TRANSITION_SETTINGS.length);
     });
@@ -126,7 +182,7 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
         expect(parseTransitionParams({ ...requiredReplies(), vtol_fw2mc_tilt_ms: ["###ERROR"] })).toBeNull();
     });
 
-    it("builds CLI set commands in setting order, skipping unsupported keys", () => {
+    it("builds CLI set commands in setting order, serializing OFF/ON lookups and skipping unsupported keys", () => {
         const params = {
             mc2fwDelay: 100,
             fw2mcDelay: 200,
@@ -134,7 +190,9 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
             fw2mcTilt: 0,
             mc2fwMotorDelay: 1500,
             mc2fwMotorFade: 800,
+            transForceAngle: 1,
             tailFf: 20,
+            flyawayDisarm: 0,
         };
         expect(
             buildTransitionSetCommands(
@@ -148,8 +206,16 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
             "set vtol_fw2mc_tilt_ms = 0",
             "set vtol_mc2fw_motor_delay_ms = 1500",
         ]);
-        const all = buildTransitionSetCommands(params, new Set(["mc2fwMotorFade", "tailFf"]));
-        expect(all).toEqual(["set vtol_mc2fw_motor_fade_ms = 800", "set vtol_tail_ff = 20"]);
+        const selected = buildTransitionSetCommands(
+            params,
+            new Set(["mc2fwMotorFade", "transForceAngle", "tailFf", "flyawayDisarm"]),
+        );
+        expect(selected).toEqual([
+            "set vtol_mc2fw_motor_fade_ms = 800",
+            "set vtol_trans_force_angle = ON",
+            "set vtol_tail_ff = 20",
+            "set runaway_takeoff_prevention = OFF",
+        ]);
     });
 
     it("detects CLI error lines", () => {
@@ -168,11 +234,11 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_SERVO_C
         });
     });
 
-    it("labels the tab Y3VTOL in English and Korean, with every page string translated to Korean", () => {
-        // Tab name is a proper name: identical in both locales.
+    it("labels the tab Y3VTOL and the misc section 기타/Other, with every page string translated to Korean", () => {
         expect(enMessages.tabTransitionTuning.message).toBe("Y3VTOL");
         expect(koMessages.tabTransitionTuning.message).toBe("Y3VTOL");
-        // Korean system locale must not fall back to English for any page string.
+        expect(koMessages.transitionTuningServoSection.message).toBe("기타");
+        expect(enMessages.transitionTuningServoSection.message).toBe("Other");
         const pageKeys = Object.keys(enMessages).filter(
             (key) => key === "tabTransitionTuning" || key.startsWith("transitionTuning"),
         );

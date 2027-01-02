@@ -122,28 +122,6 @@
                         </template>
                     </InfoGrid>
                 </UiBox>
-                <UiBox :title="$t('initialSetupGPSHead')" :help="$t('initialSetupGPSHeadHelp')" type="neutral">
-                    <InfoGrid
-                        :items="[
-                            { id: 'gps3dFix', i18n: 'gps3dFix', slotName: 'gps3dFix' },
-                            { id: 'gpsSats', i18n: 'gpsSats', value: state.gpsSats, class: 'gpsSats' },
-                            { id: 'gpsLatitude', i18n: 'gpsLatitude', slotName: 'gpsLatitude' },
-                            { id: 'gpsLongitude', i18n: 'gpsLongitude', slotName: 'gpsLongitude' },
-                        ]"
-                    >
-                        <template #gps3dFix>
-                            <span class="colorToggle" :class="{ fix: state.gpsFix, 'no-fix': !state.gpsFix }">
-                                {{ state.gpsFix ? $t("gpsFixTrue") : $t("gpsFixFalse") }}
-                            </span>
-                        </template>
-                        <template #gpsLatitude>
-                            <a :href="state.gpsUrl" target="_blank">{{ state.latitude }}</a>
-                        </template>
-                        <template #gpsLongitude>
-                            <a :href="state.gpsUrl" target="_blank">{{ state.longitude }}</a>
-                        </template>
-                    </InfoGrid>
-                </UiBox>
                 <UiBox :title="$t('initialSetupInfoBuild')" :help="$t('initialSetupInfoFirmwareHelp')" type="neutral">
                     <InfoGrid
                         :items="[
@@ -245,25 +223,43 @@
                     </div>
                 </UiBox>
 
-                <UiBox
-                    v-show="state.showSonarBox"
-                    :title="$t('initialSetupSonarHead')"
-                    :help="$t('initialSetupSonarHeadHelp')"
-                    type="neutral"
-                >
-                    <InfoGrid
-                        :items="[
-                            {
-                                id: 'sonarAltitude',
-                                i18n: 'initialSetupAltitudeSonar',
-                                value: state.sonar,
-                                class: 'sonarAltitude',
-                            },
-                        ]"
-                    />
+                <UiBox v-if="isY3" :title="$t('y3DefaultsSectionTitle')" type="warning">
+                    <div class="flex flex-col gap-3">
+                        <p class="text-sm font-bold text-error" v-html="$t('y3DefaultsNotice')"></p>
+                        <UButton
+                            :label="$t('dialogConfirmResetConfirm')"
+                            color="error"
+                            size="sm"
+                            class="w-full justify-center"
+                            :disabled="isArmed || resetting"
+                            :loading="resetting"
+                            @click="confirmY3Reset = true"
+                        />
+                        <p v-if="resetFailed" role="alert" class="text-sm text-error">{{ $t("y3DefaultsFailed") }}</p>
+                    </div>
                 </UiBox>
             </div>
         </div>
+
+        <UModal
+            v-model:open="confirmY3Reset"
+            :title="`Y3 VTOL · ${$t('dialogConfirmResetConfirm')}`"
+            :ui="{ overlay: 'z-3000', content: 'z-3001' }"
+        >
+            <template #body>
+                <p>{{ $t("y3DefaultsConfirm") }}</p>
+            </template>
+            <template #footer>
+                <div class="flex justify-end gap-2 w-full">
+                    <UButton color="neutral" variant="soft" @click="confirmY3Reset = false">
+                        {{ $t("dialogConfirmResetClose") }}
+                    </UButton>
+                    <UButton color="error" :disabled="resetting || isArmed" @click="resetY3">
+                        {{ $t("dialogConfirmResetConfirm") }}
+                    </UButton>
+                </div>
+            </template>
+        </UModal>
 
         <UModal
             v-model:open="confirmResetOpen"
@@ -308,7 +304,7 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, ref, reactive, watch } from "vue";
+import { computed, onMounted, onBeforeUnmount, ref, reactive, watch } from "vue";
 import { useTranslation } from "i18next-vue";
 import { i18n } from "../../js/localization";
 import BaseTab from "./BaseTab.vue";
@@ -324,7 +320,7 @@ import GUI from "../../js/gui";
 import { useInterval } from "../../composables/useInterval";
 import { useSetupAttitude } from "../../composables/useSetupAttitude";
 import { useAircraftModelSync } from "../../composables/useProfileChangePolling";
-import { have_sensor } from "../../js/sensor_helpers";
+import { useY3Defaults } from "@/composables/motors/useY3Defaults";
 import { mspHelper } from "../../js/msp/MSPHelper";
 import MSP from "../../js/msp";
 import Model from "../../js/model";
@@ -349,21 +345,14 @@ const state = reactive({
     cpuTemp: "0 °C",
     cpuLoad: "",
     loopTime: "",
-    gpsFix: false,
-    gpsSats: 0,
-    latitude: "0",
-    longitude: "0",
-    sonar: "0 cm",
     mcu: "",
     boardName: "",
     firmwareVersion: "",
-    gpsUrl: "",
     apiVersion: "",
     buildDate: "",
     buildType: "",
 
     attitude: { roll: 0, pitch: 0, heading: 0 },
-    showSonarBox: true,
     buildInfoHtml: "",
     buildInfoButtons: [],
     buildOptionsValid: false,
@@ -375,6 +364,16 @@ const state = reactive({
 });
 
 const fcStore = useFlightControllerStore();
+const isArmed = computed(() => (fcStore.config.mode & 1) !== 0);
+const y3TestingIdle = ref(false);
+const y3SavingIdle = ref(false);
+const {
+    isY3,
+    confirmReset: confirmY3Reset,
+    resetting,
+    resetFailed,
+    resetY3,
+} = useY3Defaults(y3TestingIdle, y3SavingIdle);
 const { isVirtual, preview, attitude: displayedAngles } = useSetupAttitude();
 /** @type {{label: string, limit: number}[]} Axis limits in degrees. */
 const axes = [
@@ -666,10 +665,6 @@ function process_html() {
     prepareDisarmFlags();
     showFirmwareInfo();
 
-    if (!have_sensor(fcStore.config.activeSensors, "sonar")) {
-        state.showSonarBox = false;
-    }
-
     function get_slow_data() {
         fcStore.updateArmingFlags(fcStore.config.armingDisableFlags);
 
@@ -702,17 +697,6 @@ function process_html() {
         } else {
             state.loopTime = "";
         }
-
-        state.gpsFix = fcStore.gpsData.fix !== 0;
-        state.gpsSats = fcStore.gpsData.numSat;
-
-        const latitude = fcStore.gpsData.latitude / 10000000;
-        const longitude = fcStore.gpsData.longitude / 10000000;
-        const url = `https://maps.google.com/?q=${latitude},${longitude}`;
-        const gpsUnitText = t("gpsPositionUnit");
-        state.latitude = `${latitude.toFixed(4)} ${gpsUnitText}`;
-        state.longitude = `${longitude.toFixed(4)} ${gpsUnitText}`;
-        state.gpsUrl = url;
     }
 
     function get_fast_data() {
@@ -737,14 +721,6 @@ function process_html() {
                 globalThis.updateInstruments();
             }
         });
-
-        if (have_sensor(fcStore.config.activeSensors, "sonar")) {
-            MSP.send_message(MSPCodes.MSP_SONAR, false, false, function () {
-                if (mountedFlag) {
-                    state.sonar = `${fcStore.sensorData.sonar.toFixed(1)} cm`;
-                }
-            });
-        }
     }
 
     addInterval("setup_data_pull_fast", get_fast_data, 33, true);

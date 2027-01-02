@@ -1,12 +1,8 @@
-// Y3 VTOL transition / M3 tail-motor / servo settings exposed by the
+// Y3 VTOL transition / M3 tail-motor / misc settings exposed by the
 // firmware CLI (`settings.c`, PG_VTOL_CONFIG + PG_VTOL_TAIL_CONFIG +
-// PG_SERVO_CONFIG). The transition values control the tilt-servo
-// delay/linear move when the active aircraft type changes between
-// tricopter (MC) and airplane (FW); the tail values control the M3 rear
-// motor (fade-out after MC->FW and independent hover control); the servo
-// values control the shared servo output rate / low-pass filter.
+// PG_VTOL_TRANS_CONFIG + PG_SERVO_CONFIG + PG_PID_CONFIG).
 // They are MASTER_VALUEs, shared by every PID profile, and have no MSP
-// transport yet, so the Transition tab reads/writes them over the CLI session.
+// transport yet, so the Y3VTOL tab reads/writes them over the CLI session.
 //
 // `optional` settings may be missing on older firmware (only the original five
 // exist there); the tab must keep working without them.
@@ -17,9 +13,10 @@
  * @property {string} name firmware CLI name
  * @property {number} min
  * @property {number} max
- * @property {"transition"|"tail"|"servo"} group
+ * @property {"transition"|"tail"|"misc"} group
  * @property {boolean} optional true when older firmware may not expose it
  * @property {number} defaultValue
+ * @property {"int"|"off_on"} [format] CLI value representation (default "int")
  */
 
 /** @type {TransitionSetting[]} */
@@ -78,6 +75,108 @@ export const TRANSITION_SETTINGS = [
         optional: true,
         defaultValue: 0,
     },
+    // PG_VTOL_TRANS_CONFIG: angle-based transition authority & stabilization
+    {
+        key: "mc2fwRollGain",
+        name: "vtol_mc2fw_roll_gain",
+        min: 0,
+        max: 200,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "mc2fwYawMotorGain",
+        name: "vtol_mc2fw_yaw_motor_gain",
+        min: 0,
+        max: 200,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "mc2fwYawServoGain",
+        name: "vtol_mc2fw_yaw_servo_gain",
+        min: 0,
+        max: 200,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "mc2fwPitchGain",
+        name: "vtol_mc2fw_pitch_gain",
+        min: 0,
+        max: 200,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "mc2fwLiftComp",
+        name: "vtol_mc2fw_lift_comp",
+        min: 0,
+        max: 100,
+        group: "transition",
+        optional: true,
+        defaultValue: 0,
+    },
+    {
+        key: "fw2mcRollGain",
+        name: "vtol_fw2mc_roll_gain",
+        min: 0,
+        max: 200,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "fw2mcYawMotorGain",
+        name: "vtol_fw2mc_yaw_motor_gain",
+        min: 0,
+        max: 200,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "fw2mcYawServoGain",
+        name: "vtol_fw2mc_yaw_servo_gain",
+        min: 0,
+        max: 200,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "fw2mcMinThrottle",
+        name: "vtol_fw2mc_min_throttle",
+        min: 1000,
+        max: 2000,
+        group: "transition",
+        optional: true,
+        defaultValue: 1000,
+    },
+    {
+        key: "transItermCarry",
+        name: "vtol_trans_iterm_carry",
+        min: 0,
+        max: 100,
+        group: "transition",
+        optional: true,
+        defaultValue: 100,
+    },
+    {
+        key: "transForceAngle",
+        name: "vtol_trans_force_angle",
+        min: 0,
+        max: 1,
+        group: "transition",
+        optional: true,
+        defaultValue: 1,
+        format: "off_on",
+    },
+    // PG_VTOL_TAIL_CONFIG: M3 independent hover control
     { key: "tailFf", name: "vtol_tail_ff", min: 0, max: 100, group: "tail", optional: true, defaultValue: 20 },
     { key: "tailIdle", name: "vtol_tail_idle", min: 0, max: 100, group: "tail", optional: true, defaultValue: 6 },
     { key: "tailMax", name: "vtol_tail_max", min: 0, max: 100, group: "tail", optional: true, defaultValue: 100 },
@@ -90,25 +189,25 @@ export const TRANSITION_SETTINGS = [
         optional: true,
         defaultValue: 0,
     },
-    // PG_SERVO_CONFIG: one rate shared by every servo output (firmware
-    // servos.c default 50 Hz, settings.c range 50-498).
+    // Misc (PG_SERVO_CONFIG + PG_PID_CONFIG)
     {
         key: "servoPwmRate",
         name: "servo_pwm_rate",
         min: 50,
         max: 498,
-        group: "servo",
+        group: "misc",
         optional: true,
         defaultValue: 50,
     },
     {
-        key: "servoLowpassHz",
-        name: "servo_lowpass_hz",
+        key: "flyawayDisarm",
+        name: "runaway_takeoff_prevention",
         min: 0,
-        max: 400,
-        group: "servo",
+        max: 1,
+        group: "misc",
         optional: true,
-        defaultValue: 0,
+        defaultValue: 1,
+        format: "off_on",
     },
 ];
 
@@ -118,13 +217,26 @@ export const TRANSITION_DEFAULTS = Object.fromEntries(
 
 /**
  * Extract one setting value from `get <name>` CLI output
- * (e.g. `vtol_mc2fw_delay_ms = 250 0 2000`). Returns null when the firmware
- * does not report the setting (unsupported build) or reports an error.
+ * (e.g. `vtol_mc2fw_delay_ms = 250 0 2000` or `runaway_takeoff_prevention = ON`).
+ * Returns null when the firmware does not report the setting or reports an error.
  * @param {string[]} lines
  * @param {string} name
+ * @param {"int"|"off_on"} [format]
  * @returns {number|null}
  */
-export function parseTransitionValue(lines, name) {
+export function parseTransitionValue(lines, name, format = "int") {
+    if (format === "off_on") {
+        const pattern = new RegExp(`^\\s*${name}\\s*=\\s*(ON|OFF|1|0)(?:\\s|$)`, "i");
+        for (const line of lines ?? []) {
+            const match = String(line).match(pattern);
+            if (match) {
+                const token = match[1].toUpperCase();
+                return token === "ON" || token === "1" ? 1 : 0;
+            }
+        }
+        return null;
+    }
+
     const pattern = new RegExp(`^\\s*${name}\\s*=\\s*(-?\\d+)`);
     for (const line of lines ?? []) {
         const match = String(line).match(pattern);
@@ -145,8 +257,8 @@ export function parseTransitionValue(lines, name) {
 export function parseTransitionParams(repliesByName) {
     const params = {};
     const supported = new Set();
-    for (const { key, name, optional } of TRANSITION_SETTINGS) {
-        const value = parseTransitionValue(repliesByName?.[name], name);
+    for (const { key, name, optional, format } of TRANSITION_SETTINGS) {
+        const value = parseTransitionValue(repliesByName?.[name], name, format);
         if (value === null) {
             if (optional) {
                 continue;
@@ -169,9 +281,10 @@ export function parseTransitionParams(repliesByName) {
  */
 export function buildTransitionSetCommands(params, supportedKeys) {
     const supported = supportedKeys ? new Set(supportedKeys) : null;
-    return TRANSITION_SETTINGS.filter(({ key }) => !supported || supported.has(key)).map(
-        ({ key, name }) => `set ${name} = ${params[key]}`,
-    );
+    return TRANSITION_SETTINGS.filter(({ key }) => !supported || supported.has(key)).map(({ key, name, format }) => {
+        const serialized = format === "off_on" ? (params[key] ? "ON" : "OFF") : params[key];
+        return `set ${name} = ${serialized}`;
+    });
 }
 
 /** True when any CLI reply line reports an error (the `###ERROR` prefix). */
