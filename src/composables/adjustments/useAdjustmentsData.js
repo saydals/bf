@@ -1,7 +1,7 @@
 import { ref, reactive, computed } from "vue";
 import MSP from "../../js/msp";
 import MSPCodes from "../../js/msp/MSPCodes";
-import { API_VERSION_1_48 } from "../../js/data_storage";
+import CONFIGURATOR, { API_VERSION_1_46, API_VERSION_1_48 } from "../../js/data_storage";
 import { useFlightControllerStore } from "@/stores/fc";
 
 export const CHANNEL_MIN = 900;
@@ -158,6 +158,8 @@ export function useAdjustmentsData(adjustments, t) {
         return options;
     });
 
+    const supportsAbsolute = computed(() => fcStore.adjustmentRanges[0]?.adjustmentCenter !== undefined);
+
     const adjustmentFunctionCount = computed(() => {
         return fcStore.isApiVersionSupported(API_VERSION_1_48) ? 34 : 33;
     });
@@ -284,14 +286,19 @@ export function useAdjustmentsData(adjustments, t) {
         adjustment.adjustmentScale = scale;
     };
 
-    const sendMsp = (code) =>
+    const sendMsp = (code, payload = false) =>
         new Promise((resolve) => {
-            MSP.send_message(code, false, false, resolve);
+            MSP.send_message(code, payload, false, resolve);
         });
 
     const loadMSPData = async () => {
         await sendMsp(MSPCodes.MSP_BOXNAMES);
-        await sendMsp(MSPCodes.MSP_ADJUSTMENT_RANGES);
+        // Older 1.46 firmware ignores this requested record width and returns 6-byte slots.
+        const request = fcStore.config.apiVersion === API_VERSION_1_46 ? [10] : false;
+        const reply = await sendMsp(MSPCodes.MSP_ADJUSTMENT_RANGES, request);
+        if (!CONFIGURATOR.virtualMode && (!reply || reply.crcError || reply.unsupported)) {
+            fcStore.adjustmentRanges = [];
+        }
         await sendMsp(MSPCodes.MSP_BOXIDS);
         await sendMsp(MSPCodes.MSP_RC);
     };
@@ -354,6 +361,7 @@ export function useAdjustmentsData(adjustments, t) {
     };
 
     return {
+        supportsAbsolute,
         auxChannelCount,
         auxChannelOptions,
         sortedFunctions,

@@ -1,4 +1,5 @@
 import MSP from "../../js/msp";
+import CONFIGURATOR from "../../js/data_storage";
 import MSPCodes from "../../js/msp/MSPCodes";
 import { mspHelper } from "../../js/msp/MSPHelper";
 import { gui_log } from "../../js/gui_log";
@@ -10,11 +11,17 @@ export function useAdjustmentsSave(adjustments, storeOriginals, t) {
     const saveAdjustments = () => {
         const requiredAdjustmentRangeCount = fcStore.adjustmentRanges.length;
 
-        fcStore.adjustmentRanges = [];
+        const failed = () => gui_log(t("dumpAllNotSavedWarning"));
+        const extended = fcStore.adjustmentRanges[0]?.adjustmentCenter !== undefined;
+        if (!requiredAdjustmentRangeCount || (!extended && adjustments.some((a) => a.enabled && a.adjustmentCenter))) {
+            failed();
+            return;
+        }
+        const ranges = [];
 
         adjustments.forEach((adjustment) => {
             if (adjustment.enabled) {
-                fcStore.adjustmentRanges.push({
+                ranges.push({
                     slotIndex: adjustment.slotIndex ?? 0,
                     auxChannelIndex: Math.max(0, Number(adjustment.auxChannelIndex) || 0),
                     range: {
@@ -27,7 +34,7 @@ export function useAdjustmentsSave(adjustments, storeOriginals, t) {
                     adjustmentScale: adjustment.adjustmentScale || 0,
                 });
             } else {
-                fcStore.adjustmentRanges.push({
+                ranges.push({
                     slotIndex: 0,
                     auxChannelIndex: 0,
                     range: {
@@ -42,8 +49,8 @@ export function useAdjustmentsSave(adjustments, storeOriginals, t) {
             }
         });
 
-        for (let i = fcStore.adjustmentRanges.length; i < requiredAdjustmentRangeCount; i++) {
-            fcStore.adjustmentRanges.push({
+        for (let i = ranges.length; i < requiredAdjustmentRangeCount; i++) {
+            ranges.push({
                 slotIndex: 0,
                 auxChannelIndex: 0,
                 range: {
@@ -57,12 +64,32 @@ export function useAdjustmentsSave(adjustments, storeOriginals, t) {
             });
         }
 
-        mspHelper.sendAdjustmentRanges(() => {
-            MSP.send_message(MSPCodes.MSP_EEPROM_WRITE, false, false, () => {
-                storeOriginals();
-                gui_log(t("adjustmentsEepromSaved"));
-            });
-        });
+        if (!extended) {
+            for (const range of ranges) {
+                delete range.adjustmentCenter;
+                delete range.adjustmentScale;
+            }
+        }
+        if (CONFIGURATOR.virtualMode) {
+            fcStore.adjustmentRanges = ranges;
+            storeOriginals();
+            return;
+        }
+        mspHelper.sendAdjustmentRanges(
+            () => {
+                MSP.send_message(MSPCodes.MSP_EEPROM_WRITE, false, false, (reply) => {
+                    if (!reply || reply.crcError || reply.unsupported) {
+                        failed();
+                        return;
+                    }
+                    fcStore.adjustmentRanges = ranges;
+                    storeOriginals();
+                    gui_log(t("adjustmentsEepromSaved"));
+                });
+            },
+            failed,
+            ranges,
+        );
     };
 
     return { saveAdjustments };

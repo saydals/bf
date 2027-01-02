@@ -1130,10 +1130,23 @@ MspHelper.prototype.process_data = function (dataHandler) {
                     }
                     break;
 
-                case MSPCodes.MSP_ADJUSTMENT_RANGES:
-                    FC.ADJUSTMENT_RANGES = []; // empty the array as new data is coming in
-
-                    const bytesPerItem = semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_48) ? 10 : 6; // 10 bytes per item if >= V1.48 (adjustmentCenter and adjustmentScale were added), otherwise 6 bytes per item
+                case MSPCodes.MSP_ADJUSTMENT_RANGES: {
+                    // Y3 (1.46) opts in to 30 extended slots. Older Autopilot (4.5.x)
+                    // advertised 1.50 but returned 30 legacy slots, not 18 extended ones.
+                    const { apiVersion, flightControllerVersion } = FC.CONFIG;
+                    const legacyAutopilot =
+                        apiVersion === API_VERSION_1_50 &&
+                        flightControllerVersion.startsWith("4.5.") &&
+                        data.byteLength === 180;
+                    const extended = semver.gte(apiVersion, API_VERSION_1_48)
+                        ? !legacyAutopilot
+                        : apiVersion === API_VERSION_1_46 && data.byteLength === 300;
+                    const bytesPerItem = extended ? 10 : 6;
+                    FC.ADJUSTMENT_RANGES = [];
+                    if (!data.byteLength || data.byteLength % bytesPerItem !== 0) {
+                        console.error("Invalid MSP_ADJUSTMENT_RANGES length", data.byteLength);
+                        break;
+                    }
                     const adjustmentRangeCount = data.byteLength / bytesPerItem;
 
                     for (let i = 0; i < adjustmentRangeCount; i++) {
@@ -1146,12 +1159,16 @@ MspHelper.prototype.process_data = function (dataHandler) {
                             },
                             adjustmentFunction: data.readU8(),
                             auxSwitchChannelIndex: data.readU8(),
-                            adjustmentCenter: semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_48) ? data.readU16() : 0,
-                            adjustmentScale: semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_48) ? data.readU16() : 0,
                         };
+                        // Missing fields mean legacy; explicit zero means step mode on an extended FC.
+                        if (extended) {
+                            adjustmentRange.adjustmentCenter = data.readU16();
+                            adjustmentRange.adjustmentScale = data.readU16();
+                        }
                         FC.ADJUSTMENT_RANGES.push(adjustmentRange);
                     }
                     break;
+                }
 
                 case MSPCodes.MSP_RX_CONFIG:
                     FC.RX_CONFIG.serialrx_provider = data.readU8();
@@ -2804,19 +2821,20 @@ MspHelper.prototype.sendModeRanges = function (onCompleteCallback) {
     }
 };
 
-MspHelper.prototype.sendAdjustmentRanges = function (onCompleteCallback) {
+MspHelper.prototype.sendAdjustmentRanges = function (onCompleteCallback, onError, ranges = FC.ADJUSTMENT_RANGES) {
+    const extended = ranges[0]?.adjustmentCenter !== undefined;
     let nextFunction = send_next_adjustment_range;
 
     let adjustmentRangeIndex = 0;
 
-    if (FC.ADJUSTMENT_RANGES.length == 0) {
+    if (ranges.length == 0) {
         onCompleteCallback();
     } else {
         send_next_adjustment_range();
     }
 
     function send_next_adjustment_range() {
-        const adjustmentRange = FC.ADJUSTMENT_RANGES[adjustmentRangeIndex];
+        const adjustmentRange = ranges[adjustmentRangeIndex];
         const buffer = [];
 
         buffer
@@ -2827,16 +2845,22 @@ MspHelper.prototype.sendAdjustmentRanges = function (onCompleteCallback) {
             .push8((adjustmentRange.range.end - 900) / 25)
             .push8(adjustmentRange.adjustmentFunction)
             .push8(adjustmentRange.auxSwitchChannelIndex);
-        if (semver.gte(FC.CONFIG.apiVersion, API_VERSION_1_48)) {
+        if (extended) {
             buffer.push16(adjustmentRange.adjustmentCenter || 0).push16(adjustmentRange.adjustmentScale || 0);
         }
 
         // prepare for next iteration
         adjustmentRangeIndex++;
-        if (adjustmentRangeIndex == FC.ADJUSTMENT_RANGES.length) {
+        if (adjustmentRangeIndex == ranges.length) {
             nextFunction = onCompleteCallback;
         }
-        MSP.send_message(MSPCodes.MSP_SET_ADJUSTMENT_RANGE, buffer, false, nextFunction);
+        MSP.send_message(MSPCodes.MSP_SET_ADJUSTMENT_RANGE, buffer, false, (reply) => {
+            if (!reply || reply.crcError || reply.unsupported) {
+                onError?.();
+                return;
+            }
+            nextFunction();
+        });
     }
 };
 
