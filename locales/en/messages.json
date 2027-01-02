@@ -3148,6 +3148,9 @@
     "adjustmentsColumnMode": {
         "message": "mode"
     },
+    "adjustmentsModeOff": {
+        "message": "Off"
+    },
     "adjustmentsModeStep": {
         "message": "Step"
     },
@@ -3294,6 +3297,24 @@
     },
     "adjustmentsSave": {
         "message": "Save"
+    },
+    "adjustmentsRevert": {
+        "message": "Revert"
+    },
+    "adjustmentsAppliedValue": {
+        "message": "Value"
+    },
+    "adjustmentsDoubleClickAutoRange": {
+        "message": "Double-click slider to center range on current RC channel position"
+    },
+    "adjustmentsAutoDetectHint": {
+        "message": "Move a transmitter switch or knob to detect channel"
+    },
+    "adjustmentsStepRangeHint": {
+        "message": "Via channel < 1300µs decreases, > 1700µs increases"
+    },
+    "adjustmentsSelectionRangeHint": {
+        "message": "Via channel selects profile / option"
     },
     "adjustmentsEepromSaved": {
         "message": "$t(eeprom_saved_ok.message)",

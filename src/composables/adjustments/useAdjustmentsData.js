@@ -4,9 +4,13 @@ import MSPCodes from "../../js/msp/MSPCodes";
 import { API_VERSION_1_48 } from "../../js/data_storage";
 import { useFlightControllerStore } from "@/stores/fc";
 
-const CHANNEL_MIN = 900;
-const CHANNEL_MAX = 2100;
-const PIP_VALUES = [1000, 1200, 1500, 1800, 2000];
+export const CHANNEL_MIN = 900;
+export const CHANNEL_MAX = 2100;
+export const CHANNEL_STEP = 25;
+export const AUTO_CHANNEL = -1;
+export const VALUE_MIN = 0;
+export const VALUE_MAX = 2000;
+export const PIP_VALUES = [900, 1000, 1200, 1500, 1800, 2000, 2100];
 
 // Wire u8 values whose firmware dispatch entry is ADJUSTMENT_MODE_SELECT
 // (i.e. no center/scale).
@@ -29,13 +33,106 @@ const PIP_VALUES = [1000, 1200, 1500, 1800, 2000];
 //   31: LED_DIMMER
 //   32: SIMPLIFIED_MASTER_MULTIPLIER
 //   33: BATTERY_PROFILE
-const SELECT_MODE_FUNCTIONS = new Set([12, 24, 25, 29, 30, 31, 32, 33]);
+export const SELECT_MODE_FUNCTIONS = new Set([12, 24, 25, 29, 30, 31, 32, 33]);
+
+const FUNCTION_VALUE_LIMITS = {
+    1: { min: 0, max: 255 }, // RC Rate
+    2: { min: 0, max: 100 }, // RC Expo
+    3: { min: 0, max: 100 }, // Throttle Expo
+    4: { min: 0, max: 255 }, // Pitch & Roll Rate
+    5: { min: 0, max: 255 }, // Yaw Rate
+    6: { min: 0, max: 250 }, // Pitch & Roll P
+    7: { min: 0, max: 250 }, // Pitch & Roll I
+    8: { min: 0, max: 250 }, // Pitch & Roll D
+    9: { min: 0, max: 250 }, // Yaw P
+    10: { min: 0, max: 250 }, // Yaw I
+    11: { min: 0, max: 250 }, // Yaw D
+    13: { min: 0, max: 255 }, // Pitch Rate
+    14: { min: 0, max: 255 }, // Roll Rate
+    15: { min: 0, max: 250 }, // Pitch P
+    16: { min: 0, max: 250 }, // Pitch I
+    17: { min: 0, max: 250 }, // Pitch D
+    18: { min: 0, max: 250 }, // Roll P
+    19: { min: 0, max: 250 }, // Roll I
+    20: { min: 0, max: 250 }, // Roll D
+    21: { min: 0, max: 255 }, // RC Rate Yaw
+    22: { min: 0, max: 250 }, // Pitch & Roll F
+    23: { min: 0, max: 100 }, // Feedforward Transition
+    26: { min: 0, max: 250 }, // Pitch F
+    27: { min: 0, max: 250 }, // Roll F
+    28: { min: 0, max: 250 }, // Yaw F
+};
+
+export function getFunctionValueBounds(adjustmentFunction, currentMax = 0) {
+    const base = FUNCTION_VALUE_LIMITS[adjustmentFunction] || { min: 0, max: 250 };
+    const max = Math.min(VALUE_MAX, Math.max(base.max, currentMax));
+    return { min: base.min, max };
+}
 
 export function getAdjustmentMode(adjustmentFunction, adjustmentCenter) {
     if (SELECT_MODE_FUNCTIONS.has(adjustmentFunction)) {
         return "selection";
     }
     return adjustmentCenter > 0 ? "absolute" : "step";
+}
+
+export function snapToChannelStep(value) {
+    const clamped = Math.max(CHANNEL_MIN, Math.min(CHANNEL_MAX, Number(value) || CHANNEL_MIN));
+    return Math.round((clamped - CHANNEL_MIN) / CHANNEL_STEP) * CHANNEL_STEP + CHANNEL_MIN;
+}
+
+export function centerScaleToMinMax(center, scale) {
+    const c = Math.max(VALUE_MIN, Math.min(VALUE_MAX, Number(center) || 0));
+    const s = Math.max(0, Math.min(VALUE_MAX, Number(scale) || 0));
+    return {
+        min: Math.max(VALUE_MIN, c - s),
+        max: Math.min(VALUE_MAX, c + s),
+    };
+}
+
+export function minMaxToCenterScale(minVal, maxVal) {
+    const lo = Math.max(VALUE_MIN, Math.min(VALUE_MAX, Math.round(Number(minVal) || 0)));
+    const hi = Math.max(lo, Math.min(VALUE_MAX, Math.round(Number(maxVal) || 0)));
+    const center = Math.max(1, Math.round((lo + hi) / 2));
+    const scale = Math.round((hi - lo) / 2);
+    return { center, scale };
+}
+
+export function isChannelInRange(channelPos, range) {
+    if (channelPos === undefined || channelPos === null || Number.isNaN(channelPos)) {
+        return false;
+    }
+    return channelPos >= range.start && channelPos <= range.end;
+}
+
+export function calcAdjustmentPreview(adjustment, enaChannelPos, viaChannelPos) {
+    if (!adjustment.enabled || !isChannelInRange(enaChannelPos, adjustment.range)) {
+        return { active: false, value: null, label: "-" };
+    }
+
+    if (viaChannelPos === undefined || viaChannelPos === null || Number.isNaN(viaChannelPos)) {
+        return { active: true, value: null, label: "-" };
+    }
+
+    if (adjustment.mode === "absolute") {
+        const { min, max } = centerScaleToMinMax(adjustment.adjustmentCenter, adjustment.adjustmentScale);
+        const clampedVia = Math.max(1000, Math.min(2000, viaChannelPos));
+        const raw = adjustment.adjustmentCenter + ((clampedVia - 1500) / 500) * adjustment.adjustmentScale;
+        const value = Math.max(min, Math.min(max, Math.round(raw)));
+        return { active: true, value, label: String(value) };
+    }
+
+    if (adjustment.mode === "step") {
+        if (viaChannelPos < 1300) {
+            return { active: true, value: null, label: "−" };
+        }
+        if (viaChannelPos > 1700) {
+            return { active: true, value: null, label: "+" };
+        }
+        return { active: true, value: null, label: "0" };
+    }
+
+    return { active: true, value: null, label: `${viaChannelPos}µs` };
 }
 
 export function useAdjustmentsData(adjustments, t) {
@@ -45,7 +142,7 @@ export function useAdjustmentsData(adjustments, t) {
     const pipValues = PIP_VALUES;
 
     const auxChannelOptions = computed(() => {
-        const options = [];
+        const options = [{ value: AUTO_CHANNEL, label: t("auxiliaryAutoChannelSelect") }];
         for (let i = 0; i < auxChannelCount.value; i++) {
             options.push({ value: i, label: `AUX ${i + 1}` });
         }
@@ -74,11 +171,6 @@ export function useAdjustmentsData(adjustments, t) {
         return [first, ...rest];
     });
 
-    const stepModeOptions = computed(() => [
-        { value: "step", label: t("adjustmentsModeStep") },
-        { value: "absolute", label: t("adjustmentsModeAbsolute") },
-    ]);
-
     const channelPercent = (value) => {
         if (value === undefined || value === null || Number.isNaN(value)) {
             return 50;
@@ -87,12 +179,24 @@ export function useAdjustmentsData(adjustments, t) {
         return ((clamped - CHANNEL_MIN) / (CHANNEL_MAX - CHANNEL_MIN)) * 100;
     };
 
+    const valuePercent = (value, min, max) => {
+        if (value === undefined || value === null || Number.isNaN(value) || max <= min) {
+            return 50;
+        }
+        const clamped = Math.max(min, Math.min(max, value));
+        return ((clamped - min) / (max - min)) * 100;
+    };
+
+    const ensureNonEmptyRange = (adjustment) => {
+        if (adjustment.range.start === adjustment.range.end) {
+            adjustment.range.start = 1300;
+            adjustment.range.end = 1700;
+        }
+    };
+
     const onEnableChange = (adjustment) => {
         if (adjustment.enabled) {
-            if (adjustment.range.start === adjustment.range.end) {
-                adjustment.range.start = 1300;
-                adjustment.range.end = 1700;
-            }
+            ensureNonEmptyRange(adjustment);
         } else {
             adjustment.range.start = 900;
             adjustment.range.end = 900;
@@ -100,12 +204,23 @@ export function useAdjustmentsData(adjustments, t) {
     };
 
     const onModeChange = (adjustment, newMode) => {
-        if (newMode === "step") {
+        if (newMode === "off") {
+            adjustment.enabled = false;
+            adjustment.range.start = 900;
+            adjustment.range.end = 900;
+            return;
+        }
+
+        adjustment.enabled = true;
+        ensureNonEmptyRange(adjustment);
+
+        if (newMode === "step" || newMode === "selection") {
             adjustment.adjustmentCenter = 0;
             adjustment.adjustmentScale = 0;
         } else if (newMode === "absolute") {
-            if (adjustment.adjustmentCenter === 0) {
+            if (adjustment.adjustmentCenter <= 0) {
                 adjustment.adjustmentCenter = 50;
+                adjustment.adjustmentScale = 25;
             }
         }
     };
@@ -115,6 +230,36 @@ export function useAdjustmentsData(adjustments, t) {
             adjustment.adjustmentCenter = 0;
             adjustment.adjustmentScale = 0;
         }
+    };
+
+    const setChannelRange = (adjustment, startVal, endVal) => {
+        const snappedStart = snapToChannelStep(startVal);
+        const snappedEnd = snapToChannelStep(endVal);
+        adjustment.range.start = Math.min(snappedStart, snappedEnd);
+        adjustment.range.end = Math.max(snappedStart, snappedEnd);
+    };
+
+    const autoSetRangeAroundChannel = (adjustment, channelPos) => {
+        if (!adjustment.enabled || channelPos === undefined || channelPos === null || Number.isNaN(channelPos)) {
+            return;
+        }
+        let start = snapToChannelStep(channelPos - 50);
+        let end = snapToChannelStep(channelPos + 50);
+        if (start === end) {
+            if (start > CHANNEL_MIN) {
+                start = start - CHANNEL_STEP;
+            } else {
+                end = end + CHANNEL_STEP;
+            }
+        }
+        adjustment.range.start = start;
+        adjustment.range.end = end;
+    };
+
+    const setValueMinMax = (adjustment, minVal, maxVal) => {
+        const { center, scale } = minMaxToCenterScale(minVal, maxVal);
+        adjustment.adjustmentCenter = center;
+        adjustment.adjustmentScale = scale;
     };
 
     const sendMsp = (code) =>
@@ -151,12 +296,35 @@ export function useAdjustmentsData(adjustments, t) {
                 get mode() {
                     return getAdjustmentMode(this.adjustmentFunction, this.adjustmentCenter);
                 },
+                get uiMode() {
+                    return this.enabled ? this.mode : "off";
+                },
+                get isSelectionOnly() {
+                    return SELECT_MODE_FUNCTIONS.has(this.adjustmentFunction);
+                },
                 get rangeArray() {
                     return [this.range.start, this.range.end];
                 },
                 set rangeArray([start, end]) {
                     this.range.start = start;
                     this.range.end = end;
+                },
+                get valueMin() {
+                    return centerScaleToMinMax(this.adjustmentCenter, this.adjustmentScale).min;
+                },
+                get valueMax() {
+                    return centerScaleToMinMax(this.adjustmentCenter, this.adjustmentScale).max;
+                },
+                get valueBounds() {
+                    return getFunctionValueBounds(this.adjustmentFunction, this.valueMax);
+                },
+                get valueRangeArray() {
+                    return [this.valueMin, this.valueMax];
+                },
+                set valueRangeArray([minVal, maxVal]) {
+                    const { center, scale } = minMaxToCenterScale(minVal, maxVal);
+                    this.adjustmentCenter = center;
+                    this.adjustmentScale = scale;
                 },
             });
             adjustments.push(adj);
@@ -167,12 +335,15 @@ export function useAdjustmentsData(adjustments, t) {
         auxChannelCount,
         auxChannelOptions,
         sortedFunctions,
-        stepModeOptions,
         pipValues,
         channelPercent,
+        valuePercent,
         onEnableChange,
         onModeChange,
         onFunctionChange,
+        setChannelRange,
+        autoSetRangeAroundChannel,
+        setValueMinMax,
         loadMSPData,
         initializeAdjustments,
     };

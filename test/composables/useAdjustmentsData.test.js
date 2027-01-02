@@ -1,0 +1,128 @@
+import { describe, expect, it, beforeEach } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { reactive } from "vue";
+import {
+    AUTO_CHANNEL,
+    centerScaleToMinMax,
+    minMaxToCenterScale,
+    snapToChannelStep,
+    getAdjustmentMode,
+    getFunctionValueBounds,
+    calcAdjustmentPreview,
+    useAdjustmentsData,
+} from "@/composables/adjustments/useAdjustmentsData";
+import { useAdjustmentsPolling } from "@/composables/adjustments/useAdjustmentsPolling";
+import { useFlightControllerStore } from "@/stores/fc";
+
+describe("useAdjustmentsData pure helpers", () => {
+    it("converts center/scale to min/max and back", () => {
+        expect(centerScaleToMinMax(50, 25)).toEqual({ min: 25, max: 75 });
+        expect(centerScaleToMinMax(10, 30)).toEqual({ min: 0, max: 40 });
+        expect(minMaxToCenterScale(25, 75)).toEqual({ center: 50, scale: 25 });
+        expect(minMaxToCenterScale(0, 100)).toEqual({ center: 50, scale: 50 });
+        // Ensures center stays >= 1 so Betaflight stays in absolute mode
+        expect(minMaxToCenterScale(0, 0)).toEqual({ center: 1, scale: 0 });
+    });
+
+    it("snaps channel values to 25us steps within 900..2100", () => {
+        expect(snapToChannelStep(1510)).toBe(1500);
+        expect(snapToChannelStep(1515)).toBe(1525);
+        expect(snapToChannelStep(800)).toBe(900);
+        expect(snapToChannelStep(2500)).toBe(2100);
+    });
+
+    it("identifies adjustment modes correctly", () => {
+        expect(getAdjustmentMode(12, 0)).toBe("selection");
+        expect(getAdjustmentMode(12, 100)).toBe("selection");
+        expect(getAdjustmentMode(6, 50)).toBe("absolute");
+        expect(getAdjustmentMode(6, 0)).toBe("step");
+    });
+
+    it("expands value bounds when existing max exceeds function default", () => {
+        expect(getFunctionValueBounds(2, 50)).toEqual({ min: 0, max: 100 });
+        expect(getFunctionValueBounds(2, 300)).toEqual({ min: 0, max: 300 });
+        expect(getFunctionValueBounds(6, 100)).toEqual({ min: 0, max: 250 });
+    });
+
+    it("calculates live preview values for absolute, step, and selection modes", () => {
+        const absAdj = {
+            enabled: true,
+            mode: "absolute",
+            range: { start: 1300, end: 1700 },
+            adjustmentCenter: 50,
+            adjustmentScale: 25,
+        };
+        expect(calcAdjustmentPreview(absAdj, 1100, 1500)).toEqual({ active: false, value: null, label: "-" });
+        expect(calcAdjustmentPreview(absAdj, 1500, 1000)).toEqual({ active: true, value: 25, label: "25" });
+        expect(calcAdjustmentPreview(absAdj, 1500, 1500)).toEqual({ active: true, value: 50, label: "50" });
+        expect(calcAdjustmentPreview(absAdj, 1500, 2000)).toEqual({ active: true, value: 75, label: "75" });
+
+        const stepAdj = {
+            enabled: true,
+            mode: "step",
+            range: { start: 1300, end: 1700 },
+            adjustmentCenter: 0,
+            adjustmentScale: 0,
+        };
+        expect(calcAdjustmentPreview(stepAdj, 1500, 1100)).toEqual({ active: true, value: null, label: "−" });
+        expect(calcAdjustmentPreview(stepAdj, 1500, 1500)).toEqual({ active: true, value: null, label: "0" });
+        expect(calcAdjustmentPreview(stepAdj, 1500, 1900)).toEqual({ active: true, value: null, label: "+" });
+
+        const selAdj = {
+            enabled: true,
+            mode: "selection",
+            range: { start: 1300, end: 1700 },
+            adjustmentCenter: 0,
+            adjustmentScale: 0,
+        };
+        expect(calcAdjustmentPreview(selAdj, 1500, 1800)).toEqual({ active: true, value: null, label: "1800µs" });
+    });
+});
+
+describe("useAdjustmentsData & useAdjustmentsPolling integration", () => {
+    beforeEach(() => {
+        setActivePinia(createPinia());
+    });
+
+    it("auto-sets range around current RC channel position on double-click", () => {
+        const adjustments = reactive([]);
+        const { autoSetRangeAroundChannel } = useAdjustmentsData(adjustments, (k) => k);
+
+        const adj = reactive({ enabled: true, range: { start: 900, end: 900 } });
+        autoSetRangeAroundChannel(adj, 1500);
+        expect(adj.range).toEqual({ start: 1450, end: 1550 });
+
+        autoSetRangeAroundChannel(adj, 900);
+        expect(adj.range).toEqual({ start: 900, end: 950 });
+
+        autoSetRangeAroundChannel(adj, 2100);
+        expect(adj.range).toEqual({ start: 2050, end: 2100 });
+    });
+
+    it("detects moved AUX channel when set to AUTO", () => {
+        const fcStore = useFlightControllerStore();
+        fcStore.rc = {
+            active_channels: 8,
+            channels: [1500, 1500, 1500, 1500, 1000, 1500, 1500, 1500],
+        };
+
+        const adjustments = reactive([
+            {
+                enabled: true,
+                auxChannelIndex: AUTO_CHANNEL,
+                auxSwitchChannelIndex: 0,
+            },
+        ]);
+
+        const { detectAutoChannels } = useAdjustmentsPolling(adjustments);
+
+        // First call records baseline
+        detectAutoChannels();
+        expect(adjustments[0].auxChannelIndex).toBe(AUTO_CHANNEL);
+
+        // Move AUX 3 (channels[6]) by > 100us
+        fcStore.rc.channels = [1500, 1500, 1500, 1500, 1000, 1500, 1900, 1500];
+        detectAutoChannels();
+        expect(adjustments[0].auxChannelIndex).toBe(2);
+    });
+});

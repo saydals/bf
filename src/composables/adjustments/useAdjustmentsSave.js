@@ -16,13 +16,13 @@ export function useAdjustmentsSave(adjustments, storeOriginals, t) {
             if (adjustment.enabled) {
                 fcStore.adjustmentRanges.push({
                     slotIndex: adjustment.slotIndex ?? 0,
-                    auxChannelIndex: adjustment.auxChannelIndex,
+                    auxChannelIndex: Math.max(0, Number(adjustment.auxChannelIndex) || 0),
                     range: {
                         start: adjustment.range.start,
                         end: adjustment.range.end,
                     },
                     adjustmentFunction: adjustment.adjustmentFunction,
-                    auxSwitchChannelIndex: adjustment.auxSwitchChannelIndex,
+                    auxSwitchChannelIndex: Math.max(0, Number(adjustment.auxSwitchChannelIndex) || 0),
                     adjustmentCenter: adjustment.adjustmentCenter || 0,
                     adjustmentScale: adjustment.adjustmentScale || 0,
                 });
