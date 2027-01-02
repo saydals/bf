@@ -36,18 +36,26 @@ describe("useAdjustmentsData pure helpers", () => {
         expect(getAdjustmentMode(12, 100)).toBe("selection");
         expect(getAdjustmentMode(6, 50)).toBe("absolute");
         expect(getAdjustmentMode(6, 0)).toBe("step");
+        // Wire 3 (Level Roll Trim) and 32 (Level Pitch Trim) support both step and absolute
+        expect(getAdjustmentMode(3, 0)).toBe("step");
+        expect(getAdjustmentMode(3, 300)).toBe("absolute");
+        expect(getAdjustmentMode(32, 0)).toBe("step");
+        expect(getAdjustmentMode(32, 300)).toBe("absolute");
     });
 
     it("expands value bounds when existing max exceeds function default", () => {
         expect(getFunctionValueBounds(2, 50)).toEqual({ min: 0, max: 100 });
         expect(getFunctionValueBounds(2, 300)).toEqual({ min: 0, max: 300 });
         expect(getFunctionValueBounds(6, 100)).toEqual({ min: 0, max: 250 });
+        expect(getFunctionValueBounds(3, 0)).toEqual({ min: 0, max: 600 });
+        expect(getFunctionValueBounds(32, 0)).toEqual({ min: 0, max: 600 });
     });
 
     it("calculates live preview values for absolute, step, and selection modes", () => {
         const absAdj = {
             enabled: true,
             mode: "absolute",
+            adjustmentFunction: 6,
             range: { start: 1300, end: 1700 },
             adjustmentCenter: 50,
             adjustmentScale: 25,
@@ -56,6 +64,23 @@ describe("useAdjustmentsData pure helpers", () => {
         expect(calcAdjustmentPreview(absAdj, 1500, 1000)).toEqual({ active: true, value: 25, label: "25" });
         expect(calcAdjustmentPreview(absAdj, 1500, 1500)).toEqual({ active: true, value: 50, label: "50" });
         expect(calcAdjustmentPreview(absAdj, 1500, 2000)).toEqual({ active: true, value: 75, label: "75" });
+
+        // Level trim knob mapping: 1000..1500..2000 -> -30.0°..0.0°..+30.0°
+        const levelPitchKnob = {
+            enabled: true,
+            mode: "absolute",
+            adjustmentFunction: 32,
+            range: { start: 900, end: 2100 },
+            adjustmentCenter: 300,
+            adjustmentScale: 300,
+        };
+        expect(calcAdjustmentPreview(levelPitchKnob, 1500, 1000)).toEqual({ active: true, value: 0, label: "-30.0°" });
+        expect(calcAdjustmentPreview(levelPitchKnob, 1500, 1500)).toEqual({ active: true, value: 300, label: "0.0°" });
+        expect(calcAdjustmentPreview(levelPitchKnob, 1500, 2000)).toEqual({
+            active: true,
+            value: 600,
+            label: "+30.0°",
+        });
 
         const stepAdj = {
             enabled: true,

@@ -180,16 +180,7 @@ export const TRANSITION_SETTINGS = [
     { key: "tailFf", name: "vtol_tail_ff", min: 0, max: 100, group: "tail", optional: true, defaultValue: 20 },
     { key: "tailIdle", name: "vtol_tail_idle", min: 0, max: 100, group: "tail", optional: true, defaultValue: 6 },
     { key: "tailMax", name: "vtol_tail_max", min: 0, max: 100, group: "tail", optional: true, defaultValue: 100 },
-    {
-        key: "levelPitch",
-        name: "vtol_level_pitch",
-        min: -200,
-        max: 200,
-        group: "tail",
-        optional: true,
-        defaultValue: 0,
-    },
-    // Misc (PG_SERVO_CONFIG + PG_PID_CONFIG)
+    // Misc (PG_SERVO_CONFIG + PG_PID_CONFIG + PG_ACCELEROMETER_CONFIG)
     {
         key: "servoPwmRate",
         name: "servo_pwm_rate",
@@ -208,6 +199,24 @@ export const TRANSITION_SETTINGS = [
         optional: true,
         defaultValue: 1,
         format: "off_on",
+    },
+    {
+        key: "accTrimRoll",
+        name: "acc_trim_roll",
+        min: -300,
+        max: 300,
+        group: "misc",
+        optional: true,
+        defaultValue: 0,
+    },
+    {
+        key: "accTrimPitch",
+        name: "acc_trim_pitch",
+        min: -300,
+        max: 300,
+        group: "misc",
+        optional: true,
+        defaultValue: 0,
     },
 ];
 

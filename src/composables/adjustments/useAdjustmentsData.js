@@ -30,15 +30,18 @@ export const PIP_VALUES = [900, 1000, 1200, 1500, 1800, 2000, 2100];
 //   25: PID_AUDIO
 //   29: OSD_PROFILE
 //   30: LED_PROFILE
-//   31: LED_DIMMER
-//   32: SIMPLIFIED_MASTER_MULTIPLIER
+//   31: PID_PROFILE
 //   33: BATTERY_PROFILE
-export const SELECT_MODE_FUNCTIONS = new Set([12, 24, 25, 29, 30, 31, 32, 33]);
+// Note: wire 3 (Level Roll Trim) and wire 32 (Level Pitch Trim) support BOTH step (0.5°) and absolute (knob ±30°).
+export const SELECT_MODE_FUNCTIONS = new Set([12, 24, 25, 29, 30, 31, 33]);
+export const LEVEL_TRIM_FUNCTIONS = new Set([3, 32]);
+const LEVEL_TRIM_CENTER = 300;
+const LEVEL_TRIM_SCALE = 300;
 
 const FUNCTION_VALUE_LIMITS = {
     1: { min: 0, max: 255 }, // RC Rate
     2: { min: 0, max: 100 }, // RC Expo
-    3: { min: 0, max: 100 }, // Throttle Expo
+    3: { min: 0, max: 600 }, // Level Roll Trim (0..600 -> -30.0..+30.0 deg)
     4: { min: 0, max: 255 }, // Pitch & Roll Rate
     5: { min: 0, max: 255 }, // Yaw Rate
     6: { min: 0, max: 250 }, // Pitch & Roll P
@@ -61,6 +64,7 @@ const FUNCTION_VALUE_LIMITS = {
     26: { min: 0, max: 250 }, // Pitch F
     27: { min: 0, max: 250 }, // Roll F
     28: { min: 0, max: 250 }, // Yaw F
+    32: { min: 0, max: 600 }, // Level Pitch Trim (0..600 -> -30.0..+30.0 deg)
 };
 
 export function getFunctionValueBounds(adjustmentFunction, currentMax = 0) {
@@ -119,6 +123,11 @@ export function calcAdjustmentPreview(adjustment, enaChannelPos, viaChannelPos) 
         const clampedVia = Math.max(1000, Math.min(2000, viaChannelPos));
         const raw = adjustment.adjustmentCenter + ((clampedVia - 1500) / 500) * adjustment.adjustmentScale;
         const value = Math.max(min, Math.min(max, Math.round(raw)));
+        if (LEVEL_TRIM_FUNCTIONS.has(adjustment.adjustmentFunction)) {
+            const deg = (value - LEVEL_TRIM_CENTER) / 10;
+            const sign = deg > 0 ? "+" : "";
+            return { active: true, value, label: `${sign}${deg.toFixed(1)}°` };
+        }
         return { active: true, value, label: String(value) };
     }
 
@@ -219,8 +228,13 @@ export function useAdjustmentsData(adjustments, t) {
             adjustment.adjustmentScale = 0;
         } else if (newMode === "absolute") {
             if (adjustment.adjustmentCenter <= 0) {
-                adjustment.adjustmentCenter = 50;
-                adjustment.adjustmentScale = 25;
+                if (LEVEL_TRIM_FUNCTIONS.has(adjustment.adjustmentFunction)) {
+                    adjustment.adjustmentCenter = LEVEL_TRIM_CENTER;
+                    adjustment.adjustmentScale = LEVEL_TRIM_SCALE;
+                } else {
+                    adjustment.adjustmentCenter = 50;
+                    adjustment.adjustmentScale = 25;
+                }
             }
         }
     };
@@ -229,6 +243,14 @@ export function useAdjustmentsData(adjustments, t) {
         if (SELECT_MODE_FUNCTIONS.has(adjustment.adjustmentFunction)) {
             adjustment.adjustmentCenter = 0;
             adjustment.adjustmentScale = 0;
+        } else if (
+            LEVEL_TRIM_FUNCTIONS.has(adjustment.adjustmentFunction) &&
+            adjustment.adjustmentCenter > 0 &&
+            adjustment.adjustmentCenter === 50 &&
+            adjustment.adjustmentScale === 25
+        ) {
+            adjustment.adjustmentCenter = LEVEL_TRIM_CENTER;
+            adjustment.adjustmentScale = LEVEL_TRIM_SCALE;
         }
     };
 

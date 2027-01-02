@@ -381,6 +381,8 @@ const VirtualFC = {
                 vtol_level_pitch: "0",
                 servo_pwm_rate: "50",
                 runaway_takeoff_prevention: "ON",
+                acc_trim_roll: "0",
+                acc_trim_pitch: "0",
             };
         }
     },

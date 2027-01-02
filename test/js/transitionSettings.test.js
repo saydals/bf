@@ -56,11 +56,13 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_VTOL_TR
             ["tailFf", "vtol_tail_ff", 0, 100, "tail", true, 20, "int"],
             ["tailIdle", "vtol_tail_idle", 0, 100, "tail", true, 6, "int"],
             ["tailMax", "vtol_tail_max", 0, 100, "tail", true, 100, "int"],
-            ["levelPitch", "vtol_level_pitch", -200, 200, "tail", true, 0, "int"],
             ["servoPwmRate", "servo_pwm_rate", 50, 498, "misc", true, 50, "int"],
             ["flyawayDisarm", "runaway_takeoff_prevention", 0, 1, "misc", true, 1, "off_on"],
+            ["accTrimRoll", "acc_trim_roll", -300, 300, "misc", true, 0, "int"],
+            ["accTrimPitch", "acc_trim_pitch", -300, 300, "misc", true, 0, "int"],
         ]);
         expect(TRANSITION_SETTINGS.some((s) => s.name === "servo_lowpass_hz")).toBe(false);
+        expect(TRANSITION_SETTINGS.some((s) => s.name === "vtol_level_pitch")).toBe(false);
         expect(TRANSITION_DEFAULTS).toMatchObject({
             mc2fwDelay: 0,
             mc2fwMotorFade: 0,
@@ -78,9 +80,10 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_VTOL_TR
             tailFf: 20,
             tailIdle: 6,
             tailMax: 100,
-            levelPitch: 0,
             servoPwmRate: 50,
             flyawayDisarm: 1,
+            accTrimRoll: 0,
+            accTrimPitch: 0,
         });
     });
 
@@ -132,9 +135,10 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_VTOL_TR
             vtol_tail_ff: reply("vtol_tail_ff", 25),
             vtol_tail_idle: reply("vtol_tail_idle", 5),
             vtol_tail_max: reply("vtol_tail_max", 90),
-            vtol_level_pitch: reply("vtol_level_pitch", -10),
             servo_pwm_rate: reply("servo_pwm_rate", 160),
             runaway_takeoff_prevention: lookupReply("runaway_takeoff_prevention", "OFF"),
+            acc_trim_roll: reply("acc_trim_roll", 15),
+            acc_trim_pitch: reply("acc_trim_pitch", -20),
         };
         const parsed = parseTransitionParams(replies);
         expect(parsed.params).toMatchObject({
@@ -153,9 +157,10 @@ describe("transition settings (PG_VTOL_CONFIG / PG_VTOL_TAIL_CONFIG / PG_VTOL_TR
             tailFf: 25,
             tailIdle: 5,
             tailMax: 90,
-            levelPitch: -10,
             servoPwmRate: 160,
             flyawayDisarm: 0,
+            accTrimRoll: 15,
+            accTrimPitch: -20,
         });
         expect(parsed.supported.size).toBe(TRANSITION_SETTINGS.length);
     });
