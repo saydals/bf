@@ -456,49 +456,15 @@
                         </div>
 
                         <div class="p-3 border border-red-500/30 rounded-md bg-red-500/5">
-                            <div v-if="isY3" class="flex flex-wrap items-center gap-2 mb-2">
-                                <p class="text-base font-bold text-error">
-                                    Y3 VTOL 펌웨어 업로드 후 반드시 초기화(<code>defaults</code>)하세요!
-                                </p>
-                                <UButton
-                                    :label="$t('dialogConfirmResetConfirm')"
-                                    color="error"
-                                    size="sm"
-                                    :disabled="isArmed || motorsTestingEnabled || savingMotors || resetting"
-                                    :loading="resetting"
-                                    @click="confirmReset = true"
-                                />
-                                <p v-if="resetFailed" role="alert" class="text-error">{{ $t("y3DefaultsFailed") }}</p>
-                            </div>
                             <p class="text-sm mb-2" v-html="$t('motorsNotice')"></p>
                             <SettingRow :label="$t('motorsEnableControl')" full-width>
-                                <USwitch v-model="motorsTestingEnabled" size="sm" :disabled="resetting" />
+                                <USwitch v-model="motorsTestingEnabled" size="sm" />
                             </SettingRow>
                         </div>
                     </div>
                     <!-- END MOTOR TEST SECTION -->
                 </div>
             </div>
-
-            <UModal v-model:open="confirmReset" :title="`Y3 VTOL · ${$t('dialogConfirmResetConfirm')}`">
-                <template #body>
-                    <p>{{ $t("y3DefaultsConfirm") }}</p>
-                </template>
-                <template #footer>
-                    <div class="flex justify-end gap-2 w-full">
-                        <UButton color="neutral" variant="soft" @click="confirmReset = false">
-                            {{ $t("dialogConfirmResetClose") }}
-                        </UButton>
-                        <UButton
-                            color="error"
-                            :disabled="resetting || isArmed || motorsTestingEnabled"
-                            @click="resetY3"
-                        >
-                            {{ $t("dialogConfirmResetConfirm") }}
-                        </UButton>
-                    </div>
-                </template>
-            </UModal>
 
             <!-- Warning Dialog -->
             <UModal
@@ -582,7 +548,6 @@ import { tracking } from "@/js/Analytics";
 // Import composables for proper state management
 import { useMotorsState } from "@/composables/motors/useMotorsState";
 import { useMotorTesting } from "@/composables/motors/useMotorTesting";
-import { useY3Defaults } from "@/composables/motors/useY3Defaults";
 import { useMotorConfiguration } from "@/composables/motors/useMotorConfiguration";
 import { useMotorDataPolling } from "@/composables/motors/useMotorDataPolling";
 import { useProfileChangePolling } from "@/composables/useProfileChangePolling";
@@ -775,10 +740,9 @@ const zeroThrottleValue = computed(() => {
 });
 
 // Initialize motor testing with safety features
-const { isArmed, motorsTestingEnabled, motorValues, masterValue, slidersDisabled, sendMotorCommand, stopAllMotors } =
+const { motorsTestingEnabled, motorValues, masterValue, slidersDisabled, sendMotorCommand, stopAllMotors } =
     useMotorTesting(configHasChanged, showWarningDialog, digitalProtocolConfigured, zeroThrottleValue);
 const savingMotors = ref(false);
-const { isY3, confirmReset, resetting, resetFailed, resetY3 } = useY3Defaults(motorsTestingEnabled, savingMotors);
 
 // Initialize configuration tracking
 const { setupConfigWatchers } = useMotorConfiguration(motorsState, motorsTestingEnabled, () => {
@@ -790,8 +754,8 @@ useMotorDataPolling(motorsTestingEnabled);
 
 // Button states (central controller like original setContentButtons)
 const buttonStates = computed(() => ({
-    toolsDisabled: configHasChanged.value || motorsTestingEnabled.value || resetting.value,
-    saveDisabled: !configHasChanged.value || resetting.value || savingMotors.value,
+    toolsDisabled: configHasChanged.value || motorsTestingEnabled.value,
+    saveDisabled: !configHasChanged.value || savingMotors.value,
     stopDisabled: !motorsTestingEnabled.value,
 }));
 

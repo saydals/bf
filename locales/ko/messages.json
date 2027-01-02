@@ -9740,6 +9740,12 @@
   "y3HeadingHelp": {
     "message": "헤딩 보정 배율 = 입력값 ÷ 100, 최대 2.5입니다."
   },
+  "y3DefaultsSectionTitle": {
+    "message": "Y3 VTOL 초기화"
+  },
+  "y3DefaultsNotice": {
+    "message": "Y3 VTOL 펌웨어 업로드 후 반드시 초기화(<code>defaults</code>)하세요!"
+  },
   "y3DefaultsConfirm": {
     "message": "CLI 기본값을 적용할까요? 비행 컨트롤러 설정이 모두 지워지고 보드가 재부팅됩니다. 먼저 설정을 백업하세요."
   },
@@ -10044,37 +10050,67 @@
     "message": "VTOL 전환 설정 저장에 실패했습니다"
   },
   "transitionTuningNoticeTitle": {
-    "message": "틸트 서보 전환 타이밍 (Y3 VTOL)"
+    "message": "Y3 VTOL 양방향 모드 전환 제어"
   },
   "transitionTuningNotice": {
-    "message": "이 설정은 기체 타입 자체가 바뀔 때만 적용됩니다: 트라이콥터 (PID 프로파일 4-6) ↔ 비행기 (PID 프로파일 1-3). 같은 기체 타입 안에서 프로파일을 바꾸는 경우에는 적용되지 않습니다.\n\n타입이 바뀌면 틸트 서보(서보 1-2)는 먼저 아래의 지연 시간 동안 이전 위치를 유지한 뒤, 틸트 이동 시간에 걸쳐 새 위치로 선형 이동합니다. 모터/믹서 전환 자체는 지연되지 않습니다 — 틸트 서보의 목표 위치만 유지하고 보간할 뿐입니다.\n\nM3 hold 시간이 끝난 뒤에는 M3가 갑자기 멈추지 않고 fade-out 시간 동안 부드럽게 감속합니다.\n\n값은 CLI를 통해 펌웨어에서 읽고 펌웨어에 씁니다. 저장하면 EEPROM에 기록되고 비행 컨트롤러가 재부팅됩니다."
+    "message": "이 설정은 트라이콥터 호버(PID 프로파일 4-6) ↔ 비행기 순항(PID 프로파일 1-3) 간 기체 모드가 전환될 때 작동합니다(같은 모드 내 프로파일 변경 시에는 작동하지 않음).\n\n전환 중에는 설정된 틸트 이동 시간 동안 모터 각도 θ(0° = 트라이콥터 수직, 90° = 비행기 전방)를 시간으로 선형 추정하여, M1/M2 롤·Stab Pitch·요 제어량(cos θ / sin θ), S1/S2 서보 요 및 RC Pitch 보완량, 비행기 조종면(S3~S5) 타면 제어량을 연속 블렌딩합니다. 전환 도중 스위치를 되돌리면 현재 각도에서 즉시 부드럽게 역전환됩니다.\n\nM3 테일 모터 정지 지연 시간은 틸트가 90°에 도달한 시점부터 카운트되며, 이후 fade-out 시간 동안 부드럽게 감속하여 정지합니다.\n\n값은 CLI를 통해 읽고 쓰며, 저장 시 EEPROM에 기록되고 FC가 재부팅됩니다."
   },
   "transitionTuningMc2fwSection": {
     "message": "트라이콥터 → 비행기 (MC → FW)"
   },
   "transitionTuningMc2fwDelay": {
-    "message": "틸트 전 유지 시간 (ms)"
+    "message": "틸트 전 준비 시간 (ms)"
   },
   "transitionTuningMc2fwDelayHelp": {
-    "message": "트라이콥터에서 비행기로 전환한 뒤, 틸트 서보가 비행기 모드 위치를 향해 움직이기 시작하기까지 트라이콥터 모드의 마지막 위치에 멈춰 있는 시간입니다(0–2000 ms).\n\nCLI 설정: vtol_mc2fw_delay_ms. 0이면 대기 없이 즉시 움직입니다. 틸트 서보가 움직이기 전에 트라이콥터 자세가 안정되고 모터 전환이 끝나도록 할 때 사용합니다."
+    "message": "트라이콥터에서 비행기로 스위치를 전환한 직후, S1/S2 틸트 서보가 전방(90°)으로 움직이기 시작하기 전 0°(수직) 위치를 유지하며 대기하는 시간입니다(0–2000 ms).\n\n이 구간에서도 서보가 멈춰 얼어붙지 않고 트라이콥터 호버 자세 제어(M1/M2 롤·Stab Pitch, M3 수평 유지, S1/S2 요·RC Pitch)가 그대로 유지됩니다.\n\n• 기본 권장값: 0 ms (대기 없이 즉시 틸트 시작). 스위치 직후 호버 자세를 잠깐 안정시킨 뒤 틸트하고 싶을 때만 100–300 ms를 사용하세요.\n• CLI 설정: vtol_mc2fw_delay_ms"
   },
   "transitionTuningMc2fwTilt": {
     "message": "틸트 이동 시간 (ms)"
   },
   "transitionTuningMc2fwTiltHelp": {
-    "message": "유지 중이던 트라이콥터 모드 위치에서 목표 비행기 모드 위치까지 틸트 서보가 이동하는 데 걸리는 시간입니다(0–3000 ms). 이동은 선형이며 서보 PWM이 이 시간 동안 일정하게 보간됩니다.\n\nCLI 설정: vtol_mc2fw_tilt_ms. 0이면 보간 없이 목표 위치로 즉시 이동합니다. 값을 키우면 더 부드럽고 느리게 움직이며, 전체 전환 시간은 유지 시간 + 이 시간입니다."
+    "message": "S1/S2 틸트 서보가 트라이콥터 수직 위치(0°)에서 비행기 전방 위치(90°)까지 일정한 속도로 선형 이동하는 시간입니다(0–3000 ms). 예를 들어 2000 ms로 설정하면 전환 시작 1초 후 모터가 약 45° 기울어진 것으로 추정해 롤/요/피치 제어량을 배분합니다.\n\n• 값을 늘리면(예: 2000–3000 ms) 모터가 천천히 기울어 날개에 충분한 전진 공속(양력)이 붙을 시간을 벌어줍니다.\n• 0으로 설정하면 보간 없이 즉시 이동합니다(지상 벤치 확인용).\n• CLI 설정: vtol_mc2fw_tilt_ms"
   },
   "transitionTuningMc2fwMotorDelay": {
-    "message": "M3 테일 모터 정지 지연 (ms)"
+    "message": "틸트 완료 후 M3 유지 시간 (ms)"
   },
   "transitionTuningMc2fwMotorDelayHelp": {
-    "message": "트라이콥터에서 비행기로 전환한 뒤, 후방 M3 테일 모터가 완전히 멈추기까지 피치 안정화를 계속 제공하는 시간입니다(0–5000 ms).\n\nCLI 설정: vtol_mc2fw_motor_delay_ms. 0이면 비행기 모드에 진입하는 즉시 M3가 멈춥니다. 전진 속도가 충분히 생겨 엘리베이터로 제어할 수 있을 때까지의 전환 구간을 메우도록 설정하세요."
+    "message": "S1/S2 틸트 서보가 비행기 전방 위치(90°)에 완전히 도달한 시점부터, 후방 M3 테일 모터가 피치 수평 보조를 계속 유지하는 시간입니다(0–5000 ms).\n\n스위치를 넣은 순간이 아니라 틸트 완료 시점부터 카운트되므로, 틸트 도중(예: 45°)에 M3가 먼저 꺼지지 않습니다. 전방 추진으로 기체 속도가 충분히 붙어 꼬리 엘리베이터(S5)만으로 피치 제어가 가능해질 때까지 유지하도록 설정하세요.\n\n• 전환 직후 꼬리가 처지거나 기수가 들리면 이 값을 늘리세요(예: 1000–1500 ms).\n• CLI 설정: vtol_mc2fw_motor_delay_ms"
   },
   "transitionTuningMc2fwMotorFade": {
     "message": "M3 테일 모터 fade-out (ms)"
   },
   "transitionTuningMc2fwMotorFadeHelp": {
-    "message": "위의 M3 hold 시간이 끝난 뒤, M3 output이 끊기듯 멈추지 않고 smoothstep으로 부드럽게 0까지 줄어드는 시간입니다(0–3000 ms).\n\nCLI 설정: vtol_mc2fw_motor_fade_ms. 0이면 hold 시간이 끝나는 즉시 M3가 멈춥니다(이전 동작). 비행 전에 props를 제거하고 bench에서 확인하세요."
+    "message": "위의 M3 유지(Hold) 시간이 끝난 뒤, M3 출력을 갑자기 0으로 끊지 않고 smoothstep 곡선으로 서서히 줄여 완전 정지시키는 시간입니다(0–3000 ms).\n\nM3가 갑자기 꺼질 때 발생하는 꼬리 처짐·피치 덜컥거림을 방지합니다(권장 500–800 ms, 0이면 유지 시간 종료 즉시 정지).\n\n• CLI 설정: vtol_mc2fw_motor_fade_ms"
+  },
+  "transitionTuningMc2fwRollGain": {
+    "message": "전환 중간 M1/M2 롤 제어 비례값 (%)"
+  },
+  "transitionTuningMc2fwRollGainHelp": {
+    "message": "트라이콥터 → 비행기 전환 중간 구간(모터 각도 약 45° 부근)에서 전방 M1/M2 모터 출력 차이를 통한 롤(Roll) 제어 세기를 조절합니다(0–200 %, 기본값 100 % = 순수 cos θ 물리 비례).\n\n양 끝 연속 곡선 [cos θ × (1 + (설정값/100 − 1)·sin 2θ)]이 적용되어, 값을 바꾸더라도 전환 시작(0°)과 완료(90°) 시점에서는 원래 호버/비행기 튜닝값과 100 % 일치해 단차가 생기지 않습니다.\n\n• 값을 높일 때 (120–140 %): 전환 중반에 아직 비행기 속도가 느려 에일러론(S3/S4)이 약하고 기체가 한쪽으로 기울어 복원이 느릴 때.\n• 값을 낮출 때 (60–80 %): 전환 중간에 좌우로 빠르게 떨리거나(진동), 롤 제어 시 차동 추력 때문에 기수(Yaw)가 함께 틀어질 때.\n• CLI 설정: vtol_mc2fw_roll_gain"
+  },
+  "transitionTuningMc2fwYawMotorGain": {
+    "message": "전환 중간 M1/M2 요 제어 비례값 (%)"
+  },
+  "transitionTuningMc2fwYawMotorGainHelp": {
+    "message": "트라이콥터 → 비행기 전환 중·후반 구간(45° 부근 중심)에서 전방 M1/M2 모터 출력 차이를 통한 요(Yaw) 제어 세기를 조절합니다(0–200 %, 기본값 100 % = 순수 sin θ 물리 비례).\n\n비행기에 러더(Yaw 타면)가 없으므로 모터가 앞으로 눕는 중·후반부터 M1/M2 차동 추력이 주력 요 제어를 맡습니다. 양 끝(0°, 90°)에서는 단차 없이 원래 설정으로 수렴합니다.\n\n• 값을 높일 때 (120–140 %): 모터가 절반 이상 앞으로 기울어진 전환 중·후반(45°~90°)에 기수가 한쪽으로 밀릴 때.\n• 값을 낮출 때 (60–80 %): 전환 중·후반에 기수가 좌우로 빠르게 흔들릴 때(진동).\n• CLI 설정: vtol_mc2fw_yaw_motor_gain"
+  },
+  "transitionTuningMc2fwYawServoGain": {
+    "message": "전환 중간 S1/S2 서보 요 제어 비례값 (%)"
+  },
+  "transitionTuningMc2fwYawServoGainHelp": {
+    "message": "트라이콥터 → 비행기 전환 초·중반 구간(45° 부근 중심)에서 S1/S2 틸트 서보의 반대 방향 차동 꺾임을 통한 요(Yaw) 제어 세기를 조절합니다(0–200 %, 기본값 100 % = 순수 cos θ 물리 비례).\n\n전환 초·중반(0°~45°)에는 아직 M3 꼬리 모터가 회전하며 반토크를 만들고 M1/M2 모터 차동 요는 약하므로, S1/S2 서보가 기수 회전을 막는 핵심 역할을 합니다.\n\n• 값을 높일 때 (120–150 %): 전환 초반~중반에 M3 반토크로 기수가 한쪽으로 돌아갈 때.\n• 값을 낮출 때 (60–80 %): 전환 중간에 S1/S2 서보가 과민하게 떨며 기수가 좌우로 진동할 때.\n• CLI 설정: vtol_mc2fw_yaw_servo_gain"
+  },
+  "transitionTuningMc2fwPitchGain": {
+    "message": "전환 중 모터 피치 제어 비례값 (M1/M2 + M3, %)"
+  },
+  "transitionTuningMc2fwPitchGainHelp": {
+    "message": "트라이콥터 → 비행기 전환 및 M3 유지(Hold) 구간 동안 모터가 담당하는 피치 안정화 세기 — 전방 M1/M2의 Stab Pitch(cos θ로 감쇠)와 후방 M3 테일 모터의 Pitch PID 반응 — 를 함께 조절합니다(0–200 %, 기본값 100 %).\n\n스위치 직후(0°)에는 단차 없이 100 %에서 시작해 45°~홀드 구간에 설정 비율이 부드럽게 반영됩니다.\n\n• 값을 낮출 때 (60–80 %): 전환 후반~홀드 구간에 속도가 붙으면서 꼬리 엘리베이터(S5)와 모터 피치 제어가 동시에 겹쳐 기수가 위아래로 떨릴 때.\n• 값을 높일 때 (120–140 %): 엘리베이터 양력이 붙기 전 전환 초·중반에 기수 피치 유지력이 약하거나 꼬리가 처질 때.\n• CLI 설정: vtol_mc2fw_pitch_gain"
+  },
+  "transitionTuningMc2fwLiftComp": {
+    "message": "전환 중 수직 양력 쓰로틀 보정 (%)"
+  },
+  "transitionTuningMc2fwLiftCompHelp": {
+    "message": "트라이콥터 → 비행기 전환 중 모터가 앞으로 기울면서 줄어드는 수직 추력(45°에서 수직 성분 cos 45° ≈ 71 %로 약 29 % 감소)을 보상하기 위해 전환 중간 구간에 쓰로틀을 자동으로 보충합니다(0–100 %, 기본값 0 % = 수동 스틱 조작).\n\n계산식: 쓰로틀 × (1 + 설정값/100 × sin 2θ). 45°에서 최대(예: 40 % 설정 시 45°에서 쓰로틀 1.4배)가 되고 0°와 90° 양 끝에서는 1.0배로 돌아와 부드럽게 이어집니다.\n\n• 전환 중반에 고도가 푹 꺼지면 15~20 %씩 높여 테스트하세요.\n• 전환 중 고도가 과하게 솟거나 급가속하면 값을 낮추세요.\n• CLI 설정: vtol_mc2fw_lift_comp"
   },
   "transitionTuningTailSection": {
     "message": "M3 테일 모터 (tricopter hover)"
@@ -10116,34 +10152,73 @@
     "message": "비행기 → 트라이콥터 (FW → MC)"
   },
   "transitionTuningFw2mcDelay": {
-    "message": "틸트 전 유지 시간 (ms)"
+    "message": "틸트 전 스풀업 준비 시간 (ms)"
   },
   "transitionTuningFw2mcDelayHelp": {
-    "message": "비행기에서 트라이콥터로 전환한 뒤, 틸트 서보가 트라이콥터 모드 위치를 향해 움직이기 시작하기까지 비행기 모드의 마지막 위치에 멈춰 있는 시간입니다(0–2000 ms).\n\nCLI 설정: vtol_fw2mc_delay_ms. 0이면 대기 없이 즉시 움직입니다. 틸트 서보가 움직이기 전에 비행기 자세가 안정되고 모터 전환이 끝나도록 할 때 사용합니다."
+    "message": "비행기에서 트라이콥터로 스위치를 전환한 직후, S1/S2 틸트 서보가 위로 세워지기 시작하기 전 비행기 전방 위치(90°)를 유지하며 준비하는 시간입니다(0–2000 ms).\n\n이 준비 구간 동안 조종면(S3~S5) 제어를 100 % 유지한 채 M3 꼬리 모터를 hover idle로 미리 예열 회전시키고, 아래 최소 쓰로틀 하한이 설정된 경우 쓰로틀을 부드럽게 끌어올려 전환 직후 급하강을 막습니다.\n\n• 최소 쓰로틀 하한 사용 시 300–500 ms 권장, 대기 없이 즉시 세우려면 0 ms로 두세요.\n• CLI 설정: vtol_fw2mc_delay_ms"
   },
   "transitionTuningFw2mcTilt": {
     "message": "틸트 이동 시간 (ms)"
   },
   "transitionTuningFw2mcTiltHelp": {
-    "message": "유지 중이던 비행기 모드 위치에서 목표 트라이콥터 모드 위치까지 틸트 서보가 이동하는 데 걸리는 시간입니다(0–3000 ms). 이동은 선형이며 서보 PWM이 이 시간 동안 일정하게 보간됩니다.\n\nCLI 설정: vtol_fw2mc_tilt_ms. 0이면 보간 없이 목표 위치로 즉시 이동합니다. 값을 키우면 더 부드럽고 느리게 움직이며, 전체 전환 시간은 유지 시간 + 이 시간입니다."
+    "message": "S1/S2 틸트 서보가 비행기 전방 위치(90°)에서 트라이콥터 수직 위치(0°)까지 선형 이동하는 시간입니다(0–3000 ms).\n\n이동하는 동안 비행기 조종면(S3~S5)은 중립으로 갑자기 튀지 않고 sin θ로 부드럽게 줄어들며, M1/M2 롤·Stab Pitch, S1/S2 서보 요, M3 피치 제어가 각도에 맞춰 연속적으로 살아납니다.\n\n• CLI 설정: vtol_fw2mc_tilt_ms"
+  },
+  "transitionTuningFw2mcRollGain": {
+    "message": "전환 중간 M1/M2 롤 제어 비례값 (%)"
+  },
+  "transitionTuningFw2mcRollGainHelp": {
+    "message": "비행기 → 트라이콥터 전환 중간 구간(모터 각도 약 45° 부근)에서 M1/M2 모터 차동 추력을 통한 롤(Roll) 제어 세기를 조절합니다(0–200 %, 기본값 100 %).\n\n비행기에서 넘어올 때는 아직 전진 속도가 남아 있어 주익 에일러론(S3/S4)의 롤 힘과 M1/M2 모터 롤 힘이 동시에 작용합니다.\n\n• 값을 낮출 때 (60–80 %): 잔여 공속 때문에 에일러론 + 모터 롤 제어력이 과해져 전환 중반에 기체가 좌우로 빠르게 흔들릴 때.\n• 값을 높일 때 (120–140 %): 감속 후 호버로 들어갈 때 롤 수평 복원이 느릴 때.\n• CLI 설정: vtol_fw2mc_roll_gain"
+  },
+  "transitionTuningFw2mcYawMotorGain": {
+    "message": "전환 중간 M1/M2 요 제어 비례값 (%)"
+  },
+  "transitionTuningFw2mcYawMotorGainHelp": {
+    "message": "비행기 → 트라이콥터 전환 초·중반 구간(90° → 45° 부근)에서 M1/M2 전방 모터 차동 추력을 통한 요(Yaw) 제어 세기를 조절합니다(0–200 %, 기본값 100 %).\n\n모터가 아직 앞쪽을 향하고 있는 전환 초반의 기수 방향 유지를 담당하며, 모터가 위로 설수록 S1/S2 서보 요 제어로 권한을 넘깁니다.\n\n• 값을 높일 때 (120–140 %): 전환 시작 직후~중반에 기수가 한쪽으로 틀어질 때.\n• 값을 낮출 때 (60–80 %): 전환 초반에 요 진동이 발생할 때.\n• CLI 설정: vtol_fw2mc_yaw_motor_gain"
+  },
+  "transitionTuningFw2mcYawServoGain": {
+    "message": "전환 중간 S1/S2 서보 요 제어 비례값 (%)"
+  },
+  "transitionTuningFw2mcYawServoGainHelp": {
+    "message": "비행기 → 트라이콥터 전환 중·후반 구간(45° → 0° 부근)에서 S1/S2 틸트 서보 차동 제어의 요(Yaw) 세기를 조절합니다(0–200 %, 기본값 100 %).\n\n모터가 위로 세워지고 M3 꼬리 모터 출력이 올라오면서 반토크가 생기는 호버 진입 직전 구간의 요 안정성을 좌우합니다.\n\n• 값을 높일 때 (120–140 %): 모터가 거의 수직으로 서기 직전(후반부)에 기수가 한쪽으로 돌아갈 때.\n• 값을 낮출 때 (60–80 %): 호버 진입 직전에 서보가 빠르게 떨며 기수가 흔들릴 때.\n• CLI 설정: vtol_fw2mc_yaw_servo_gain"
+  },
+  "transitionTuningFw2mcMinThrottle": {
+    "message": "전환 최소 쓰로틀 하한 (µs)"
+  },
+  "transitionTuningFw2mcMinThrottleHelp": {
+    "message": "비행기 → 트라이콥터 전환 진행 동안 보장할 최소 쓰로틀 값입니다(1000–2000 µs, 기본값 1000 = 비활성/수동).\n\n비행기에서 쓰로틀을 낮춘 활공 상태로 트라이콥터 전환 스위치를 넣으면, 모터가 수직으로 세워졌을 때 양력이 부족해 급하강할 수 있습니다. 호버 쓰로틀 부근(예: 1250–1350 µs)으로 설정하면 준비 시간(delay) 동안 부드럽게 스풀업한 뒤 전환 완료 시까지 하한을 유지하고, 완료 즉시 조종기 스틱 값으로 돌아갑니다.\n\n• 기본값 1000으로 두면 자동 하한 없이 조종기 쓰로틀 스틱만 따릅니다.\n• CLI 설정: vtol_fw2mc_min_throttle"
+  },
+  "transitionTuningCommonSection": {
+    "message": "양방향 전환 공통 안정화 (MC ↔ FW)"
+  },
+  "transitionTuningTransForceAngle": {
+    "message": "전환 중 ANGLE(수평 복원) 모드 강제"
+  },
+  "transitionTuningTransForceAngleHelp": {
+    "message": "틸트 전환 진행 중이거나 MC → FW M3 유지/감쇠가 작동하는 동안, 조종기 비행 모드 스위치 상태와 무관하게 ANGLE(자세 복원) 모드를 자동으로 강제합니다(가속도계 활성 시, GPS Rescue 제외).\n\n조종기 피치·롤 스틱을 통한 기체 기울임 조종은 평소대로 허용하면서, 실수로 Acro/Passthru 상태에서 전환해 기체가 뒤집히거나 M3가 수평 기준점(0°)을 잃는 위험만 막아줍니다. 전환이 끝나면 원래 스위치 모드로 자동 복귀합니다.\n\n• CLI 설정: vtol_trans_force_angle (ON / OFF, 기본값 ON 권장)"
+  },
+  "transitionTuningTransItermCarry": {
+    "message": "전환 시 PID I-term 인계 비율 (%)"
+  },
+  "transitionTuningTransItermCarryHelp": {
+    "message": "트라이콥터 ↔ 비행기 프로파일이 전환되는 순간 기존에 누적되어 있던 Roll/Pitch/Yaw PID 적분항(I-term)을 초기화하지 않고 새 프로파일로 넘겨주는 비율입니다(0–100 %, 기본값 100 %).\n\n0 %로 두면 스위치 순간 I-term이 0으로 리셋되어, 호버 중 M3가 무게중심을 버티던 피치 힘과 S1/S2가 반토크를 상쇄하던 요 트림(또는 비행기 엘리베이터 트림)이 순간 사라져 기체가 출렁입니다. 특별한 이유가 없으면 100 %를 유지하고, 전환 직후 한쪽으로 과하게 끌릴 때만 50 % 등으로 낮추세요.\n\n• CLI 설정: vtol_trans_iterm_carry"
   },
   "transitionTuningServoSection": {
-    "message": "서보"
+    "message": "기타"
   },
   "transitionTuningServoUnsupported": {
-    "message": "이 펌웨어에서는 서보 설정(servo_pwm_rate, servo_lowpass_hz)을 사용할 수 없습니다."
+    "message": "이 펌웨어에서는 기타 설정(servo_pwm_rate, runaway_takeoff_prevention)을 사용할 수 없습니다."
   },
   "transitionTuningServoPwmRate": {
     "message": "서보 PWM 레이트 (Hz)"
   },
   "transitionTuningServoPwmRateHelp": {
-    "message": "틸트 서보를 포함한 모든 서보 출력이 공유하는 출력 프레임 레이트입니다(50–498 Hz). 기본값 50 Hz는 아날로그 서보에 적합합니다. 연결된 모든 서보가 더 높은 레이트를 지원하는 디지털 서보일 때만 값을 높이세요(예: 160 Hz). 저가 아날로그 서보(SG90 등)는 50 Hz를 초과하면 과열·소손될 수 있습니다. Tricopter 모드에서 틸트 서보 응답성은 높은 레이트일수록 좋아집니다.\n\nCLI 설정: servo_pwm_rate. 저장 후(FC 재부팅) 적용됩니다."
+    "message": "틸트 서보(S1/S2)와 조종면 서보(S3~S5) 전체가 공유하는 PWM 출력 주파수입니다(50–498 Hz). 기본값 50 Hz는 아날로그 서보에 적합하며, 연결된 모든 서보가 고주파 디지털 서보일 때만 값을 높이세요(예: 160–333 Hz). 저가 아날로그 서보는 50 Hz 초과 시 과열·소손될 수 있습니다.\n\n• CLI 설정: servo_pwm_rate (저장 시 FC 재부팅 후 적용)"
   },
-  "transitionTuningServoLowpassHz": {
-    "message": "서보 저역통과 필터 (Hz)"
+  "transitionTuningFlyawayDisarm": {
+    "message": "Flyaway Disarm (트라이콥터 전용)"
   },
-  "transitionTuningServoLowpassHzHelp": {
-    "message": "서보 출력에 적용되는 저역통과 필터 차단 주파수입니다(0–400 Hz). 0 = 필터 끄기(기본값). 값을 낮추면 서보 출력이 부드러워지지만 지연이 늘어납니다. Props를 제거하고 bench에서 확인하세요.\n\nCLI 설정: servo_lowpass_hz."
+  "transitionTuningFlyawayDisarmHelp": {
+    "message": "트라이콥터(호버) 모드에서만 작동하는 이륙 폭주 방지 자동 시동 차단(Runaway Takeoff Prevention) 기능입니다. 비행기 모드에서는 작동하지 않습니다.\n\n• ON (작동 — 실제 비행 권장): 이륙 시 모터/서보 방향 역전, 프롭 오장착, 극심한 PID 발진 등으로 PID 출력이 포화되면서 기체가 급격히 회전·전복하려 할 때 즉시 모터를 Disarm하여 폭주(Flyaway) 사고를 막습니다. 정상 이륙 후 안정 비행이 확인되면 해당 비행 동안 자동 비활성화됩니다.\n• OFF (꺼짐): 폭주 자동 차단을 끕니다. 기체를 손이나 줄(테더)·짐벌에 고정해 시험할 때처럼 강제로 기울여 PID가 포화되는 지상 벤치 테스트에서만 일시적으로 끄고, 실제 비행 전에는 반드시 ON으로 켜세요.\n• CLI 설정: runaway_takeoff_prevention (ON / OFF)"
   },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"

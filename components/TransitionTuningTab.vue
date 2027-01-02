@@ -15,58 +15,20 @@
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
                 <!-- Tricopter -> Airplane -->
                 <UiBox :title="$t('transitionTuningMc2fwSection')" type="neutral">
-                    <SettingRow :label="$t('transitionTuningMc2fwDelay')" :help="$t('transitionTuningMc2fwDelayHelp')">
-                        <UInputNumber
-                            v-model="params.mc2fwDelay"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="limits.mc2fwDelay.max"
-                            :step="10"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow :label="$t('transitionTuningMc2fwTilt')" :help="$t('transitionTuningMc2fwTiltHelp')">
-                        <UInputNumber
-                            v-model="params.mc2fwTilt"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="limits.mc2fwTilt.max"
-                            :step="10"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
                     <SettingRow
-                        :label="$t('transitionTuningMc2fwMotorDelay')"
-                        :help="$t('transitionTuningMc2fwMotorDelayHelp')"
+                        v-for="row in visibleMc2fwRows"
+                        :key="row.key"
+                        :label="$t(row.label)"
+                        :help="$t(row.help)"
                     >
                         <UInputNumber
-                            v-model="params.mc2fwMotorDelay"
+                            v-model="params[row.key]"
                             size="xs"
                             orientation="vertical"
                             class="w-24"
-                            :min="0"
-                            :max="limits.mc2fwMotorDelay.max"
-                            :step="50"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
-                    <SettingRow
-                        v-if="supportedKeys.has('mc2fwMotorFade')"
-                        :label="$t('transitionTuningMc2fwMotorFade')"
-                        :help="$t('transitionTuningMc2fwMotorFadeHelp')"
-                    >
-                        <UInputNumber
-                            v-model="params.mc2fwMotorFade"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="limits.mc2fwMotorFade.min"
-                            :max="limits.mc2fwMotorFade.max"
-                            :step="50"
+                            :min="limits[row.key].min"
+                            :max="limits[row.key].max"
+                            :step="row.step"
                             :disabled="!loaded"
                         />
                     </SettingRow>
@@ -74,30 +36,61 @@
 
                 <!-- Airplane -> Tricopter -->
                 <UiBox :title="$t('transitionTuningFw2mcSection')" type="neutral">
-                    <SettingRow :label="$t('transitionTuningFw2mcDelay')" :help="$t('transitionTuningFw2mcDelayHelp')">
+                    <SettingRow
+                        v-for="row in visibleFw2mcRows"
+                        :key="row.key"
+                        :label="$t(row.label)"
+                        :help="$t(row.help)"
+                    >
                         <UInputNumber
-                            v-model="params.fw2mcDelay"
+                            v-model="params[row.key]"
                             size="xs"
                             orientation="vertical"
                             class="w-24"
-                            :min="0"
-                            :max="limits.fw2mcDelay.max"
-                            :step="10"
+                            :min="limits[row.key].min"
+                            :max="limits[row.key].max"
+                            :step="row.step"
                             :disabled="!loaded"
                         />
                     </SettingRow>
-                    <SettingRow :label="$t('transitionTuningFw2mcTilt')" :help="$t('transitionTuningFw2mcTiltHelp')">
-                        <UInputNumber
-                            v-model="params.fw2mcTilt"
-                            size="xs"
-                            orientation="vertical"
-                            class="w-24"
-                            :min="0"
-                            :max="limits.fw2mcTilt.max"
-                            :step="10"
-                            :disabled="!loaded"
-                        />
-                    </SettingRow>
+                </UiBox>
+
+                <!-- Shared bidirectional transition stabilization -->
+                <UiBox
+                    v-if="commonTransSupported"
+                    :title="$t('transitionTuningCommonSection')"
+                    type="neutral"
+                    class="xl:col-span-2"
+                >
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                        <SettingRow
+                            v-if="supportedKeys.has('transForceAngle')"
+                            :label="$t('transitionTuningTransForceAngle')"
+                            :help="$t('transitionTuningTransForceAngleHelp')"
+                        >
+                            <USwitch
+                                :model-value="params.transForceAngle === 1"
+                                :disabled="!loaded"
+                                @update:model-value="(val) => (params.transForceAngle = val ? 1 : 0)"
+                            />
+                        </SettingRow>
+                        <SettingRow
+                            v-if="supportedKeys.has('transItermCarry')"
+                            :label="$t('transitionTuningTransItermCarry')"
+                            :help="$t('transitionTuningTransItermCarryHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.transItermCarry"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.transItermCarry.min"
+                                :max="limits.transItermCarry.max"
+                                :step="5"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                    </div>
                 </UiBox>
 
                 <!-- M3 tail motor (tricopter hover) -->
@@ -127,13 +120,14 @@
                     </template>
                 </UiBox>
 
-                <!-- Servos (shared PWM rate / low-pass) -->
+                <!-- Misc (Servo PWM rate + Tricopter Flyaway disarm) -->
                 <UiBox :title="$t('transitionTuningServoSection')" type="neutral">
-                    <p v-if="!servoSupported" class="text-sm text-dimmed">
+                    <p v-if="!miscSupported" class="text-sm text-dimmed">
                         {{ $t("transitionTuningServoUnsupported") }}
                     </p>
                     <template v-else>
                         <SettingRow
+                            v-if="supportedKeys.has('servoPwmRate')"
                             :label="$t('transitionTuningServoPwmRate')"
                             :help="$t('transitionTuningServoPwmRateHelp')"
                         >
@@ -149,19 +143,14 @@
                             />
                         </SettingRow>
                         <SettingRow
-                            v-if="supportedKeys.has('servoLowpassHz')"
-                            :label="$t('transitionTuningServoLowpassHz')"
-                            :help="$t('transitionTuningServoLowpassHzHelp')"
+                            v-if="supportedKeys.has('flyawayDisarm')"
+                            :label="$t('transitionTuningFlyawayDisarm')"
+                            :help="$t('transitionTuningFlyawayDisarmHelp')"
                         >
-                            <UInputNumber
-                                v-model="params.servoLowpassHz"
-                                size="xs"
-                                orientation="vertical"
-                                class="w-24"
-                                :min="limits.servoLowpassHz.min"
-                                :max="limits.servoLowpassHz.max"
-                                :step="10"
+                            <USwitch
+                                :model-value="params.flyawayDisarm === 1"
                                 :disabled="!loaded"
+                                @update:model-value="(val) => (params.flyawayDisarm = val ? 1 : 0)"
                             />
                         </SettingRow>
                     </template>
@@ -210,6 +199,108 @@ const baseline = ref("");
 let mounted = true;
 
 const limits = Object.fromEntries(TRANSITION_SETTINGS.map(({ key, min, max }) => [key, { min, max }]));
+
+const mc2fwRows = [
+    {
+        key: "mc2fwDelay",
+        label: "transitionTuningMc2fwDelay",
+        help: "transitionTuningMc2fwDelayHelp",
+        step: 10,
+        required: true,
+    },
+    {
+        key: "mc2fwTilt",
+        label: "transitionTuningMc2fwTilt",
+        help: "transitionTuningMc2fwTiltHelp",
+        step: 10,
+        required: true,
+    },
+    {
+        key: "mc2fwMotorDelay",
+        label: "transitionTuningMc2fwMotorDelay",
+        help: "transitionTuningMc2fwMotorDelayHelp",
+        step: 50,
+        required: true,
+    },
+    {
+        key: "mc2fwMotorFade",
+        label: "transitionTuningMc2fwMotorFade",
+        help: "transitionTuningMc2fwMotorFadeHelp",
+        step: 50,
+    },
+    {
+        key: "mc2fwRollGain",
+        label: "transitionTuningMc2fwRollGain",
+        help: "transitionTuningMc2fwRollGainHelp",
+        step: 5,
+    },
+    {
+        key: "mc2fwYawMotorGain",
+        label: "transitionTuningMc2fwYawMotorGain",
+        help: "transitionTuningMc2fwYawMotorGainHelp",
+        step: 5,
+    },
+    {
+        key: "mc2fwYawServoGain",
+        label: "transitionTuningMc2fwYawServoGain",
+        help: "transitionTuningMc2fwYawServoGainHelp",
+        step: 5,
+    },
+    {
+        key: "mc2fwPitchGain",
+        label: "transitionTuningMc2fwPitchGain",
+        help: "transitionTuningMc2fwPitchGainHelp",
+        step: 5,
+    },
+    {
+        key: "mc2fwLiftComp",
+        label: "transitionTuningMc2fwLiftComp",
+        help: "transitionTuningMc2fwLiftCompHelp",
+        step: 5,
+    },
+];
+
+const fw2mcRows = [
+    {
+        key: "fw2mcDelay",
+        label: "transitionTuningFw2mcDelay",
+        help: "transitionTuningFw2mcDelayHelp",
+        step: 10,
+        required: true,
+    },
+    {
+        key: "fw2mcTilt",
+        label: "transitionTuningFw2mcTilt",
+        help: "transitionTuningFw2mcTiltHelp",
+        step: 10,
+        required: true,
+    },
+    {
+        key: "fw2mcRollGain",
+        label: "transitionTuningFw2mcRollGain",
+        help: "transitionTuningFw2mcRollGainHelp",
+        step: 5,
+    },
+    {
+        key: "fw2mcYawMotorGain",
+        label: "transitionTuningFw2mcYawMotorGain",
+        help: "transitionTuningFw2mcYawMotorGainHelp",
+        step: 5,
+    },
+    {
+        key: "fw2mcYawServoGain",
+        label: "transitionTuningFw2mcYawServoGain",
+        help: "transitionTuningFw2mcYawServoGainHelp",
+        step: 5,
+    },
+    {
+        key: "fw2mcMinThrottle",
+        label: "transitionTuningFw2mcMinThrottle",
+        help: "transitionTuningFw2mcMinThrottleHelp",
+        step: 10,
+    },
+];
+
 const tailRows = [
     { key: "tailFf", label: "transitionTuningTailFf", help: "transitionTuningTailFfHelp", step: 1 },
     { key: "tailIdle", label: "transitionTuningTailIdle", help: "transitionTuningTailIdleHelp", step: 1 },
@@ -217,12 +308,17 @@ const tailRows = [
     { key: "levelPitch", label: "transitionTuningTailPitch", help: "transitionTuningTailPitchHelp", step: 1 },
 ];
 
+const visibleMc2fwRows = computed(() => mc2fwRows.filter((r) => r.required || supportedKeys.value.has(r.key)));
+const visibleFw2mcRows = computed(() => fw2mcRows.filter((r) => r.required || supportedKeys.value.has(r.key)));
+const commonTransSupported = computed(
+    () => supportedKeys.value.has("transForceAngle") || supportedKeys.value.has("transItermCarry"),
+);
 const tailSupported = computed(() =>
     TRANSITION_SETTINGS.filter((s) => s.group === "tail").every((s) => supportedKeys.value.has(s.key)),
 );
-// The servo box is keyed on the PWM rate; the low-pass row additionally
-// checks its own key so partial firmware support degrades gracefully.
-const servoSupported = computed(() => supportedKeys.value.has("servoPwmRate"));
+const miscSupported = computed(
+    () => supportedKeys.value.has("servoPwmRate") || supportedKeys.value.has("flyawayDisarm"),
+);
 const tailRangeInvalid = computed(
     () => supportedKeys.value.has("tailIdle") && supportedKeys.value.has("tailMax") && params.tailIdle > params.tailMax,
 );

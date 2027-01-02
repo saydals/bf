@@ -10177,37 +10177,67 @@
         "message": "Failed to save VTOL transition settings"
     },
     "transitionTuningNoticeTitle": {
-        "message": "Tilt-servo transition timing (Y3 VTOL)"
+        "message": "Y3 VTOL bidirectional mode transition control"
     },
     "transitionTuningNotice": {
-        "message": "These settings only apply when the aircraft type itself changes: tricopter (PID profiles 4-6) ↔ airplane (PID profiles 1-3). Changing profiles within the same aircraft type does not trigger them.\n\nWhen the type changes, the tilt servos (servos 1-2) first hold their previous position for the delay below, then move linearly to the new position over the tilt move time. The motor/mixer switch itself is not delayed — only the tilt-servo target is held and interpolated.\n\nAfter the M3 hold time ends, M3 slows down smoothly during the fade-out time instead of stopping abruptly.\n\nValues are read from and written to the firmware over the CLI. Saving writes EEPROM and reboots the flight controller."
+        "message": "These settings control transitions between tricopter hover (PID profiles 4-6) and airplane cruise (PID profiles 1-3). Switching within the same aircraft type does not trigger a transition.\n\nDuring a transition, the firmware estimates the tilt angle θ (0° = vertical hover, 90° = forward flight) linearly over the tilt move duration and continuously blends M1/M2 Roll, Stab Pitch, and Yaw authority (cos θ / sin θ), S1/S2 tilt-servo Yaw and RC Pitch offsets, and the flight control surfaces (S3-S5). Flipping the switch back mid-transition reverses smoothly from the current angle.\n\nM3 stop delay is counted from the moment the tilt finishes (θ = 90°), followed by a smoothstep fade-out.\n\nValues are read and written over the CLI; saving writes EEPROM and reboots the flight controller."
     },
     "transitionTuningMc2fwSection": {
         "message": "Tricopter → Airplane (MC → FW)"
     },
     "transitionTuningMc2fwDelay": {
-        "message": "Hold time before tilting (ms)"
+        "message": "Preparation delay before tilting (ms)"
     },
     "transitionTuningMc2fwDelayHelp": {
-        "message": "After switching from tricopter to airplane, how long (in milliseconds, 0–2000) the tilt servos stay frozen at their last tricopter-mode position before they start moving toward the airplane-mode position.\n\nCLI setting: vtol_mc2fw_delay_ms. 0 = start moving immediately, with no waiting period. Use this to let the tricopter settle / the motor switch complete before the tilt servos begin to move."
+        "message": "Wait time (0–2000 ms) after flipping from tricopter to airplane before the tilt servos start moving forward from 0°.\n\nDuring this preparation period, full tricopter hover stabilization (M1/M2 Roll & Stab Pitch, M3 tail pitch, and S1/S2 Yaw/RC Pitch) stays active rather than freezing the servos.\n\nCLI setting: vtol_mc2fw_delay_ms. Default 0 ms starts tilting immediately."
     },
     "transitionTuningMc2fwTilt": {
         "message": "Tilt move duration (ms)"
     },
     "transitionTuningMc2fwTiltHelp": {
-        "message": "How long (in milliseconds, 0–3000) the tilt servos take to travel from the held tricopter-mode position to the target airplane-mode position. The move is linear: the servo PWM is interpolated evenly over this time.\n\nCLI setting: vtol_mc2fw_tilt_ms. 0 = jump straight to the target position with no interpolation. Larger values move more smoothly and slowly; the total transition takes hold time + this time."
+        "message": "Duration (0–3000 ms) over which tilt servos S1/S2 move linearly from vertical hover (0°) to forward airplane position (90°). For example, at 2000 ms the motors are estimated to pass 45° at 1000 ms.\n\nLarger values tilt more slowly so airspeed can build before wing lift takes over; 0 jumps immediately (bench test only).\n\nCLI setting: vtol_mc2fw_tilt_ms."
     },
     "transitionTuningMc2fwMotorDelay": {
-        "message": "M3 tail motor stop delay (ms)"
+        "message": "M3 tail motor hold after tilt (ms)"
     },
     "transitionTuningMc2fwMotorDelayHelp": {
-        "message": "After switching from tricopter to airplane, how long (in milliseconds, 0–5000) the rear M3 tail motor keeps providing pitch stabilization before stopping completely.\n\nCLI setting: vtol_mc2fw_motor_delay_ms. 0 = stop M3 immediately upon entering airplane mode. Set this to cover the transition until forward airspeed is sufficient for elevator authority."
+        "message": "How long (0–5000 ms) the rear M3 tail motor keeps providing pitch stabilization AFTER the tilt servos finish reaching 90° (forward position).\n\nBecause the timer starts upon tilt completion rather than switch flip, M3 never shuts off early at 45°. Increase this if the tail drops right after reaching 90° before elevator airspeed is sufficient.\n\nCLI setting: vtol_mc2fw_motor_delay_ms."
     },
     "transitionTuningMc2fwMotorFade": {
         "message": "M3 tail motor fade-out (ms)"
     },
     "transitionTuningMc2fwMotorFadeHelp": {
-        "message": "After the M3 hold time above ends, how long (in milliseconds, 0–3000) the M3 output ramps down smoothly (smoothstep) to zero instead of cutting off abruptly.\n\nCLI setting: vtol_mc2fw_motor_fade_ms. 0 = cut M3 immediately when the hold time ends (previous behaviour). Verify on the bench with props removed before flying."
+        "message": "After the M3 hold time above ends, how long (0–3000 ms) M3 ramps down smoothly via a smoothstep curve to zero instead of cutting off abruptly.\n\nPrevents a sudden nose-up/tail-drop pitch jolt when M3 turns off.\n\nCLI setting: vtol_mc2fw_motor_fade_ms."
+    },
+    "transitionTuningMc2fwRollGain": {
+        "message": "Mid-transition M1/M2 roll gain (%)"
+    },
+    "transitionTuningMc2fwRollGainHelp": {
+        "message": "Scales M1/M2 differential-thrust Roll authority around the middle of the tricopter → airplane transition (θ ≈ 45°), from 0 to 200 % (default 100 % = pure cos θ physics).\n\nUses a smooth midpoint curve [cos θ × (1 + (gain/100 − 1)·sin 2θ)], so 0° hover and 90° airplane tuning are unaffected with zero step jump at switch flip.\n\n• Increase (120–140 %) if roll recovery feels sluggish around 45° before ailerons gain airspeed.\n• Decrease (60–80 %) if the wings rock rapidly or roll inputs cause unwanted yaw coupling mid-transition.\n\nCLI setting: vtol_mc2fw_roll_gain."
+    },
+    "transitionTuningMc2fwYawMotorGain": {
+        "message": "Mid-transition M1/M2 yaw gain (%)"
+    },
+    "transitionTuningMc2fwYawMotorGainHelp": {
+        "message": "Scales M1/M2 differential-thrust Yaw authority around the middle/late stage of tricopter → airplane transition (0–200 %, default 100 % = pure sin θ physics).\n\nUses a smooth midpoint curve [sin θ × (1 + (gain/100 − 1)·sin 2θ)], matching normal airplane yaw at 90° without step jumps.\n\n• Increase (120–140 %) if the nose drifts sideways during the second half of tilting (45°–90°).\n• Decrease (60–80 %) if fast yaw oscillation appears as motors tilt forward.\n\nCLI setting: vtol_mc2fw_yaw_motor_gain."
+    },
+    "transitionTuningMc2fwYawServoGain": {
+        "message": "Mid-transition S1/S2 servo yaw gain (%)"
+    },
+    "transitionTuningMc2fwYawServoGainHelp": {
+        "message": "Scales S1/S2 differential tilt-servo Yaw authority during tricopter → airplane transition (0–200 %, default 100 % = pure cos θ physics).\n\nIn early transition (0°–45°), M3 is still spinning and creating counter-torque while M1/M2 motor yaw is still weak, so S1/S2 are the primary yaw actuators.\n\n• Increase (120–150 %) if the nose twists to one side early in the transition while M3 is running.\n• Decrease (60–80 %) if S1/S2 oscillate in yaw mid-transition.\n\nCLI setting: vtol_mc2fw_yaw_servo_gain."
+    },
+    "transitionTuningMc2fwPitchGain": {
+        "message": "Transition motor pitch gain (M1/M2 + M3, %)"
+    },
+    "transitionTuningMc2fwPitchGainHelp": {
+        "message": "Scales motor-driven pitch stabilization — both front M1/M2 Stab Pitch (fading with cos θ) and rear M3 tail pitch (during tilt and post-tilt hold) — during tricopter → airplane transition (0–200 %, default 100 %).\n\nStarts smoothly from 100 % at 0° to avoid any switch-flip jump.\n\n• Decrease (60–80 %) if pitch oscillates in late transition/hold because motor pitch and the S5 elevator act together at high airspeed.\n• Increase (120–140 %) if nose attitude control feels soft or the tail sags before the elevator becomes effective.\n\nCLI setting: vtol_mc2fw_pitch_gain."
+    },
+    "transitionTuningMc2fwLiftComp": {
+        "message": "Mid-transition throttle lift compensation (%)"
+    },
+    "transitionTuningMc2fwLiftCompHelp": {
+        "message": "Automatically boosts throttle in the middle of tricopter → airplane transition to compensate for lost vertical thrust (at θ = 45°, vertical thrust drops to cos 45° ≈ 71 % before wing lift builds). Range 0–100 %, default 0 % (manual throttle).\n\nFormula: throttle × (1 + comp/100 × sin 2θ). Peaks at 45° (e.g. 40 % → 1.4× throttle at 45°) and returns smoothly to 1.0× at both 0° and 90°.\n\n• Raise in 15–20 % steps if the aircraft sinks mid-transition.\n• Lower if it balloons or accelerates too aggressively.\n\nCLI setting: vtol_mc2fw_lift_comp."
     },
     "transitionTuningTailSection": {
         "message": "M3 tail motor (tricopter hover)"
@@ -10249,34 +10279,73 @@
         "message": "Airplane → Tricopter (FW → MC)"
     },
     "transitionTuningFw2mcDelay": {
-        "message": "Hold time before tilting (ms)"
+        "message": "Spool-up preparation delay (ms)"
     },
     "transitionTuningFw2mcDelayHelp": {
-        "message": "After switching from airplane to tricopter, how long (in milliseconds, 0–2000) the tilt servos stay frozen at their last airplane-mode position before they start moving toward the tricopter-mode position.\n\nCLI setting: vtol_fw2mc_delay_ms. 0 = start moving immediately, with no waiting period. Use this to let the airplane settle / the motor switch complete before the tilt servos begin to move."
+        "message": "Preparation time (0–2000 ms) after switching from airplane to tricopter before S1/S2 start tilting up from 90°.\n\nDuring this window, motors stay pointed forward while M3 pre-spins at hover idle and throttle ramps smoothly up to the minimum throttle floor below (if set), preventing sudden altitude loss when tilting out of a glide. Control surfaces (S3-S5) remain 100 % active.\n\nCLI setting: vtol_fw2mc_delay_ms. Recommended 300–500 ms if using minimum throttle, or 0 ms for immediate tilt."
     },
     "transitionTuningFw2mcTilt": {
         "message": "Tilt move duration (ms)"
     },
     "transitionTuningFw2mcTiltHelp": {
-        "message": "How long (in milliseconds, 0–3000) the tilt servos take to travel from the held airplane-mode position to the target tricopter-mode position. The move is linear: the servo PWM is interpolated evenly over this time.\n\nCLI setting: vtol_fw2mc_tilt_ms. 0 = jump straight to the target position with no interpolation. Larger values move more smoothly and slowly; the total transition takes hold time + this time."
+        "message": "Duration (0–3000 ms) over which tilt servos S1/S2 move linearly from forward airplane position (90°) back to vertical tricopter hover (0°).\n\nControl surfaces (S3-S5) fade smoothly with sin θ instead of snapping to neutral, while M1/M2 Roll & Stab Pitch, S1/S2 Yaw, and M3 ramp in.\n\nCLI setting: vtol_fw2mc_tilt_ms."
+    },
+    "transitionTuningFw2mcRollGain": {
+        "message": "Mid-transition M1/M2 roll gain (%)"
+    },
+    "transitionTuningFw2mcRollGainHelp": {
+        "message": "Scales M1/M2 differential-thrust Roll authority around θ ≈ 45° during airplane → tricopter transition (0–200 %, default 100 %).\n\nDuring deceleration from forward flight, the wings still have airspeed so ailerons (S3/S4) and M1/M2 roll act simultaneously.\n\n• Decrease (60–80 %) if the aircraft wobbles or oscillates in roll mid-transition due to combined aileron + motor roll authority.\n• Increase (120–140 %) if roll leveling feels weak as airspeed bleeds off.\n\nCLI setting: vtol_fw2mc_roll_gain."
+    },
+    "transitionTuningFw2mcYawMotorGain": {
+        "message": "Mid-transition M1/M2 yaw gain (%)"
+    },
+    "transitionTuningFw2mcYawMotorGainHelp": {
+        "message": "Scales M1/M2 differential-thrust Yaw authority around θ ≈ 45° during airplane → tricopter transition (0–200 %, default 100 %).\n\nControls yaw during the first half of tilting up (90° → 45°) before S1/S2 tilt-servo yaw takes full authority.\n\n• Increase (120–140 %) if heading drifts early in FW → MC.\n• Decrease (60–80 %) if yaw oscillates in the first half of tilting.\n\nCLI setting: vtol_fw2mc_yaw_motor_gain."
+    },
+    "transitionTuningFw2mcYawServoGain": {
+        "message": "Mid-transition S1/S2 servo yaw gain (%)"
+    },
+    "transitionTuningFw2mcYawServoGainHelp": {
+        "message": "Scales S1/S2 differential tilt-servo Yaw authority around θ ≈ 45° during airplane → tricopter transition (0–200 %, default 100 %).\n\nAs the motors stand upright (45° → 0°) and M3 ramps up to support the tail, S1/S2 take over yaw and M3 counter-torque control.\n\n• Increase (120–140 %) if the nose yaws to one side just before reaching hover.\n• Decrease (60–80 %) if yaw chatters near the end of FW → MC.\n\nCLI setting: vtol_fw2mc_yaw_servo_gain."
+    },
+    "transitionTuningFw2mcMinThrottle": {
+        "message": "Minimum throttle floor (µs)"
+    },
+    "transitionTuningFw2mcMinThrottleHelp": {
+        "message": "Minimum throttle floor (1000–2000 µs, default 1000 = disabled) enforced during airplane → tricopter transition.\n\nIf you flip to tricopter while gliding at low throttle, vertical lift is insufficient once the motors tilt upright and the aircraft can drop rapidly. Setting this near your hover throttle (e.g. 1250–1350 µs) automatically spools up during the preparation delay and holds the floor until hover is reached, then returns full control to the throttle stick.\n\nCLI setting: vtol_fw2mc_min_throttle."
+    },
+    "transitionTuningCommonSection": {
+        "message": "Shared transition stabilization (MC ↔ FW)"
+    },
+    "transitionTuningTransForceAngle": {
+        "message": "Force ANGLE mode during transition"
+    },
+    "transitionTuningTransForceAngleHelp": {
+        "message": "Automatically enforces self-leveling ANGLE mode (overriding Acro, Horizon, and Passthru when an accelerometer is present) while tilt transition or M3 post-tilt hold/fade is active.\n\nPilot pitch/roll stick tilting is still allowed normally, while preventing the airframe from tumbling or M3 from losing its horizontal pitch reference if the mode switch was left in Acro. Restores your selected flight mode once transition completes.\n\nCLI setting: vtol_trans_force_angle (ON / OFF, default ON)."
+    },
+    "transitionTuningTransItermCarry": {
+        "message": "PID I-term handover on switch (%)"
+    },
+    "transitionTuningTransItermCarryHelp": {
+        "message": "Percentage (0–100 %, default 100 %) of accumulated Roll/Pitch/Yaw PID I-term carried across when switching between tricopter and airplane profiles.\n\nAt 0 %, switching resets all I-terms to zero, momentarily losing the pitch trim holding the rear CG and the S1/S2 yaw trim countering M3 torque (or elevator trim in FW → MC). At 100 %, trim transfers bumplessly; lower to 50 % only if post-switch attitude pulls persistently to one side.\n\nCLI setting: vtol_trans_iterm_carry."
     },
     "transitionTuningServoSection": {
-        "message": "Servos"
+        "message": "Other"
     },
     "transitionTuningServoUnsupported": {
-        "message": "This firmware does not expose the servo settings (servo_pwm_rate, servo_lowpass_hz)."
+        "message": "This firmware does not expose these settings (servo_pwm_rate, runaway_takeoff_prevention)."
     },
     "transitionTuningServoPwmRate": {
         "message": "Servo PWM rate (Hz)"
     },
     "transitionTuningServoPwmRateHelp": {
-        "message": "Output frame rate (50–498 Hz) shared by every servo output, including the tilt servos. Default 50 Hz suits analog servos. Raise it (e.g. 160 Hz) only when every connected servo is a digital servo rated for the higher rate — cheap analog servos (e.g. SG90) can overheat or burn out above 50 Hz. Tilt-servo responsiveness in tricopter mode improves with a higher rate.\n\nCLI setting: servo_pwm_rate. Takes effect after saving (the FC reboots)."
+        "message": "Output frame rate (50–498 Hz) shared by every servo output, including the tilt servos. Default 50 Hz suits analog servos. Raise it (e.g. 160–333 Hz) only when every connected servo is a digital servo rated for the higher rate — analog servos can overheat or burn out above 50 Hz. Higher rates improve S1/S2 yaw responsiveness in tricopter mode.\n\nCLI setting: servo_pwm_rate. Takes effect after saving (FC reboots)."
     },
-    "transitionTuningServoLowpassHz": {
-        "message": "Servo low-pass filter (Hz)"
+    "transitionTuningFlyawayDisarm": {
+        "message": "Flyaway disarm (tricopter only)"
     },
-    "transitionTuningServoLowpassHzHelp": {
-        "message": "Low-pass filter cut-off frequency (0–400 Hz) applied to the servo outputs. 0 = filter disabled (default). Lower values smooth the servo output more but add lag; verify on the bench with props removed.\n\nCLI setting: servo_lowpass_hz."
+    "transitionTuningFlyawayDisarmHelp": {
+        "message": "Runaway Takeoff Prevention (anti-flyaway safety disarm) active ONLY in tricopter mode (automatically bypassed in airplane mode).\n\n• ON (recommended for flight): Immediately disarms all motors if extreme gyro rotation rates coincide with saturated PID outputs right after takeoff — caused by reversed motor/servo direction, wrong prop orientation, or severe PID oscillation. Once stable flight is detected, it automatically deactivates for the rest of that flight.\n• OFF: Disables flyaway auto-disarm. Turn OFF only temporarily for tethered bench/gimbal tests where holding the frame forces PID saturation, and turn back ON before free flight.\n\nCLI setting: runaway_takeoff_prevention (ON / OFF)."
     },
     "y3DescentAltHelp": {
         "message": "Target height in metres during shuttle or direct descent. Point A is recorded when the plane reaches the descent distance."
@@ -10291,6 +10360,12 @@
     "y3LandingHelp": { "message": "Final landing pitch. Below 100 commands nose down." },
     "y3AltHoldHelp": { "message": "Pitch correction for altitude error. Gain = input ÷ 10, capped at 25." },
     "y3HeadingHelp": { "message": "Heading correction multiplier = input ÷ 100, capped at 2.5." },
+    "y3DefaultsSectionTitle": {
+        "message": "Y3 VTOL Defaults Reset"
+    },
+    "y3DefaultsNotice": {
+        "message": "After flashing Y3 VTOL firmware, be sure to reset to defaults (<code>defaults</code>)!"
+    },
     "y3DefaultsConfirm": {
         "message": "Run CLI defaults? This erases all flight controller settings and reboots the board. Back up your settings first."
     },
