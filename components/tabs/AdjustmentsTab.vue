@@ -4,8 +4,8 @@
             <div class="tab_title">{{ $t("tabAdjustments") }}</div>
             <WikiButton docUrl="adjustments" />
 
-            <div class="adjustments-container">
-                <div class="adjustments-summary">
+            <div class="my-5 w-full">
+                <div class="flex items-center justify-between gap-2 px-1 pb-3 text-xs text-muted">
                     <span>{{ $t("adjustmentsSlotsActive", { active: activeCount, total: adjustments.length }) }}</span>
                     <UButton
                         :label="showAllSlots ? $t('adjustmentsHideEmpty') : $t('adjustmentsShowAll')"
@@ -14,148 +14,371 @@
                         @click="showAllSlots = !showAllSlots"
                     />
                 </div>
-                <div class="adjustments-header">
-                    <div>{{ $t("adjustmentsColumnEnable") }}</div>
-                    <div>{{ $t("adjustmentsColumnWhenChannel") }}</div>
-                    <div>{{ $t("adjustmentsColumnIsInRange") }}</div>
-                    <div>{{ $t("adjustmentsColumnThenApplyFunction") }}</div>
-                    <div>{{ $t("adjustmentsColumnViaChannel") }}</div>
-                    <div>{{ $t("adjustmentsColumnMode") }}</div>
-                    <div>
-                        {{ $t("adjustmentsColumnAdjustmentCenter") }}
-                        <HelpIcon :text="$t('adjustmentsCenterHelp')" />
-                    </div>
-                    <div>
-                        {{ $t("adjustmentsColumnAdjustmentScale") }}
-                        <HelpIcon :text="$t('adjustmentsScaleHelp')" />
-                    </div>
-                </div>
 
-                <div class="adjustments-list">
+                <div class="flex flex-col gap-3">
                     <div
                         v-for="{ adjustment, originalIndex } in visibleAdjustments"
                         :key="originalIndex"
                         :id="`adjustment-${originalIndex}`"
-                        class="adjustment"
-                        :class="{ 'adjustment-disabled': !adjustment.enabled }"
+                        class="rounded-lg border border-default bg-elevated/40 transition-opacity"
+                        :class="{
+                            'opacity-55': !adjustment.enabled,
+                            'ring-1 ring-primary/50': getPreview(adjustment).active,
+                        }"
                     >
-                        <div class="adjustment-enable" :data-label="$t('adjustmentsColumnEnable')">
-                            <span class="row-index">#{{ originalIndex + 1 }}</span>
-                            <USwitch
-                                v-model="adjustment.enabled"
-                                size="sm"
-                                @update:model-value="onEnableChange(adjustment)"
-                            />
-                        </div>
-
-                        <div class="adjustment-channel" :data-label="$t('adjustmentsColumnWhenChannel')">
-                            <USelect
-                                v-model="adjustment.auxChannelIndex"
-                                :items="auxChannelOptions"
-                                :disabled="!adjustment.enabled"
-                            />
-                        </div>
-
-                        <div class="adjustment-range" :data-label="$t('adjustmentsColumnIsInRange')">
-                            <div class="range-row">
-                                <span class="range-value">{{ adjustment.range.start }}</span>
-                                <div class="range-slider">
-                                    <USlider
-                                        v-model="adjustment.rangeArray"
-                                        :min="900"
-                                        :max="2100"
-                                        :step="25"
-                                        :disabled="!adjustment.enabled"
-                                    />
-                                    <div
-                                        v-if="rcChannelData[adjustment.auxChannelIndex] !== undefined"
-                                        class="marker"
-                                        :style="{
-                                            left: channelPercent(rcChannelData[adjustment.auxChannelIndex]) + '%',
-                                        }"
-                                    ></div>
+                        <div class="grid grid-cols-1 lg:grid-cols-[8.5rem_1fr]">
+                            <!-- Left column: slot index + mode radio buttons (rfwin style) -->
+                            <div
+                                class="flex flex-row flex-wrap items-center gap-3 border-b border-default bg-muted/40 p-3 lg:flex-col lg:items-stretch lg:border-r lg:border-b-0"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-muted">#{{ originalIndex + 1 }}</span>
+                                    <span
+                                        class="inline-block size-2 rounded-full"
+                                        :class="
+                                            getPreview(adjustment).active
+                                                ? 'bg-primary'
+                                                : adjustment.enabled
+                                                  ? 'bg-dimmed'
+                                                  : 'bg-accented'
+                                        "
+                                    ></span>
                                 </div>
-                                <span class="range-value">{{ adjustment.range.end }}</span>
+
+                                <div class="flex flex-row gap-2 lg:flex-col lg:gap-1.5" role="radiogroup">
+                                    <label
+                                        v-for="modeOpt in getModeOptions(adjustment)"
+                                        :key="modeOpt.value"
+                                        class="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-xs transition-colors hover:bg-muted"
+                                        :class="{
+                                            'bg-primary/15 font-semibold text-primary':
+                                                adjustment.uiMode === modeOpt.value,
+                                        }"
+                                    >
+                                        <input
+                                            type="radio"
+                                            :name="`adj-mode-${originalIndex}`"
+                                            :value="modeOpt.value"
+                                            :checked="adjustment.uiMode === modeOpt.value"
+                                            class="accent-primary"
+                                            @change="onModeChange(adjustment, modeOpt.value)"
+                                        />
+                                        <span>{{ modeOpt.label }}</span>
+                                    </label>
+                                </div>
                             </div>
-                            <div class="pips-channel-range">
-                                <span
-                                    v-for="pip in pipValues"
-                                    :key="pip"
-                                    class="pip"
-                                    :style="{ left: channelPercent(pip) + '%' }"
-                                    >{{ pip }}</span
-                                >
+
+                            <!-- Right area: 3 rfwin-style rows -->
+                            <div
+                                class="flex flex-col divide-y divide-default"
+                                :class="{ 'pointer-events-none': !adjustment.enabled }"
+                            >
+                                <!-- Row 1: Enable Channel + Range Slider + Min/Max inputs -->
+                                <div class="grid grid-cols-1 items-center gap-3 p-3 md:grid-cols-[9rem_1fr_11.5rem]">
+                                    <div class="flex flex-col gap-1">
+                                        <span class="text-[11px] font-medium text-muted">
+                                            {{ $t("adjustmentsColumnWhenChannel") }}
+                                        </span>
+                                        <div class="flex items-center gap-1.5">
+                                            <USelect
+                                                v-model="adjustment.auxChannelIndex"
+                                                :items="auxChannelOptions"
+                                                size="xs"
+                                                class="min-w-0 flex-1"
+                                                :disabled="!adjustment.enabled"
+                                            />
+                                            <span
+                                                class="min-w-[3.5rem] rounded bg-muted px-1.5 py-0.5 text-right font-mono text-[11px] tabular-nums text-default"
+                                            >
+                                                {{ formatChannelUs(adjustment.auxChannelIndex) }}
+                                            </span>
+                                        </div>
+                                        <span
+                                            v-if="adjustment.enabled && adjustment.auxChannelIndex === AUTO_CHANNEL"
+                                            class="text-[10px] text-primary"
+                                        >
+                                            {{ $t("adjustmentsAutoDetectHint") }}
+                                        </span>
+                                    </div>
+
+                                    <div
+                                        class="min-w-0 px-1"
+                                        :title="$t('adjustmentsDoubleClickAutoRange')"
+                                        @dblclick="
+                                            autoSetRangeAroundChannel(
+                                                adjustment,
+                                                rcChannelData[adjustment.auxChannelIndex],
+                                            )
+                                        "
+                                    >
+                                        <div class="relative py-1.5">
+                                            <USlider
+                                                v-model="adjustment.rangeArray"
+                                                :min="CHANNEL_MIN"
+                                                :max="CHANNEL_MAX"
+                                                :step="CHANNEL_STEP"
+                                                :disabled="!adjustment.enabled"
+                                            />
+                                            <div
+                                                v-if="rcChannelData[adjustment.auxChannelIndex] !== undefined"
+                                                class="pointer-events-none absolute top-1/2 z-10 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-xs bg-error shadow-sm"
+                                                :style="{
+                                                    left:
+                                                        channelPercent(rcChannelData[adjustment.auxChannelIndex]) + '%',
+                                                }"
+                                            ></div>
+                                        </div>
+                                        <div class="relative mt-0.5 h-4">
+                                            <span
+                                                v-for="pip in pipValues"
+                                                :key="pip"
+                                                class="absolute -translate-x-1/2 text-[10px] tabular-nums text-muted"
+                                                :style="{ left: channelPercent(pip) + '%' }"
+                                            >
+                                                {{ pip }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center justify-end gap-1.5">
+                                        <UInputNumber
+                                            :model-value="adjustment.range.start"
+                                            size="xs"
+                                            orientation="vertical"
+                                            class="w-20"
+                                            :disabled="!adjustment.enabled"
+                                            :min="CHANNEL_MIN"
+                                            :max="adjustment.range.end"
+                                            :step="CHANNEL_STEP"
+                                            @update:model-value="
+                                                setChannelRange(adjustment, $event, adjustment.range.end)
+                                            "
+                                        />
+                                        <span class="text-xs text-muted">–</span>
+                                        <UInputNumber
+                                            :model-value="adjustment.range.end"
+                                            size="xs"
+                                            orientation="vertical"
+                                            class="w-20"
+                                            :disabled="!adjustment.enabled"
+                                            :min="adjustment.range.start"
+                                            :max="CHANNEL_MAX"
+                                            :step="CHANNEL_STEP"
+                                            @update:model-value="
+                                                setChannelRange(adjustment, adjustment.range.start, $event)
+                                            "
+                                        />
+                                    </div>
+                                </div>
+
+                                <!-- Row 2: Value / Via Channel + Live Position Indicator -->
+                                <div class="grid grid-cols-1 items-center gap-3 p-3 md:grid-cols-[9rem_1fr_11.5rem]">
+                                    <div class="flex flex-col gap-1">
+                                        <span class="text-[11px] font-medium text-muted">
+                                            {{ $t("adjustmentsColumnViaChannel") }}
+                                        </span>
+                                        <div class="flex items-center gap-1.5">
+                                            <USelect
+                                                v-model="adjustment.auxSwitchChannelIndex"
+                                                :items="auxChannelOptions"
+                                                size="xs"
+                                                class="min-w-0 flex-1"
+                                                :disabled="!adjustment.enabled"
+                                            />
+                                            <span
+                                                class="min-w-[3.5rem] rounded bg-muted px-1.5 py-0.5 text-right font-mono text-[11px] tabular-nums text-default"
+                                            >
+                                                {{ formatChannelUs(adjustment.auxSwitchChannelIndex) }}
+                                            </span>
+                                        </div>
+                                        <span
+                                            v-if="
+                                                adjustment.enabled && adjustment.auxSwitchChannelIndex === AUTO_CHANNEL
+                                            "
+                                            class="text-[10px] text-primary"
+                                        >
+                                            {{ $t("adjustmentsAutoDetectHint") }}
+                                        </span>
+                                    </div>
+
+                                    <div class="min-w-0 px-1">
+                                        <div class="relative h-3 rounded-full bg-muted">
+                                            <!-- Step mode visual zones: <1300 (-), 1300..1700 (0), >1700 (+) -->
+                                            <template v-if="adjustment.mode === 'step'">
+                                                <div
+                                                    class="absolute inset-y-0 left-0 rounded-l-full bg-warning/25"
+                                                    :style="{ width: channelPercent(1300) + '%' }"
+                                                ></div>
+                                                <div
+                                                    class="absolute inset-y-0 right-0 rounded-r-full bg-success/25"
+                                                    :style="{ width: 100 - channelPercent(1700) + '%' }"
+                                                ></div>
+                                            </template>
+                                            <!-- Absolute mode active mapping zone: 1000..2000 -->
+                                            <template v-else-if="adjustment.mode === 'absolute'">
+                                                <div
+                                                    class="absolute inset-y-0 rounded-full bg-primary/25"
+                                                    :style="{
+                                                        left: channelPercent(1000) + '%',
+                                                        width: channelPercent(2000) - channelPercent(1000) + '%',
+                                                    }"
+                                                ></div>
+                                            </template>
+                                            <div
+                                                v-if="rcChannelData[adjustment.auxSwitchChannelIndex] !== undefined"
+                                                class="pointer-events-none absolute top-1/2 z-10 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-xs bg-error shadow-sm"
+                                                :style="{
+                                                    left:
+                                                        channelPercent(
+                                                            rcChannelData[adjustment.auxSwitchChannelIndex],
+                                                        ) + '%',
+                                                }"
+                                            ></div>
+                                        </div>
+                                        <div class="relative mt-1 h-4">
+                                            <span
+                                                v-for="pip in pipValues"
+                                                :key="pip"
+                                                class="absolute -translate-x-1/2 text-[10px] tabular-nums text-muted"
+                                                :style="{ left: channelPercent(pip) + '%' }"
+                                            >
+                                                {{ pip }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center justify-end gap-2 text-xs">
+                                        <span class="text-muted">{{ $t("adjustmentsAppliedValue") }}</span>
+                                        <span
+                                            class="min-w-[4rem] rounded px-2 py-0.5 text-right font-mono text-xs font-semibold tabular-nums"
+                                            :class="
+                                                getPreview(adjustment).active
+                                                    ? 'bg-primary/15 text-primary'
+                                                    : 'bg-muted text-muted'
+                                            "
+                                        >
+                                            {{ getPreview(adjustment).label }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Row 3: Function + Absolute Min/Max Value Slider (or Step/Selection hint) -->
+                                <div class="grid grid-cols-1 items-center gap-3 p-3 md:grid-cols-[13rem_1fr_11.5rem]">
+                                    <div class="flex flex-col gap-1">
+                                        <span class="text-[11px] font-medium text-muted">
+                                            {{ $t("adjustmentsColumnThenApplyFunction") }}
+                                        </span>
+                                        <USelectMenu
+                                            v-model="adjustment.adjustmentFunction"
+                                            value-key="value"
+                                            :items="sortedFunctions"
+                                            :disabled="!adjustment.enabled"
+                                            searchable
+                                            size="xs"
+                                            class="w-full"
+                                            @update:model-value="onFunctionChange(adjustment)"
+                                        />
+                                    </div>
+
+                                    <template v-if="adjustment.mode === 'absolute'">
+                                        <div class="min-w-0 px-1">
+                                            <div class="relative py-1.5">
+                                                <USlider
+                                                    v-model="adjustment.valueRangeArray"
+                                                    :min="adjustment.valueBounds.min"
+                                                    :max="adjustment.valueBounds.max"
+                                                    :step="1"
+                                                    :disabled="!adjustment.enabled"
+                                                />
+                                                <div
+                                                    v-if="
+                                                        getPreview(adjustment).active &&
+                                                        getPreview(adjustment).value !== null
+                                                    "
+                                                    class="pointer-events-none absolute top-1/2 z-10 h-5 w-1 -translate-x-1/2 -translate-y-1/2 rounded-xs bg-error shadow-sm"
+                                                    :style="{
+                                                        left:
+                                                            valuePercent(
+                                                                getPreview(adjustment).value,
+                                                                adjustment.valueBounds.min,
+                                                                adjustment.valueBounds.max,
+                                                            ) + '%',
+                                                    }"
+                                                ></div>
+                                            </div>
+                                            <div
+                                                class="mt-0.5 flex items-center justify-between text-[10px] tabular-nums text-muted"
+                                            >
+                                                <span>{{ adjustment.valueBounds.min }}</span>
+                                                <span class="inline-flex items-center gap-1">
+                                                    {{ $t("adjustmentsColumnAdjustmentCenter") }}:
+                                                    <strong>{{ adjustment.adjustmentCenter }}</strong>
+                                                    <HelpIcon :text="$t('adjustmentsCenterHelp')" />
+                                                    · {{ $t("adjustmentsColumnAdjustmentScale") }}:
+                                                    <strong>±{{ adjustment.adjustmentScale }}</strong>
+                                                    <HelpIcon :text="$t('adjustmentsScaleHelp')" />
+                                                </span>
+                                                <span>{{ adjustment.valueBounds.max }}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <UInputNumber
+                                                :model-value="adjustment.valueMin"
+                                                size="xs"
+                                                orientation="vertical"
+                                                class="w-20"
+                                                :disabled="!adjustment.enabled"
+                                                :min="VALUE_MIN"
+                                                :max="adjustment.valueMax"
+                                                :step="1"
+                                                :aria-label="$t('adjustmentsMin')"
+                                                @update:model-value="
+                                                    setValueMinMax(adjustment, $event, adjustment.valueMax)
+                                                "
+                                            />
+                                            <span class="text-xs text-muted">–</span>
+                                            <UInputNumber
+                                                :model-value="adjustment.valueMax"
+                                                size="xs"
+                                                orientation="vertical"
+                                                class="w-20"
+                                                :disabled="!adjustment.enabled"
+                                                :min="adjustment.valueMin"
+                                                :max="VALUE_MAX"
+                                                :step="1"
+                                                :aria-label="$t('adjustmentsMax')"
+                                                @update:model-value="
+                                                    setValueMinMax(adjustment, adjustment.valueMin, $event)
+                                                "
+                                            />
+                                        </div>
+                                    </template>
+
+                                    <div v-else class="text-xs text-muted md:col-span-2">
+                                        <span v-if="adjustment.mode === 'step'">
+                                            {{ $t("adjustmentsStepRangeHint") }}
+                                        </span>
+                                        <span v-else-if="adjustment.mode === 'selection'">
+                                            {{ $t("adjustmentsSelectionRangeHint") }}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-
-                        <div class="adjustment-function" :data-label="$t('adjustmentsColumnThenApplyFunction')">
-                            <USelectMenu
-                                v-model="adjustment.adjustmentFunction"
-                                value-key="value"
-                                :items="sortedFunctions"
-                                :disabled="!adjustment.enabled"
-                                searchable
-                                class="w-full"
-                                @update:model-value="onFunctionChange(adjustment)"
-                            />
-                        </div>
-
-                        <div class="adjustment-via" :data-label="$t('adjustmentsColumnViaChannel')">
-                            <USelect
-                                v-model="adjustment.auxSwitchChannelIndex"
-                                :items="auxChannelOptions"
-                                :disabled="!adjustment.enabled"
-                            />
-                        </div>
-
-                        <div class="adjustment-mode" :data-label="$t('adjustmentsColumnMode')">
-                            <span v-if="adjustment.mode === 'selection'" class="mode-badge">
-                                {{ $t("adjustmentsModeSelection") }}
-                            </span>
-                            <USelect
-                                v-else
-                                :model-value="adjustment.mode"
-                                :items="stepModeOptions"
-                                :disabled="!adjustment.enabled"
-                                @update:model-value="onModeChange(adjustment, $event)"
-                            />
-                        </div>
-
-                        <div class="adjustment-center" :data-label="$t('adjustmentsColumnAdjustmentCenter')">
-                            <UInputNumber
-                                v-if="adjustment.mode === 'absolute'"
-                                v-model="adjustment.adjustmentCenter"
-                                size="xs"
-                                orientation="vertical"
-                                class="w-20"
-                                :disabled="!adjustment.enabled"
-                                :min="1"
-                                :max="2000"
-                                :step="1"
-                            />
-                            <span v-else class="cell-na">—</span>
-                        </div>
-
-                        <div class="adjustment-scale" :data-label="$t('adjustmentsColumnAdjustmentScale')">
-                            <UInputNumber
-                                v-if="adjustment.mode === 'absolute'"
-                                v-model="adjustment.adjustmentScale"
-                                size="xs"
-                                orientation="vertical"
-                                class="w-20"
-                                :disabled="!adjustment.enabled"
-                                :min="0"
-                                :max="2000"
-                                :step="1"
-                            />
-                            <span v-else class="cell-na">—</span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="content_toolbar toolbar_fixed_bottom">
+        <div class="content_toolbar toolbar_fixed_bottom flex items-center gap-2">
+            <UButton
+                :label="$t('adjustmentsRevert')"
+                variant="outline"
+                color="neutral"
+                :disabled="!hasChanges"
+                @click="revertAdjustments"
+            />
             <UButton :label="$t('adjustmentsSave')" :disabled="!hasChanges" @click="saveAdjustments" />
         </div>
     </BaseTab>
@@ -169,7 +392,16 @@ import HelpIcon from "@/components/elements/HelpIcon.vue";
 import GUI from "../../js/gui";
 import { useTranslation } from "i18next-vue";
 import { useAdjustmentsState } from "@/composables/adjustments/useAdjustmentsState";
-import { useAdjustmentsData } from "@/composables/adjustments/useAdjustmentsData";
+import {
+    useAdjustmentsData,
+    CHANNEL_MIN,
+    CHANNEL_MAX,
+    CHANNEL_STEP,
+    AUTO_CHANNEL,
+    VALUE_MIN,
+    VALUE_MAX,
+    calcAdjustmentPreview,
+} from "@/composables/adjustments/useAdjustmentsData";
 import { useAdjustmentsSave } from "@/composables/adjustments/useAdjustmentsSave";
 import { useAdjustmentsPolling } from "@/composables/adjustments/useAdjustmentsPolling";
 
@@ -180,17 +412,53 @@ const { adjustments, hasChanges, storeOriginals, showAllSlots, activeCount, visi
 const {
     auxChannelOptions,
     sortedFunctions,
-    stepModeOptions,
     pipValues,
     channelPercent,
-    onEnableChange,
+    valuePercent,
     onModeChange,
     onFunctionChange,
+    setChannelRange,
+    autoSetRangeAroundChannel,
+    setValueMinMax,
     loadMSPData,
     initializeAdjustments,
 } = useAdjustmentsData(adjustments, t);
 const { saveAdjustments } = useAdjustmentsSave(adjustments, storeOriginals, t);
-const { rcChannelData, startRcDataPolling } = useAdjustmentsPolling();
+const { rcChannelData, startRcDataPolling } = useAdjustmentsPolling(adjustments);
+
+const getModeOptions = (adjustment) => {
+    const opts = [{ value: "off", label: t("adjustmentsModeOff") }];
+    if (adjustment.isSelectionOnly) {
+        opts.push({ value: "selection", label: t("adjustmentsModeSelection") });
+    } else {
+        opts.push(
+            { value: "absolute", label: t("adjustmentsModeAbsolute") },
+            { value: "step", label: t("adjustmentsModeStep") },
+        );
+    }
+    return opts;
+};
+
+const formatChannelUs = (channelIndex) => {
+    if (channelIndex === AUTO_CHANNEL) {
+        return "...";
+    }
+    const val = rcChannelData[channelIndex];
+    return val !== undefined ? `${val}µs` : "-";
+};
+
+const getPreview = (adjustment) => {
+    return calcAdjustmentPreview(
+        adjustment,
+        rcChannelData[adjustment.auxChannelIndex],
+        rcChannelData[adjustment.auxSwitchChannelIndex],
+    );
+};
+
+const revertAdjustments = () => {
+    initializeAdjustments();
+    storeOriginals();
+};
 
 onMounted(async () => {
     await loadMSPData();
@@ -201,167 +469,3 @@ onMounted(async () => {
     GUI.content_ready();
 });
 </script>
-
-<style scoped>
-.adjustments-container {
-    width: 100%;
-    margin: 20px 0;
-}
-
-.adjustments-summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    font-size: 13px;
-    color: var(--text-secondary);
-}
-
-.adjustments-header,
-.adjustment {
-    display: grid;
-    grid-template-columns: 3.5rem 5rem 1fr 13rem 5rem 7rem 5rem 5rem;
-    gap: 12px;
-    padding: 12px 16px;
-}
-
-.adjustments-header {
-    background: var(--ui-bg-muted);
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--text-primary);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-.adjustments-list {
-    display: flex;
-    flex-direction: column;
-}
-
-.adjustment {
-    background: transparent;
-    align-items: center;
-}
-
-.adjustment-disabled {
-    opacity: 0.4;
-}
-
-.adjustment-disabled .adjustment-channel,
-.adjustment-disabled .adjustment-range,
-.adjustment-disabled .adjustment-function,
-.adjustment-disabled .adjustment-via,
-.adjustment-disabled .adjustment-mode,
-.adjustment-disabled .adjustment-center,
-.adjustment-disabled .adjustment-scale {
-    pointer-events: none;
-}
-
-.adjustment-enable {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
-}
-
-.row-index {
-    font-size: 11px;
-    color: var(--text-tertiary);
-    font-weight: 600;
-    min-width: 1.2rem;
-}
-
-.adjustment-range {
-    min-width: 0;
-}
-
-.range-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.range-value {
-    font-size: 10px;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-    min-width: 2rem;
-    text-align: center;
-}
-
-.range-slider {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-}
-
-.marker {
-    position: absolute;
-    top: 50%;
-    width: 2px;
-    height: 24px;
-    background: #ff0;
-    transform: translate(-50%, -50%);
-    z-index: 3;
-    pointer-events: none;
-    box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
-}
-
-.pips-channel-range {
-    position: relative;
-    height: 20px;
-    margin-top: 4px;
-}
-
-.pip {
-    position: absolute;
-    transform: translateX(-50%);
-    font-size: 10px;
-    color: var(--text-tertiary);
-    white-space: nowrap;
-}
-
-.mode-badge {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--ui-bg-muted);
-    padding: 2px 6px;
-    border-radius: 4px;
-    white-space: nowrap;
-}
-
-.cell-na {
-    font-size: 13px;
-    color: var(--text-tertiary);
-    display: block;
-    text-align: center;
-}
-
-/* Responsive layout */
-@media (max-width: 1200px) {
-    .adjustments-header {
-        display: none;
-    }
-
-    .adjustment {
-        grid-template-columns: 1fr;
-        gap: 12px;
-        padding: 16px;
-    }
-
-    .adjustment > div::before {
-        content: attr(data-label);
-        font-weight: 600;
-        display: block;
-        margin-bottom: 8px;
-        color: var(--text-secondary);
-    }
-
-    .adjustment-enable {
-        justify-content: flex-start;
-    }
-}
-</style>
