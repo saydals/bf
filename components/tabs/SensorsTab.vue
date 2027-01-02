@@ -2150,9 +2150,13 @@ function renderModel() {
         return;
     }
     const k = fcStore.sensorData.kinematics;
-    const x = k[1] * -DEG_TO_RAD;
+    const trimPitch = Number(fcStore.config.accelerometerTrims?.[0] ?? 0);
+    const trimRoll = Number(fcStore.config.accelerometerTrims?.[1] ?? 0);
+    const rollDeg = k[0] - trimRoll / 10;
+    const pitchDeg = k[1] - trimPitch / 10;
+    const x = pitchDeg * -DEG_TO_RAD;
     const y = (k[2] * -1 - yawFix.value) * DEG_TO_RAD;
-    const z = k[0] * -DEG_TO_RAD;
+    const z = rollDeg * -DEG_TO_RAD;
     modelInstance.rotateTo(x, y, z);
 }
 
