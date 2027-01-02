@@ -25,6 +25,12 @@ describe("debugModes helper", () => {
             const modes = getDebugModes(API_VERSION_1_46);
             expect(modes).toContain("GYRO_SCALED");
             expect(modes).not.toContain("CHIRP");
+            // Y3 VTOL custom debug modes aligned with firmware debug.h (API 1.46)
+            expect(modes.indexOf("EZLANDING")).toBe(89);
+            expect(modes.indexOf("AUTOPILOT_POSITION")).toBe(90);
+            expect(modes.indexOf("VTOL_TRANS")).toBe(91);
+            expect(modes.indexOf("POS_HOLD")).toBe(92);
+            expect(modes.length).toBe(93);
         });
 
         it("applies the 1.47 transformations", () => {

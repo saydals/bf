@@ -128,6 +128,18 @@ export function getDebugModes(apiVersion) {
         return result;
     }
 
+    if (semver.eq(apiVersion, API_VERSION_1_46)) {
+        // Y3 VTOL custom firmware (API 1.46) replaces the tail after EZLANDING (89)
+        // with AUTOPILOT_POSITION (90), VTOL_TRANS (91), POS_HOLD (92).
+        const ezLandingIndex = result.indexOf("EZLANDING");
+        if (ezLandingIndex !== -1) {
+            result.splice(ezLandingIndex + 1);
+        }
+        addArrayElement(result, "AUTOPILOT_POSITION");
+        addArrayElement(result, "VTOL_TRANS");
+        addArrayElement(result, "POS_HOLD");
+    }
+
     if (semver.gte(apiVersion, API_VERSION_1_47)) {
         replaceArrayElement(result, "GPS_RESCUE_THROTTLE_PID", "AUTOPILOT_ALTITUDE");
         removeArrayElement(result, "GYRO_SCALED");
@@ -944,6 +956,45 @@ export function getDebugFieldNames(apiVersion) {
         };
     }
 
+    // Y3 VTOL custom debug modes (API 1.46)
+    if (semver.eq(apiVersion, API_VERSION_1_46)) {
+        result.AUTOPILOT_POSITION = {
+            "debug[all]": "Autopilot Position",
+            "debug[0]": "Distance",
+            "debug[1]": "GPS Distance",
+            "debug[2]": "PID Sum EF",
+            "debug[3]": "Angle",
+            "debug[4]": "pidP",
+            "debug[5]": "pidI",
+            "debug[6]": "pidD",
+            "debug[7]": "pidA",
+        };
+
+        result.VTOL_TRANS = {
+            "debug[all]": "VTOL Transition",
+            "debug[0]": "Phase (+10 M3 Hold)",
+            "debug[1]": "Theta (deg)",
+            "debug[2]": "wRollMotor",
+            "debug[3]": "wYawMotor",
+            "debug[4]": "wYawServo",
+            "debug[5]": "wPitchMotor",
+            "debug[6]": "throttleScale",
+            "debug[7]": "m3Weight",
+        };
+
+        result.POS_HOLD = {
+            "debug[all]": "Position Hold (KF)",
+            "debug[0]": "distEast (cm)",
+            "debug[1]": "distNorth (cm)",
+            "debug[2]": "velFiltEast (cm/s)",
+            "debug[3]": "velFiltNorth (cm/s)",
+            "debug[4]": "accEarthEast (cm/s^2)",
+            "debug[5]": "accEarthNorth (cm/s^2)",
+            "debug[6]": "cmdRoll (deg)",
+            "debug[7]": "cmdPitch (deg)",
+        };
+    }
+
     if (semver.gte(apiVersion, API_VERSION_1_47)) {
         delete result.GPS_RESCUE_THROTTLE_PID;
         delete result.GYRO_SCALED;
@@ -1431,6 +1482,22 @@ const DEBUG_DECODE = {
         "debug[7]": (v) => `${(v / 10).toFixed(1)}`,
         _default: (v) => v.toFixed(1),
     },
+    VTOL_TRANS: {
+        "debug[0]": f0,
+        "debug[1]": (v) => `${(v / 10).toFixed(1)} °`,
+        _default: (v) => (v / 100).toFixed(2),
+    },
+    POS_HOLD: {
+        "debug[0]": (v) => `${v.toFixed(0)} cm`,
+        "debug[1]": (v) => `${v.toFixed(0)} cm`,
+        "debug[2]": (v) => `${v.toFixed(0)} cm/s`,
+        "debug[3]": (v) => `${v.toFixed(0)} cm/s`,
+        "debug[4]": (v) => `${v.toFixed(0)} cm/s²`,
+        "debug[5]": (v) => `${v.toFixed(0)} cm/s²`,
+        "debug[6]": (v) => `${(v / 10).toFixed(1)} °`,
+        "debug[7]": (v) => `${(v / 10).toFixed(1)} °`,
+        _default: f0,
+    },
     TPA: {
         "debug[1]": (v) => `${(v / 10).toFixed(1)} °`,
         "debug[2]": (v) => `${(v / 10).toFixed(1)} °`,
@@ -1639,6 +1706,19 @@ const DEBUG_CONVERT = {
         "debug[3]": cScale10,
         "debug[4]": cScale10,
         "debug[5]": cScale10,
+        "debug[6]": cScale10,
+        "debug[7]": cScale10,
+    },
+    VTOL_TRANS: {
+        "debug[1]": cScale10,
+        "debug[2]": cScale(100),
+        "debug[3]": cScale(100),
+        "debug[4]": cScale(100),
+        "debug[5]": cScale(100),
+        "debug[6]": cScale(100),
+        "debug[7]": cScale(100),
+    },
+    POS_HOLD: {
         "debug[6]": cScale10,
         "debug[7]": cScale10,
     },
