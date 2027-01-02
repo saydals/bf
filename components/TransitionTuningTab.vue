@@ -185,6 +185,18 @@
                                 :disabled="!loaded"
                             />
                         </SettingRow>
+                        <div
+                            v-if="supportedKeys.has('accTrimRoll') || supportedKeys.has('accTrimPitch')"
+                            class="mt-3 flex justify-end"
+                        >
+                            <UButton
+                                :label="$t('transitionTuningSaveAccTrim')"
+                                size="xs"
+                                :loading="savingAccTrim"
+                                :disabled="!loaded || saving || savingAccTrim"
+                                @click="saveLevelTrim"
+                            />
+                        </div>
                     </template>
                 </UiBox>
             </div>
@@ -211,6 +223,7 @@ import GUI from "@/js/gui";
 import { gui_log } from "@/js/gui_log";
 import { i18n } from "@/js/localization";
 import { send as sendCli, saveAndReconnect, cancelScheduledReconnect } from "@/composables/useMspCliSession";
+import { useAccTrimLive } from "@/composables/useAccTrimLive";
 import {
     TRANSITION_SETTINGS,
     TRANSITION_DEFAULTS,
@@ -229,6 +242,21 @@ const params = reactive({ ...TRANSITION_DEFAULTS });
 const supportedKeys = ref(new Set());
 const baseline = ref("");
 let mounted = true;
+
+const {
+    savingAccTrim,
+    syncBaseline: syncAccTrimBaseline,
+    startPolling: startAccTrimPolling,
+    stopPolling: stopAccTrimPolling,
+    saveAccTrims,
+} = useAccTrimLive(({ pitch, roll }) => {
+    if (supportedKeys.value.has("accTrimPitch")) {
+        params.accTrimPitch = pitch;
+    }
+    if (supportedKeys.value.has("accTrimRoll")) {
+        params.accTrimRoll = roll;
+    }
+});
 
 const limits = Object.fromEntries(TRANSITION_SETTINGS.map(({ key, min, max }) => [key, { min, max }]));
 
@@ -374,6 +402,7 @@ function snapshotParams() {
 const dirty = computed(() => loaded.value && baseline.value !== "" && baseline.value !== supportedSnapshot());
 
 async function loadData() {
+    stopAccTrimPolling();
     loading.value = true;
     loadError.value = "";
     loaded.value = false;
@@ -404,6 +433,10 @@ async function loadData() {
         supportedKeys.value = parsed.supported;
         loaded.value = true;
         snapshotParams();
+        if (parsed.supported.has("accTrimRoll") || parsed.supported.has("accTrimPitch")) {
+            syncAccTrimBaseline(params.accTrimPitch, params.accTrimRoll);
+            startAccTrimPolling();
+        }
     } catch (error) {
         console.error("[TransitionTuning] Failed to load transition settings:", error);
         if (mounted) {
@@ -427,10 +460,29 @@ async function refresh() {
     }
 }
 
+async function saveLevelTrim() {
+    if (!loaded.value || saving.value || savingAccTrim.value) {
+        return;
+    }
+    try {
+        await saveAccTrims(params.accTrimPitch, params.accTrimRoll);
+        if (mounted) {
+            snapshotParams();
+            gui_log(i18n.getMessage("transitionTuningAccTrimSaved"));
+        }
+    } catch (error) {
+        console.error("[TransitionTuning] Failed to save level trim:", error);
+        if (mounted) {
+            gui_log(i18n.getMessage("transitionTuningSaveError"));
+        }
+    }
+}
+
 async function save() {
     if (!dirty.value || saving.value) {
         return;
     }
+    stopAccTrimPolling();
     saving.value = true;
     try {
         for (const command of buildTransitionSetCommands(params, supportedKeys.value)) {
@@ -462,6 +514,7 @@ onMounted(() => {
 
 onUnmounted(() => {
     mounted = false;
+    stopAccTrimPolling();
     cancelScheduledReconnect();
 });
 </script>

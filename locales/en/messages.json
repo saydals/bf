@@ -10374,6 +10374,12 @@
     "transitionTuningAccTrimPitchHelp": {
         "message": "Global Pitch level-sensing board alignment trim shared across the entire aircraft (tricopter, airplane, and transitions), identical to the Accelerometer Pitch trim on the Sensors tab. Raw integer in 0.1° units (−300 to +300, i.e. ±30.0°).\n\n• Positive (+): tilts the level reference forward (nose down).\n• Negative (−): tilts the level reference backward (nose up).\n• In-flight adjustment: assign 'Level Pitch Trim' in the Adjustments tab to a 3-position switch (0.5° per step) or a knob (1000–2000 µs → −30.0° to +30.0°, center 300 = 0.0°). Changes apply live in RAM and save automatically to EEPROM on disarm.\n\nCLI setting: acc_trim_pitch."
     },
+    "transitionTuningSaveAccTrim": {
+        "message": "Save level trim"
+    },
+    "transitionTuningAccTrimSaved": {
+        "message": "Level sensing Roll/Pitch trim saved to EEPROM"
+    },
     "y3DescentAltHelp": {
         "message": "Target height in metres during shuttle or direct descent. Point A is recorded when the plane reaches the descent distance."
     },

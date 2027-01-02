@@ -10226,6 +10226,12 @@
   "transitionTuningAccTrimPitchHelp": {
     "message": "기체 전체(트라이콥터·비행기·전환 중 공통)의 수평감지 보드정렬 피치(Pitch) 트림입니다. 센서 탭의 가속도계 피치 트림과 완전히 동일한 값입니다(0.1° 단위, −300 ~ +300 = ±30.0°).\n\n• 양수(+): 수평 기준이 앞쪽(기수 내림)으로 기울어집니다.\n• 음수(−): 수평 기준이 뒷쪽(기수 올림)으로 기울어집니다.\n• 비행 중 실시간 조절: Adjustments 탭에서 '수평감지 피치 트림'을 3단 스위치(1회 0.5° 증감) 또는 노브(1000~2000 µs → −30.0° ~ +30.0°, 중심 300 = 0.0°)에 할당하면 비행 중 RAM에 즉시 반영되고, 착륙(Disarm) 시 EEPROM에 자동 저장됩니다.\n• CLI 설정: acc_trim_pitch"
   },
+  "transitionTuningSaveAccTrim": {
+    "message": "수평 트림 저장"
+  },
+  "transitionTuningAccTrimSaved": {
+    "message": "수평감지 롤/피치 트림이 EEPROM에 저장되었습니다"
+  },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"
   },
