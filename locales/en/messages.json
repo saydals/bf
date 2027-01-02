@@ -3202,7 +3202,7 @@
         "message": "RC Expo Adjustment"
     },
     "adjustmentsFunction3": {
-        "message": "Throttle Expo Adjustment"
+        "message": "Level Roll Trim"
     },
     "adjustmentsFunction4": {
         "message": "Pitch & Roll Rate Adjustment"
@@ -3289,7 +3289,7 @@
         "message": "LED Brightness Adjust"
     },
     "adjustmentsFunction32": {
-        "message": "Slider Master Multiplier"
+        "message": "Level Pitch Trim"
     },
     "adjustmentsFunction33": {
         "message": "Battery Profile Selection",
@@ -10267,7 +10267,7 @@
         "message": "Remove the propellers and verify on the bench before changing these values. They directly affect tricopter hover stability.\n\nIn tricopter mode M3 is not driven by the normal motor mixer (mmix). It is controlled independently: tail feed-forward (vtol_tail_ff) × throttle plus the Pitch PID, clamped between idle and max."
     },
     "transitionTuningOptionUnsupported": {
-        "message": "This firmware does not expose the M3 tail motor settings (vtol_tail_ff, vtol_tail_idle, vtol_tail_max, vtol_level_pitch)."
+        "message": "This firmware does not expose the M3 tail motor settings (vtol_tail_ff, vtol_tail_idle, vtol_tail_max)."
     },
     "transitionTuningTailRangeInvalid": {
         "message": "M3 idle must not be greater than M3 max. Fix the values to enable saving."
@@ -10289,12 +10289,6 @@
     },
     "transitionTuningTailMaxHelp": {
         "message": "Upper limit of the M3 output (0–100 %) in tricopter mode.\n\nCLI setting: vtol_tail_max."
-    },
-    "transitionTuningTailPitch": {
-        "message": "Level pitch offset (0.1°)"
-    },
-    "transitionTuningTailPitchHelp": {
-        "message": "Target pitch offset of the tricopter airframe in Angle/Horizon modes, as a raw integer in 0.1° units (−200 to 200, i.e. ±20°).\n\nCLI setting: vtol_level_pitch. 0 = body level."
     },
     "transitionTuningFw2mcSection": {
         "message": "Airplane → Tricopter (FW → MC)"
@@ -10354,7 +10348,7 @@
         "message": "Other"
     },
     "transitionTuningServoUnsupported": {
-        "message": "This firmware does not expose these settings (servo_pwm_rate, runaway_takeoff_prevention)."
+        "message": "This firmware does not expose these settings (servo_pwm_rate, runaway_takeoff_prevention, acc_trim_roll, acc_trim_pitch)."
     },
     "transitionTuningServoPwmRate": {
         "message": "Servo PWM rate (Hz)"
@@ -10367,6 +10361,18 @@
     },
     "transitionTuningFlyawayDisarmHelp": {
         "message": "Runaway Takeoff Prevention (anti-flyaway safety disarm) active ONLY in tricopter mode (automatically bypassed in airplane mode).\n\n• ON (recommended for flight): Immediately disarms all motors if extreme gyro rotation rates coincide with saturated PID outputs right after takeoff — caused by reversed motor/servo direction, wrong prop orientation, or severe PID oscillation. Once stable flight is detected, it automatically deactivates for the rest of that flight.\n• OFF: Disables flyaway auto-disarm. Turn OFF only temporarily for tethered bench/gimbal tests where holding the frame forces PID saturation, and turn back ON before free flight.\n\nCLI setting: runaway_takeoff_prevention (ON / OFF)."
+    },
+    "transitionTuningAccTrimRoll": {
+        "message": "Level sensing Roll trim (0.1°)"
+    },
+    "transitionTuningAccTrimRollHelp": {
+        "message": "Global Roll level-sensing board alignment trim shared across the entire aircraft (tricopter, airplane, and transitions), identical to the Accelerometer Roll trim on the Sensors tab. Raw integer in 0.1° units (−300 to +300, i.e. ±30.0°).\n\n• Positive (+): tilts the level reference right.\n• Negative (−): tilts the level reference left.\n• In-flight adjustment: assign 'Level Roll Trim' in the Adjustments tab to a 3-position switch (0.5° per step) or a knob (1000–2000 µs → −30.0° to +30.0°, center 300 = 0.0°). Changes apply live in RAM and save automatically to EEPROM on disarm.\n\nCLI setting: acc_trim_roll."
+    },
+    "transitionTuningAccTrimPitch": {
+        "message": "Level sensing Pitch trim (0.1°)"
+    },
+    "transitionTuningAccTrimPitchHelp": {
+        "message": "Global Pitch level-sensing board alignment trim shared across the entire aircraft (tricopter, airplane, and transitions), identical to the Accelerometer Pitch trim on the Sensors tab. Raw integer in 0.1° units (−300 to +300, i.e. ±30.0°).\n\n• Positive (+): tilts the level reference forward (nose down).\n• Negative (−): tilts the level reference backward (nose up).\n• In-flight adjustment: assign 'Level Pitch Trim' in the Adjustments tab to a 3-position switch (0.5° per step) or a knob (1000–2000 µs → −30.0° to +30.0°, center 300 = 0.0°). Changes apply live in RAM and save automatically to EEPROM on disarm.\n\nCLI setting: acc_trim_pitch."
     },
     "y3DescentAltHelp": {
         "message": "Target height in metres during shuttle or direct descent. Point A is recorded when the plane reaches the descent distance."

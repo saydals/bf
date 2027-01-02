@@ -3083,7 +3083,7 @@
     "message": "RC Expo 조정"
   },
   "adjustmentsFunction3": {
-    "message": "스로틀 Expo 조정"
+    "message": "수평감지 롤 트림"
   },
   "adjustmentsFunction4": {
     "message": "피치 & 롤 레이트 조정"
@@ -3170,7 +3170,7 @@
     "message": "PID 프로파일 변경"
   },
   "adjustmentsFunction32": {
-    "message": "마스터 승수 슬라이더"
+    "message": "수평감지 피치 트림"
   },
   "adjustmentsFunction33": {
     "message": "배터리 프로필 선택",
@@ -10119,7 +10119,7 @@
     "message": "이 값들을 바꾸기 전에 props를 제거하고 bench에서 확인하세요. tricopter hover 안정성에 직접 영향을 줍니다.\n\nTricopter 모드에서 M3는 일반적인 motor mixer(mmix)가 아니라 독립적으로 제어됩니다: tail feed-forward(vtol_tail_ff) × throttle + Pitch PID, 그리고 idle~max 사이로 clamp 됩니다."
   },
   "transitionTuningOptionUnsupported": {
-    "message": "이 펌웨어에서는 M3 테일 모터 설정(vtol_tail_ff, vtol_tail_idle, vtol_tail_max, vtol_level_pitch)을 사용할 수 없습니다."
+    "message": "이 펌웨어에서는 M3 테일 모터 설정(vtol_tail_ff, vtol_tail_idle, vtol_tail_max)을 사용할 수 없습니다."
   },
   "transitionTuningTailRangeInvalid": {
     "message": "M3 idle이 M3 max보다 클 수 없습니다. 값을 수정해야 저장이 가능합니다."
@@ -10141,12 +10141,6 @@
   },
   "transitionTuningTailMaxHelp": {
     "message": "Tricopter 모드에서 M3 output의 상한입니다(0–100 %).\n\nCLI 설정: vtol_tail_max."
-  },
-  "transitionTuningTailPitch": {
-    "message": "Level pitch offset (0.1°)"
-  },
-  "transitionTuningTailPitchHelp": {
-    "message": "Angle/Horizon 모드에서 tricopter 기체의 목표 pitch offset입니다. Raw 정수를 0.1° 단위로 입력합니다(−200~200, 즉 ±20°).\n\nCLI 설정: vtol_level_pitch. 0 = 기체 수평(level)."
   },
   "transitionTuningFw2mcSection": {
     "message": "비행기 → 트라이콥터 (FW → MC)"
@@ -10206,7 +10200,7 @@
     "message": "기타"
   },
   "transitionTuningServoUnsupported": {
-    "message": "이 펌웨어에서는 기타 설정(servo_pwm_rate, runaway_takeoff_prevention)을 사용할 수 없습니다."
+    "message": "이 펌웨어에서는 기타 설정(servo_pwm_rate, runaway_takeoff_prevention, acc_trim_roll, acc_trim_pitch)을 사용할 수 없습니다."
   },
   "transitionTuningServoPwmRate": {
     "message": "서보 PWM 레이트 (Hz)"
@@ -10219,6 +10213,18 @@
   },
   "transitionTuningFlyawayDisarmHelp": {
     "message": "트라이콥터(호버) 모드에서만 작동하는 이륙 폭주 방지 자동 시동 차단(Runaway Takeoff Prevention) 기능입니다. 비행기 모드에서는 작동하지 않습니다.\n\n• ON (작동 — 실제 비행 권장): 이륙 시 모터/서보 방향 역전, 프롭 오장착, 극심한 PID 발진 등으로 PID 출력이 포화되면서 기체가 급격히 회전·전복하려 할 때 즉시 모터를 Disarm하여 폭주(Flyaway) 사고를 막습니다. 정상 이륙 후 안정 비행이 확인되면 해당 비행 동안 자동 비활성화됩니다.\n• OFF (꺼짐): 폭주 자동 차단을 끕니다. 기체를 손이나 줄(테더)·짐벌에 고정해 시험할 때처럼 강제로 기울여 PID가 포화되는 지상 벤치 테스트에서만 일시적으로 끄고, 실제 비행 전에는 반드시 ON으로 켜세요.\n• CLI 설정: runaway_takeoff_prevention (ON / OFF)"
+  },
+  "transitionTuningAccTrimRoll": {
+    "message": "수평감지 롤 트림 (0.1°)"
+  },
+  "transitionTuningAccTrimRollHelp": {
+    "message": "기체 전체(트라이콥터·비행기·전환 중 공통)의 수평감지 보드정렬 롤(Roll) 트림입니다. 센서 탭의 가속도계 롤 트림과 완전히 동일한 값입니다(0.1° 단위, −300 ~ +300 = ±30.0°).\n\n• 양수(+): 수평 기준이 오른쪽으로 기울어집니다.\n• 음수(−): 수평 기준이 왼쪽으로 기울어집니다.\n• 비행 중 실시간 조절: Adjustments 탭에서 '수평감지 롤 트림'을 3단 스위치(1회 0.5° 증감) 또는 노브(1000~2000 µs → −30.0° ~ +30.0°, 중심 300 = 0.0°)에 할당하면 비행 중 RAM에 즉시 반영되고, 착륙(Disarm) 시 EEPROM에 자동 저장됩니다.\n• CLI 설정: acc_trim_roll"
+  },
+  "transitionTuningAccTrimPitch": {
+    "message": "수평감지 피치 트림 (0.1°)"
+  },
+  "transitionTuningAccTrimPitchHelp": {
+    "message": "기체 전체(트라이콥터·비행기·전환 중 공통)의 수평감지 보드정렬 피치(Pitch) 트림입니다. 센서 탭의 가속도계 피치 트림과 완전히 동일한 값입니다(0.1° 단위, −300 ~ +300 = ±30.0°).\n\n• 양수(+): 수평 기준이 앞쪽(기수 내림)으로 기울어집니다.\n• 음수(−): 수평 기준이 뒷쪽(기수 올림)으로 기울어집니다.\n• 비행 중 실시간 조절: Adjustments 탭에서 '수평감지 피치 트림'을 3단 스위치(1회 0.5° 증감) 또는 노브(1000~2000 µs → −30.0° ~ +30.0°, 중심 300 = 0.0°)에 할당하면 비행 중 RAM에 즉시 반영되고, 착륙(Disarm) 시 EEPROM에 자동 저장됩니다.\n• CLI 설정: acc_trim_pitch"
   },
   "pidTuningSaveProfileSelection": {
     "message": "프로파일 선택만 저장"

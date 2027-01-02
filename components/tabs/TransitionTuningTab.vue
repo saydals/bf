@@ -153,6 +153,38 @@
                                 @update:model-value="(val) => (params.flyawayDisarm = val ? 1 : 0)"
                             />
                         </SettingRow>
+                        <SettingRow
+                            v-if="supportedKeys.has('accTrimRoll')"
+                            :label="$t('transitionTuningAccTrimRoll')"
+                            :help="$t('transitionTuningAccTrimRollHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.accTrimRoll"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.accTrimRoll.min"
+                                :max="limits.accTrimRoll.max"
+                                :step="1"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
+                        <SettingRow
+                            v-if="supportedKeys.has('accTrimPitch')"
+                            :label="$t('transitionTuningAccTrimPitch')"
+                            :help="$t('transitionTuningAccTrimPitchHelp')"
+                        >
+                            <UInputNumber
+                                v-model="params.accTrimPitch"
+                                size="xs"
+                                orientation="vertical"
+                                class="w-24"
+                                :min="limits.accTrimPitch.min"
+                                :max="limits.accTrimPitch.max"
+                                :step="1"
+                                :disabled="!loaded"
+                            />
+                        </SettingRow>
                     </template>
                 </UiBox>
             </div>
@@ -305,7 +337,6 @@ const tailRows = [
     { key: "tailFf", label: "transitionTuningTailFf", help: "transitionTuningTailFfHelp", step: 1 },
     { key: "tailIdle", label: "transitionTuningTailIdle", help: "transitionTuningTailIdleHelp", step: 1 },
     { key: "tailMax", label: "transitionTuningTailMax", help: "transitionTuningTailMaxHelp", step: 1 },
-    { key: "levelPitch", label: "transitionTuningTailPitch", help: "transitionTuningTailPitchHelp", step: 1 },
 ];
 
 const visibleMc2fwRows = computed(() => mc2fwRows.filter((r) => r.required || supportedKeys.value.has(r.key)));
@@ -317,7 +348,11 @@ const tailSupported = computed(() =>
     TRANSITION_SETTINGS.filter((s) => s.group === "tail").every((s) => supportedKeys.value.has(s.key)),
 );
 const miscSupported = computed(
-    () => supportedKeys.value.has("servoPwmRate") || supportedKeys.value.has("flyawayDisarm"),
+    () =>
+        supportedKeys.value.has("servoPwmRate") ||
+        supportedKeys.value.has("flyawayDisarm") ||
+        supportedKeys.value.has("accTrimRoll") ||
+        supportedKeys.value.has("accTrimPitch"),
 );
 const tailRangeInvalid = computed(
     () => supportedKeys.value.has("tailIdle") && supportedKeys.value.has("tailMax") && params.tailIdle > params.tailMax,
