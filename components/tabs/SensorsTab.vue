@@ -811,6 +811,7 @@ import semver from "semver";
 import { useFlightControllerStore } from "@/stores/fc";
 import { useNavigationStore } from "@/stores/navigation";
 import { useReboot } from "@/composables/useReboot";
+import { useAccTrimLive } from "@/composables/useAccTrimLive";
 import MSP from "../../js/msp";
 import MSPCodes from "../../js/msp/MSPCodes";
 import { mspHelper } from "../../js/msp/MSPHelper.js";
@@ -851,6 +852,15 @@ import LiveSensorPanel from "./sensors/LiveSensorPanel.vue";
 const fcStore = useFlightControllerStore();
 const navigationStore = useNavigationStore();
 const { reboot } = useReboot();
+
+const {
+    syncBaseline: syncAccTrimBaseline,
+    startPolling: startAccTrimPolling,
+    stopPolling: stopAccTrimPolling,
+} = useAccTrimLive(({ pitch, roll }) => {
+    accelTrims.pitch = pitch;
+    accelTrims.roll = roll;
+});
 
 const isSaving = ref(false);
 const isMounted = ref(true);
@@ -2152,20 +2162,24 @@ function pollAttitude() {
             return;
         }
         const k = fcStore.sensorData.kinematics;
-        attitudeDisplay.roll = formatAttitude(k[0]);
-        attitudeDisplay.pitch = formatAttitude(k[1]);
+        const trimPitch = Number(fcStore.config.accelerometerTrims?.[0] ?? 0);
+        const trimRoll = Number(fcStore.config.accelerometerTrims?.[1] ?? 0);
+        const rollDeg = k[0] - trimRoll / 10;
+        const pitchDeg = k[1] - trimPitch / 10;
+        attitudeDisplay.roll = formatAttitude(rollDeg);
+        attitudeDisplay.pitch = formatAttitude(pitchDeg);
         const headingDeg = k[2];
         let headingText = formatAttitude(headingDeg);
         if (hasMagSensor.value) {
             headingText += ` ${toCardinal(headingDeg)}`;
         }
         attitudeDisplay.heading = headingText;
-        attitudeRaw.roll = k[0];
-        attitudeRaw.pitch = k[1];
+        attitudeRaw.roll = rollDeg;
+        attitudeRaw.pitch = pitchDeg;
         attitudeRaw.heading = headingDeg;
         if (attitudeIndicator) {
-            attitudeIndicator.setRoll(k[0]);
-            attitudeIndicator.setPitch(k[1]);
+            attitudeIndicator.setRoll(rollDeg);
+            attitudeIndicator.setPitch(pitchDeg);
         }
         if (headingIndicator) {
             headingIndicator.setHeading(headingDeg);
@@ -2394,6 +2408,8 @@ const loadConfig = async () => {
         profilePolling.start();
         initInstruments();
         addInterval("sensors_attitude", pollAttitude, ATTITUDE_POLL_MS, true);
+        syncAccTrimBaseline(accelTrims.pitch, accelTrims.roll);
+        startAccTrimPolling();
 
         GUI.content_ready();
     } catch (e) {
@@ -2408,6 +2424,7 @@ const saveConfig = async () => {
     if (isSaving.value) {
         return;
     }
+    stopAccTrimPolling();
     isSaving.value = true;
 
     try {
