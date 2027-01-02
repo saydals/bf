@@ -51,4 +51,15 @@ describe("Setup attitude preview", () => {
         connection.connectionValid = true;
         expect(attitude.value).toEqual([0, 0, 0]);
     });
+
+    it("applies accelerometer roll and pitch trims (0.1 deg) to live displayed angles", () => {
+        const connection = useConnectionStore();
+        connection.connectionValid = true;
+        const fc = useFlightControllerStore();
+        fc.sensorData.kinematics = [2, 5, 90];
+        // accelerometerTrims = [pitch (0.1 deg), roll (0.1 deg)]
+        fc.config.accelerometerTrims = [100, -50];
+        const { attitude } = scope.run(useSetupAttitude)!;
+        expect(attitude.value).toEqual([7, -5, 90]);
+    });
 });
