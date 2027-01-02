@@ -410,6 +410,7 @@ const { t } = useTranslation();
 const { adjustments, hasChanges, storeOriginals, showAllSlots, activeCount, visibleAdjustments } =
     useAdjustmentsState();
 const {
+    supportsAbsolute,
     auxChannelOptions,
     sortedFunctions,
     pipValues,
@@ -431,10 +432,10 @@ const getModeOptions = (adjustment) => {
     if (adjustment.isSelectionOnly) {
         opts.push({ value: "selection", label: t("adjustmentsModeSelection") });
     } else {
-        opts.push(
-            { value: "absolute", label: t("adjustmentsModeAbsolute") },
-            { value: "step", label: t("adjustmentsModeStep") },
-        );
+        if (supportsAbsolute.value) {
+            opts.push({ value: "absolute", label: t("adjustmentsModeAbsolute") });
+        }
+        opts.push({ value: "step", label: t("adjustmentsModeStep") });
     }
     return opts;
 };
