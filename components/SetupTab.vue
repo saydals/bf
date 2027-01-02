@@ -666,6 +666,7 @@ function process_html() {
     showFirmwareInfo();
 
     function get_slow_data() {
+        MSP.send_message(MSPCodes.MSP_ACC_TRIM, false, false, false);
         fcStore.updateArmingFlags(fcStore.config.armingDisableFlags);
 
         state.batVoltage = t("initialSetupBatteryValue", { 1: fcStore.analogData.voltage });
